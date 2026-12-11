@@ -66,7 +66,7 @@ export function useChat(initialLang: Lang = "hinglish") {
   const send = useCallback(
     async (turn: UserTurn, opts: { silent?: boolean; answerLabel?: string } = {}) => {
       if (!sid || busy) return;
-      if (turn.widgetId && opts.answerLabel) setAnswered((a) => ({ ...a, [turn.widgetId!]: opts.answerLabel! }));
+      if (turn.widgetId) setAnswered((a) => ({ ...a, [turn.widgetId!]: opts.answerLabel || "✓" }));
       const userMsg: ChatMessage | null = opts.silent ? null : { id: newSid(), role: "user", text: turn.text, steps: [], sources: [], widgets: [] };
       const dMsg: ChatMessage = { id: newSid(), role: "disha", text: "", steps: [], sources: [], widgets: [], streaming: true };
       setMessages((ms) => [...ms, ...(userMsg ? [userMsg] : []), dMsg]);

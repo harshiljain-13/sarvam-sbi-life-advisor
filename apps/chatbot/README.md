@@ -31,6 +31,10 @@ npm run dev          # http://localhost:3000
 - Friendly thinking steps and source chips on answers; avatar moods.
 - Guards: confirmation token (submit only works after the customer taps Confirm on the latest draft), prompt-injection refusal, out-of-scope topics, "talk to a human" callback, admit-and-escalate on unknown questions.
 
+## Pincode lookup
+
+`/api/pincode/[code]` returns city, state and post-office localities from `data/pincodes.json` (19,097 pincodes), built by `scripts/build-pincodes.mjs` from the India Post directory in the MIT-licensed npm package `india-pincode-lookup` (data.gov.in, 2015 snapshot; Telangana districts are remapped from Andhra Pradesh). It runs server-side, so the 2.4 MB table never reaches the browser.
+
 ## Layout
 
 ```

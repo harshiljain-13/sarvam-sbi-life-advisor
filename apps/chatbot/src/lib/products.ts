@@ -205,9 +205,23 @@ export const PRODUCTS: Product[] = [
 ];
 
 export const RIDERS = [
-  { id: "wop", label: { en: "Waiver of Premium (incl. critical illness)", hi: "वेवर ऑफ़ प्रीमियम (गंभीर बीमारी सहित)", hinglish: "Waiver of Premium (critical illness sahit)" } },
-  { id: "adb", label: { en: "Accident Benefit", hi: "दुर्घटना लाभ", hinglish: "Accident Benefit" } },
+  {
+    id: "wop",
+    label: { en: "Waiver of Premium (incl. critical illness)", hi: "वेवर ऑफ़ प्रीमियम (गंभीर बीमारी सहित)", hinglish: "Waiver of Premium (critical illness sahit)" },
+    desc: { en: "Future premiums are waived if you are diagnosed with a covered critical illness; your cover continues.", hi: "किसी शामिल गंभीर बीमारी का पता चलने पर आगे के प्रीमियम माफ़; कवर जारी रहता है।", hinglish: "Covered critical illness diagnose hone par aage ke premium maaf; cover chalta rehta hai." },
+  },
+  {
+    id: "adb",
+    label: { en: "Accident Benefit", hi: "दुर्घटना लाभ", hinglish: "Accident Benefit" },
+    desc: { en: "Pays an extra amount if death or disability is caused by an accident.", hi: "दुर्घटना से मृत्यु या विकलांगता पर अतिरिक्त राशि मिलती है।", hinglish: "Accident se death ya disability par extra amount milta hai." },
+  },
 ];
+
+// Cover slider stops shared by the agent (defaults) and the cover widget.
+export const COVER_STEPS = [500000, 1000000, 1500000, 2500000, 5000000, 7500000, 10000000, 15000000, 20000000, 30000000, 50000000];
+
+// Midpoint of each discovery income band, used to suggest cover and prefill the form.
+export const BAND_MID: Record<string, number> = { lt5: 400000, "5to10": 750000, "10to25": 1500000, gt25: 3000000 };
 
 export const COMPARE_ROWS: { key: string; label: Record<"en" | "hi" | "hinglish", string> }[] = [
   { key: "type", label: L("Plan type", "प्लान प्रकार", "Plan type") },
@@ -257,4 +271,11 @@ export function indicativePremium(opts: { productId: string; age: number; cover:
   if (opts.riders.includes("wop")) premium *= 1.06;
   if (opts.riders.includes("adb")) premium += (opts.cover / 1e5) * 0.6;
   return Math.round((premium * 1.18) / 10) * 10; // incl. GST, rounded to ₹10
+}
+
+// Same synthetic table, split so the customer sees what each rider adds.
+export function premiumBreakdown(opts: Parameters<typeof indicativePremium>[0]) {
+  const base = indicativePremium({ ...opts, riders: [] });
+  const riders = Object.fromEntries(RIDERS.map((r) => [r.id, indicativePremium({ ...opts, riders: [r.id] }) - base]));
+  return { total: indicativePremium(opts), base, riders };
 }

@@ -46,15 +46,10 @@ export function MessageView({ m, lang, sid, isLast, answered, onAnswer, onRetry 
           </div>
         )}
         <SourceChips sources={m.sources} />
-        {m.widgets.map((w) => (
+        {/* An answered widget disappears: the user's own bubble already shows what they picked. */}
+        {m.widgets.filter((w) => !answered[w.id]).map((w) => (
           <div key={w.id} className="mt-3">
-            {answered[w.id] ? (
-              <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo">
-                {answered[w.id]}
-              </motion.span>
-            ) : (
-              <WidgetView widget={w} lang={lang} sid={sid} active={isLast && !m.streaming} onAnswer={onAnswer} />
-            )}
+            <WidgetView widget={w} lang={lang} sid={sid} active={isLast && !m.streaming} onAnswer={onAnswer} />
           </div>
         ))}
         {m.error && (
