@@ -1,6 +1,6 @@
 # Backend architecture and evals design
 
-Status: proposal for review, 2026-12-11. Nothing here is built yet. Recommendations marked **(decided)** are waiting on a decision.
+Status: proposal, 2026-12-11. Nothing here is built yet. Items marked **(decided)** were confirmed by Harshil on 2026-12-11; the rest are proposals. Editable version: [Claude doc](https://claude.ai/artifact/Ab5ZtyaX1sA3pSbG13hUGH).
 
 ## 1. The short version
 
