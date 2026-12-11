@@ -1,0 +1,27 @@
+{
+  "run_id": "20261211-2330-smoke",
+  "set": "smoke",
+  "repeat": 1,
+  "scenarios": 30,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "a5337ab86f882cd9",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 5,
+    "doc-extractor": "candidate 01M9KNXHMSZEKVBJVZBK1EZB4P v2 (eval-contract prompt v2; the live doc-extractor is still v2 of the old shape)"
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-11T23:30:00+00:00",
+  "ended_at": "2026-12-11T23:40:18.260602+00:00",
+  "usage": {
+    "disha_input": 20169682,
+    "disha_cached": 18741568,
+    "disha_output": 345194,
+    "sim_input": 8947984,
+    "sim_output": 72078
+  },
+  "end_reasons": {
+    "customer_left": 30
+  },
+  "note": "J19-04 was re-run on its own after a runner bug (it tried to press Edit on the review card's plan section, which has no Edit button)."
+}

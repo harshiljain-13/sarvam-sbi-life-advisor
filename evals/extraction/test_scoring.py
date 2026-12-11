@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scoring import score_case, summarise  # noqa: E402
+from scoring import normalise, score_case, summarise  # noqa: E402
 
 CASES = [json.loads(line) for line in
          (Path(__file__).parents[1] / "datasets" / "doc_extraction" / "cases.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -103,3 +103,9 @@ def test_summary():
     rs = [score_case(c, perfect(c)) for c in CASES]
     s = summarise(CASES, rs)
     assert s["pass_rate"] == 1.0 and s["hallucination_rate"] == 0
+
+
+def test_address_ignores_a_trailing_pincode():
+    # The pincode is its own field; Aadhaar prints it on the address line.
+    assert normalise("address", "House 221, Gandhi Nagar, Lucknow - 226010") == normalise("address", "House 221, Gandhi Nagar, Lucknow")
+    assert normalise("address", "Plot 18, Sector 7") == normalise("address", "plot 18,  sector 7")

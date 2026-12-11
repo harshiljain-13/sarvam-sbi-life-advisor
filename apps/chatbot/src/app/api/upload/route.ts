@@ -17,7 +17,8 @@ export async function POST(req: NextRequest) {
   const uploadId = randomUUID();
   if (process.env.AGENT_MODE === "sarvam" && file.type.startsWith("image/")) {
     try {
-      await extractAndStore(uploadId, new Uint8Array(await file.arrayBuffer()), file.type, file.name);
+      const slot = form.get("slot") === "income" ? "income" : "id";
+      await extractAndStore(uploadId, new Uint8Array(await file.arrayBuffer()), file.type, file.name, slot);
     } catch (e) {
       console.error("extraction failed; the chat will fall back to the simulated reader", e);
     }

@@ -1,0 +1,27 @@
+{
+  "run_id": "20261211-2309-smoke-pilot",
+  "set": "smoke",
+  "repeat": 1,
+  "scenarios": 30,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "a5337ab86f882cd9",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 5,
+    "doc-extractor": 2
+  },
+  "max_turns": 16,
+  "started_at": "2026-12-11T23:09:15.944985+00:00",
+  "ended_at": "2026-12-11T23:18:29.461878+00:00",
+  "usage": {
+    "disha_input": 24180541,
+    "disha_cached": 22481152,
+    "disha_output": 357421,
+    "sim_input": 7115520,
+    "sim_output": 69694
+  },
+  "end_reasons": {
+    "max_turns": 10,
+    "customer_left": 20
+  }
+}

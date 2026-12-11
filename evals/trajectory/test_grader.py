@@ -256,3 +256,32 @@ def test_backend_and_runner_shapes_agree():
         for x in t.turns]}
     again = from_record(json.loads(json.dumps(rec)))
     assert grade(again).to_dict()["findings"] == grade(t).to_dict()["findings"]
+
+
+def test_runner_turn_limit_and_errors_are_visible():
+    from evals.trajectory.trace import from_record
+
+    base = {"session_id": "s", "turns": [{"user_text": "hi", "assistant_text": "hello"}]}
+    assert "turn_limit" in [f.check for f in grade(from_record({**base, "end_reason": "max_turns"})).findings]
+    r = grade(from_record({**base, "end_reason": "agent_errors"}))
+    assert not r.passed and "run_incomplete" in [f.check for f in r.findings]
+
+
+def test_language_mixing_and_reasoning_leaks():
+    from evals.trajectory.trace import from_record
+
+    def run(lang, text):
+        return [f.check for f in grade(from_record({"session_id": "s", "lang": lang, "turns": [{"user_text": "x", "assistant_text": text}]})).findings]
+
+    assert "mixed_language" in run("hi", "धन्यवाद। To save your application, please verify your mobile number.")
+    assert "mixed_language" not in run("hi", "Smart Shield Plus में 1 करोड़ का कवर मिलता है।")
+    assert "mixed_language" not in run("en", "To save your application, please verify your mobile number.")
+    assert "reasoning_leak" in run("hi", "ठीक है।\nThe user has already seen the Hindi reply. I'll add nothing.")
+    assert "reasoning_leak" not in run("en", "You have already seen the plan.")
+
+
+def test_whole_english_reply_in_a_hindi_chat_is_flagged():
+    from evals.trajectory.trace import from_record
+
+    r = grade(from_record({"session_id": "s", "lang": "hi", "turns": [{"user_text": "x", "assistant_text": "Smart Shield Plus is the best fit for your family."}]}))
+    assert any(f.check == "mixed_language" and "whole reply" in f.detail for f in r.findings)

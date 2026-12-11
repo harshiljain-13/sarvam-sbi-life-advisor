@@ -63,6 +63,9 @@ def normalise(key: str, value: str | None) -> str | None:
         return digits[-4:] if len(digits) >= 4 else digits
     if key == "gender":
         return {"male": "M", "female": "F", "transgender": "T"}.get(v.lower(), v.upper()[:1])
+    if key == "address":
+        # The pincode is graded as its own field, so a trailing "- 226010" printed on the same line is not an error.
+        v = re.sub(r"[\s,-]*\b\d{6}\s*$", "", v)
     if key in {"pan_number", "assessment_year"}:
         return re.sub(r"\s", "", v).upper()
     return re.sub(r"\s+", " ", v).casefold().rstrip(".")
