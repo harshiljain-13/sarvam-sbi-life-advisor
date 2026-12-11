@@ -6,7 +6,7 @@ services:
     name: disha-backend
     runtime: python
     rootDir: backend
-    plan: free            # switch to starter for the interview day: free instances sleep and cold-start in ~50 s
+    plan: 0.5c-512mb      # $7/mo, always on (free sleeps after 15 min and takes ~1 min to wake)
     region: singapore
     buildCommand: pip install -r requirements.txt
     startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -35,7 +35,7 @@ services:
 
 databases:
   - name: disha-db
-    plan: free            # free Render Postgres expires after 30 days; enough for the interview
+    plan: 0.1c-256mb      # $6/mo, does not expire (free Postgres is deleted 30 days after creation)
     region: singapore
     databaseName: disha
     user: disha

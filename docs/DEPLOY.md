@@ -21,8 +21,9 @@ the chatbot's Vercel project, never into the portal or any `NEXT_PUBLIC_` variab
    - `CORS_ORIGINS` = the staff portal URL from step 3 (comma-separate if more than one)
 3. Check `https://<backend>/health` returns `{"ok": true}`.
 
-Free instances sleep after 15 minutes idle and take about 50 seconds to wake. Switch the service to Starter for
-the interview, or open `/health` a minute before the demo.
+The Blueprint uses paid instances (about $13 a month on the free Hobby workspace plan): the $7 web service stays
+awake, and the $6 Postgres does not expire. To run at $0, set both `plan:` values to `free`: the backend then
+sleeps after 15 minutes idle (about a minute to wake) and the database is deleted 30 days after creation.
 
 ## 2. Chatbot (existing Vercel project)
 
