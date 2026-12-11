@@ -1,0 +1,586 @@
+[
+  {
+    "id": "smart-shield-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2979255,
+    "sha256": "4c4e62d26f4f70c9ac67840474a9348ed5a4363487ca3e6e719e5763a3cd28d1",
+    "pages": 30
+  },
+  {
+    "id": "smart-shield-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 701101,
+    "sha256": "d68dde058962d0ba31e67ef09b68d1d31a9a5fede77964038e3f1025609c649b",
+    "pages": 44
+  },
+  {
+    "id": "smart-shield-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 224498,
+    "sha256": "fb10bbbdd141f3b95a6a61323ed66a975ca25874de52b49f890ff06f66900033",
+    "pages": 4
+  },
+  {
+    "id": "smart-shield-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 422112,
+    "sha256": "dda5240804b5f2e279db6b1c7192fadbc4a8710e3974cdcd2b5ab408bf0ff65c",
+    "pages": 4
+  },
+  {
+    "id": "eshield-insta--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2726419,
+    "sha256": "27e00b78e6f58ed423dc26493f3d90eddaec1266642fd72e4e5d73d0e30dc8fa",
+    "pages": 21
+  },
+  {
+    "id": "eshield-insta--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 881112,
+    "sha256": "fa3260674e702d6cbe777c2961eaf7149e9405bd4d38aeb0cbddf1b9f0532e2a",
+    "pages": 40
+  },
+  {
+    "id": "eshield-insta--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 186287,
+    "sha256": "c78ef54da3fc76693b84e63c0e9433fbef99c0d17319b4686c2c1d7023df4f3a",
+    "pages": 4
+  },
+  {
+    "id": "eshield-insta--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 453355,
+    "sha256": "a31fa5b18254ad631aed23308879bed5a4ca084d1dad38bdcae20a3942992635",
+    "pages": 4
+  },
+  {
+    "id": "saral-jeevan-bima--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2207608,
+    "sha256": "9482d06d9ed8f974d7986f850638447b5991637951751f0eb72d135764b109d2",
+    "pages": 13
+  },
+  {
+    "id": "saral-jeevan-bima--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 826482,
+    "sha256": "9ed5e2548ebba17ea511580966f6636f87208e252941696e227c216ad1cfbbef",
+    "pages": 40
+  },
+  {
+    "id": "saral-jeevan-bima--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 246593,
+    "sha256": "834bd479ad09ec54cc5e3a6adcfd2e90bde95934e73ae8078bdc7005e59c39b7",
+    "pages": 2
+  },
+  {
+    "id": "smart-shield-premier--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1411295,
+    "sha256": "0421be7666ccc0954e61219e92c32b830cc62c52675da33bc3c8dcb468386b18",
+    "pages": 21
+  },
+  {
+    "id": "smart-shield-premier--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 886229,
+    "sha256": "0066b1449319eaf465ec01ece54bb20c74a85ad1baa713efe517c96d9e612f83",
+    "pages": 38
+  },
+  {
+    "id": "smart-shield-premier--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 361638,
+    "sha256": "e06949ef55582040b3656e5b9975b9cbecae152047772f862f1309e8ad01d1e9",
+    "pages": 3
+  },
+  {
+    "id": "smart-shield-premier--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 339070,
+    "sha256": "7921fbb4ba515531edcb4bc99e728b29ae7c063d659fefb70cfcf8ba0f67651e",
+    "pages": 4
+  },
+  {
+    "id": "ewealth-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 589662,
+    "sha256": "40a71238d2abf632876cee15edd2b03f077d916436ac98a289e830c59f87f5c2",
+    "pages": 40
+  },
+  {
+    "id": "ewealth-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1259188,
+    "sha256": "33da8714ce0c88669f8c9c445f66c2ceaf6337af595b7bdd553d2288bd526ad5",
+    "pages": 57
+  },
+  {
+    "id": "ewealth-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 204306,
+    "sha256": "dac65a9d1e1de9e0a14a6529a3b26b503d3d8e28eecf9cf99552e12a65209d6a",
+    "pages": 4
+  },
+  {
+    "id": "ewealth-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 371931,
+    "sha256": "2a18246f1a153e028dd5d894a4f5b8f892d33a00aa2b3134d77181b5291a6e9a",
+    "pages": 4
+  },
+  {
+    "id": "smart-fortune-builder--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 848651,
+    "sha256": "2ee1011b9f0ad365b092fbea2edc454347c7a5896b2ea3f2e44582ac93d005bf",
+    "pages": 45
+  },
+  {
+    "id": "smart-fortune-builder--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1720120,
+    "sha256": "105b69613feffecfa61933d0cf975d7e97449972f6e57e4a10ded6b280191862",
+    "pages": 58
+  },
+  {
+    "id": "smart-fortune-builder--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 293505,
+    "sha256": "aaa0cf77f4cb7f9d15abc3346bd7570c0d72dca790adae81e076e65b033ce206",
+    "pages": 4
+  },
+  {
+    "id": "smart-fortune-builder--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 434302,
+    "sha256": "58ce688b9b32e2d07b26c818c9737bf31e53a1686884237c94dacc2f3b8ea460",
+    "pages": 6
+  },
+  {
+    "id": "smart-platina-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 969404,
+    "sha256": "3071ca1ba39403e414f12cf0f26cc5d2f860d96da4daea87deb51f2fa2463ac0",
+    "pages": 26
+  },
+  {
+    "id": "smart-platina-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2682977,
+    "sha256": "75b9712152e587485ec6c0944a434c4cc5c35b20fc2bd65299a840ec84ac523a",
+    "pages": 75
+  },
+  {
+    "id": "smart-platina-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 203889,
+    "sha256": "4b964011b4c2db79148aeec1e22906c61fce889c5545e25df89ab8dd73583e3b",
+    "pages": 6
+  },
+  {
+    "id": "smart-platina-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1116785,
+    "sha256": "28991adb20fe1d4644f0ff82df294beb096ba75c43c9e2a5f36697d7687f4d55",
+    "pages": 5
+  },
+  {
+    "id": "new-smart-samriddhi--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 394353,
+    "sha256": "6ccf7906122580c92147794ebc8f27543272f471336a9928472390d588a61ffc",
+    "pages": 18
+  },
+  {
+    "id": "new-smart-samriddhi--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 966222,
+    "sha256": "9896b8169bfdf2933fe1dc1cb16734a04062dc3ecb7bf7541f03bc4fb5500569",
+    "pages": 41
+  },
+  {
+    "id": "new-smart-samriddhi--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 104754,
+    "sha256": "f2de7ea0e916e9fd002ee95abffe28b5c8012f504eec92556beda88f07b7f466",
+    "pages": 3
+  },
+  {
+    "id": "new-smart-samriddhi--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 336960,
+    "sha256": "5e02e028e0d539c60bf752a292b8fa21342babb64b62227f20711b9e190d284d",
+    "pages": 4
+  },
+  {
+    "id": "smart-annuity-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1825510,
+    "sha256": "12c150d36867505a0ac7c3928f9c054d12c578a040801d2ccf60c5f5fe294601",
+    "pages": 24
+  },
+  {
+    "id": "smart-annuity-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 932135,
+    "sha256": "cdd6e0bd91c72c2b91366f2f17983360c8a69d016cc8d14ca96f9d0fe057aea8",
+    "pages": 42
+  },
+  {
+    "id": "smart-annuity-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 491828,
+    "sha256": "dce04aaba4002f606241ab4132e8436ce251ec765b2d2fea673e1114fa59adf0",
+    "pages": 3
+  },
+  {
+    "id": "smart-annuity-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 307917,
+    "sha256": "0aff5b4d7b88e1ff8129f498a95a844c7d3bbfff8ac2962dc2e65db9ca406481",
+    "pages": 4
+  },
+  {
+    "id": "retire-smart-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 447682,
+    "sha256": "7c0e9c9fb9c25d6bbd77445e32b9868117f1979d15fc548b64d3661c7f5fbe6a",
+    "pages": 34
+  },
+  {
+    "id": "retire-smart-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1112840,
+    "sha256": "da6a6e8f02f4520ea5b7728fd06102609188091211f049c76ac7ddec6556d09f",
+    "pages": 57
+  },
+  {
+    "id": "retire-smart-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 196919,
+    "sha256": "70efcd0c25d2ea62b96eb2307eb52d9b9aa4de206eb3a6db3e89b563c570a1b7",
+    "pages": 4
+  },
+  {
+    "id": "retire-smart-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 203453,
+    "sha256": "35914e76c875595d03c6dc180b4ae6b2dafeaff2fb6709bafff6d72f7bfb204f",
+    "pages": 2
+  },
+  {
+    "id": "saral-pension--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 405241,
+    "sha256": "9832b6a630fac48c530e7c5f60dee7300479bf42587308f88ee2c920f21975aa",
+    "pages": 18
+  },
+  {
+    "id": "saral-pension--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 681091,
+    "sha256": "6cd299f2bdf5b125e8127a368e7792f8f545ad2d988b23fe7a6ad25ac24a2a2b",
+    "pages": 34
+  },
+  {
+    "id": "saral-pension--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 192237,
+    "sha256": "25ce68191d6f0649771e4474ffec5035e19c66a800d12adc138fb13836e03791",
+    "pages": 2
+  },
+  {
+    "id": "smart-platina-young-achiever--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2269666,
+    "sha256": "1117d83b721a63475e9439777d2e7e66d769193b53fcc6c1efb5e32321b19e93",
+    "pages": 23
+  },
+  {
+    "id": "smart-platina-young-achiever--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 2031507,
+    "sha256": "051c549947cb83bc3c124a23b0cadeab3562819e021bf97df9c7362bcafc705c",
+    "pages": 49
+  },
+  {
+    "id": "smart-platina-young-achiever--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 134727,
+    "sha256": "7613091d356f207b16273cb35c7e3f292ad6c49729e159e6fd3fc789cd257300",
+    "pages": 5
+  },
+  {
+    "id": "smart-platina-young-achiever--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 493631,
+    "sha256": "f1fa868167b6f76fc615bba6cc1810ac590b019284aa2ab4bff8aed3a58dab56",
+    "pages": 4
+  },
+  {
+    "id": "smart-scholar-plus--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 654873,
+    "sha256": "c72dd548e6a2b4c3c3ce7dc4fa2b799eecda8f8445ec61e31b07688592d5415d",
+    "pages": 38
+  },
+  {
+    "id": "smart-scholar-plus--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1310615,
+    "sha256": "fdeee15f9438fab99e0bfe6179daaab71177188ca4291dc20fa73013a81f07b2",
+    "pages": 59
+  },
+  {
+    "id": "smart-scholar-plus--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 195561,
+    "sha256": "f72e54a3334b7a8553bbaf2dd0e9c4b68305ce4a814af910e4f012f79a8ab7e7",
+    "pages": 4
+  },
+  {
+    "id": "smart-scholar-plus--sales_guide",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 319739,
+    "sha256": "3684305d9883e52484fbe3c2be4bcbb86a55aa9d5f34e185242bdef460f8d67e",
+    "pages": 2
+  },
+  {
+    "id": "waiver-of-premium-rider--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 406928,
+    "sha256": "0f3389e0e6057ccc6c750857ca0dcbf30757e24c6af16fd0ebf4a2dfc98d0b3f",
+    "pages": 25
+  },
+  {
+    "id": "waiver-of-premium-rider--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 419966,
+    "sha256": "569b692a6d5041caad52e788809b8fe78a3a9bb5119741f4b496c14d6e250fe0",
+    "pages": 21
+  },
+  {
+    "id": "waiver-of-premium-rider--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 206168,
+    "sha256": "4f2dc25596b320f061f8481103e79edc40f5b7b255816e3fcf9a02332b15371f",
+    "pages": 6
+  },
+  {
+    "id": "waiver-of-premium-rider-linked--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 407395,
+    "sha256": "e2aeb49c1afa396017d3eb70841671f8cb293b2ee79de76ae5e81061e470477b",
+    "pages": 25
+  },
+  {
+    "id": "waiver-of-premium-rider-linked--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 410583,
+    "sha256": "381264d9ad52b88eba9a5d15d867cd27d0abb94bd422a483122dcf00db357874",
+    "pages": 20
+  },
+  {
+    "id": "waiver-of-premium-rider-linked--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 209416,
+    "sha256": "1cb8cf9422956842828ad04518c47008b0f20d5fdfebc8d7828b72a38ec9970c",
+    "pages": 6
+  },
+  {
+    "id": "accident-benefit-rider--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 390859,
+    "sha256": "0f5876b088488c559a2ba0139f6b894fd2bd8da4f29e442560c311a7bbb55b0d",
+    "pages": 14
+  },
+  {
+    "id": "accident-benefit-rider--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 344638,
+    "sha256": "506b43ec4783a83e01e94f2ae210f01166bc8796ecc50dc9b4ca469c704fdfa4",
+    "pages": 16
+  },
+  {
+    "id": "accident-benefit-rider--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 186225,
+    "sha256": "3f88ef5f936e4251da82a70bf50991c49a125c347dd690bc7e058dfae018b174",
+    "pages": 5
+  },
+  {
+    "id": "accident-benefit-rider-linked--brochure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 288643,
+    "sha256": "ef3c9ece8d2e95808453c609cc9fd1c7c21e9d92b79eb1018ca0ce8cdf0d9725",
+    "pages": 20
+  },
+  {
+    "id": "accident-benefit-rider-linked--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 371751,
+    "sha256": "6f3eb33e814e5fe5d4965873d642ee1b219d0850730e20f9cf1f25d12c2ddba2",
+    "pages": 15
+  },
+  {
+    "id": "accident-benefit-rider-linked--cis",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 211163,
+    "sha256": "d97c10825f5a5f133dd0c1a50aaa0a29c659d89277c468800b4ed6dc921b89de",
+    "pages": 5
+  },
+  {
+    "id": "criti-care-13-legacy--policy_document",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 877412,
+    "sha256": "92d74c4fcd99e03d17b80c9212af82919be5b991eeced17a93a36ce1da421f6d",
+    "pages": 46
+  },
+  {
+    "id": "policyholder-handbook-hi",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 769693,
+    "sha256": "3b07d3fb6e2208fb5cbb613c5419e63251589ca3bcfb630f060072ba785e8f02",
+    "pages": 36
+  },
+  {
+    "id": "policyholder-handbook-en",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 947084,
+    "sha256": "1c85e1d4f73f2bbf89f6bed2442185e3f9abcf5fb146ebd4efa5a48fe08831d2",
+    "pages": 36
+  },
+  {
+    "id": "grievance-redressal-procedure",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 265323,
+    "sha256": "c4f1293fcf8557a102b7593839b730794b08004544f25f6f4e120a5f8688b5c7",
+    "pages": 6
+  },
+  {
+    "id": "free-look-cancellation-form",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 345361,
+    "sha256": "f728f032266e60ac0252abc60634241b397c1433f156b9015899d813c6c52d78",
+    "pages": 1
+  },
+  {
+    "id": "change-of-nomination-form",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 214031,
+    "sha256": "65ba90410879fcc30c2fdd17db3566427fe6d14c46f7cc7d9915e6c935b730e0",
+    "pages": 2
+  },
+  {
+    "id": "ulip-newsletter-2026-06",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 3124670,
+    "sha256": "bf5610e7b3958ef8442580939061766849e3fc1ee46fcd9687728ef6ae3b6a1a",
+    "pages": 36
+  },
+  {
+    "id": "irdai-mc-policyholders-interests-2024",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 15589385,
+    "sha256": "99c3f024147c9efb3d7e3f242f3bd8ed9de3625035cb4b6144daf4868756fb3d",
+    "pages": 109
+  },
+  {
+    "id": "irdai-mc-operations-allied-2024",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 15954083,
+    "sha256": "a63405395f5939394bfddb16b31f5daa667079039997a1f44d536db1678ece52",
+    "pages": 46
+  },
+  {
+    "id": "proposal-form-reference-kalyan-ulip-plus",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 1048576,
+    "sha256": "85fe7a6692ee507e81feac3c4297b1c0e67a26deedf202c408ca9d4f50e47ac7",
+    "pages": 7
+  },
+  {
+    "id": "proposal-form-reference-rinraksha",
+    "http": "200",
+    "is_pdf": true,
+    "bytes": 112176,
+    "sha256": "275de9f585a86d63377b9e622d237ba0d0ad3f8a8c329961e303d810560f3dbe",
+    "pages": 4
+  }
+]

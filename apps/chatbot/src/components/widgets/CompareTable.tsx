@@ -1,0 +1,36 @@
+"use client";
+
+import { motion } from "motion/react";
+import type { WidgetProps } from "./types";
+import { cn } from "@/lib/format";
+
+export function CompareTable({ widget }: WidgetProps<"compare">) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]">
+      <div className="grid" style={{ gridTemplateColumns: `minmax(96px,0.8fr) repeat(${widget.columns.length}, minmax(0,1fr))` }}>
+        <div className="bg-canvas p-3 text-xs font-semibold text-ink-muted">{widget.title}</div>
+        {widget.columns.map((c, i) => (
+          <motion.div key={c} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.1 }} className="brand-gradient p-3 text-sm font-bold text-white">
+            {c}
+          </motion.div>
+        ))}
+        {widget.rows.map((r, ri) => (
+          <div key={r.label} className="contents">
+            <div className="border-t border-line p-3 text-xs font-medium text-ink-muted">{r.label}</div>
+            {r.values.map((v, i) => (
+              <motion.div
+                key={i}
+                initial={r.differs ? { backgroundColor: "rgba(0,180,238,0.25)" } : false}
+                animate={r.differs ? { backgroundColor: "rgba(0,180,238,0.07)" } : {}}
+                transition={{ delay: 0.3 + ri * 0.08, duration: 0.8 }}
+                className={cn("border-t border-line p-3 text-sm", r.differs ? "font-medium text-ink" : "text-ink-muted")}
+              >
+                {v}
+              </motion.div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
