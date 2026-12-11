@@ -1,13 +1,12 @@
 import type { AgentEvent, ChatRequest } from "../types";
 import { runMockAgent } from "./mock-agent";
+import { runSarvamAgent } from "./sarvam";
 
 // Agent adapter. AGENT_MODE=mock (default) runs the deterministic stand-in.
-// AGENT_MODE=sarvam will call Sarvam Managed Agents from the server with SARVAM_API_KEY
-// (never exposed to the browser) and map its tool/KB events to the same AgentEvent stream.
+// AGENT_MODE=sarvam runs the live Sarvam Managed Agent (disha-advisor) from this server with SARVAM_API_KEY,
+// which is never exposed to the browser, and maps its text, knowledge-base citations and function tools to the
+// same AgentEvent stream. See src/lib/agent/sarvam.
 export function runAgent(req: ChatRequest): AsyncGenerator<AgentEvent> {
-  const mode = process.env.AGENT_MODE ?? "mock";
-  if (mode === "sarvam") {
-    throw new Error("Sarvam adapter not wired yet; set AGENT_MODE=mock");
-  }
+  if (process.env.AGENT_MODE === "sarvam") return runSarvamAgent(req);
   return runMockAgent(req);
 }
