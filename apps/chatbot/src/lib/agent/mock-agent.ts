@@ -11,7 +11,14 @@ import { backendEnabled, submitApplication, listApplications, lookupApplication,
 // Swap via AGENT_MODE=sarvam once the Sarvam adapter lands.
 
 // Optional hooks the live agent installs (AGENT_MODE=sarvam). Unset, the mock simulates extraction.
-export type RealExtraction = { label: string; warnings: string[]; fields: { key: string; label: string; value: string; confidence: number }[] };
+export type RealExtraction = {
+  label: string;
+  warnings: string[];
+  fields: { key: string; label: string; value: string; confidence: number }[];
+  // Set when the extractor says the upload can't be used: unreadable, the wrong kind of document, or not a document.
+  retry?: "reupload" | "wrong_type" | "not_a_document";
+  issues?: string[];
+};
 export const agentHooks: { extract?: (uploadId: string, docType: "id" | "income", lang: Lang) => Promise<RealExtraction | null> } = {};
 
 const DEMO_OTP = "123456";
@@ -641,6 +648,19 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
       console.error("extract failed", e);
       return null;
     }) : null;
+    if (real?.retry) {
+      // Never fall back to made-up values for an upload the extractor rejected: ask for another one.
+      const want = docType === "id"
+        ? tr("a PAN or Aadhaar card", "PAN या आधार कार्ड", "PAN ya Aadhaar card")
+        : tr("a salary slip, Form 16 or bank statement", "वेतन पर्ची, फ़ॉर्म 16 या बैंक स्टेटमेंट", "salary slip, Form 16 ya bank statement");
+      yield* say(real.retry === "reupload"
+        ? tr(`We couldn't read some details clearly. Please upload a sharper photo of ${want}, flat and in good light.`, `कुछ जानकारी साफ़ नहीं पढ़ी जा सकी। कृपया ${want} की साफ़ फ़ोटो, सीधी और अच्छी रोशनी में, फिर से अपलोड करें।`, `Kuch details saaf nahi padhi ja saki. ${want} ki saaf photo, seedhi aur achhi roshni mein, phir se upload kijiye.`)
+        : real.retry === "wrong_type"
+          ? tr(`This looks like a ${real.label}, which we can't use here. Please upload ${want}.`, `यह ${real.label} लगता है, जो यहाँ नहीं चलेगा। कृपया ${want} अपलोड करें।`, `Yeh ${real.label} lagta hai, jo yahan nahi chalega. ${want} upload kijiye.`)
+          : tr(`This doesn't look like an ID or income document. Please upload ${want}.`, `यह ID या आय का दस्तावेज़ नहीं लगता। कृपया ${want} अपलोड करें।`, `Yeh ID ya income document nahi lagta. ${want} upload kijiye.`));
+      yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: docType === "id" ? "id" : "income", title: docType === "id" ? tr("Photo ID", "फ़ोटो ID", "Photo ID") : tr("Income proof", "आय प्रमाण", "Income proof"), applicationId: data.applicationId ? String(data.applicationId) : undefined } };
+      return;
+    }
     if (real && real.fields.length) {
       const LABELS: Record<string, string> = { fullName: "Name", pan: "PAN", dob: "Date of birth", employer: "Employer", annualIncome: "Annual income" };
       const typed: Record<string, string> = { ...f, dob: f.dob || s.dob || "" };

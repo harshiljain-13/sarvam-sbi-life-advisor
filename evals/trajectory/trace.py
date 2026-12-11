@@ -58,6 +58,7 @@ class Trace:
     agent_version: str | None = None
     turns: list[Turn] = field(default_factory=list)
     scenario_id: str | None = None
+    end_reason: str | None = None  # runner records only: customer_left, max_turns, agent_errors, runner_error
 
     @property
     def has_ui_events(self) -> bool:
@@ -124,7 +125,8 @@ def from_record(rec: dict[str, Any]) -> Trace:
         _absorb(turn, [_tool(x) for x in t.get("tool_calls", [])])
         turns.append(turn)
     return Trace(session_id=rec.get("session_id", ""), lang=rec.get("lang", "en"),
-                 agent_version=rec.get("agent_version"), turns=turns, scenario_id=rec.get("scenario_id"))
+                 agent_version=rec.get("agent_version"), turns=turns, scenario_id=rec.get("scenario_id"),
+                 end_reason=rec.get("end_reason"))
 
 
 def load(path: str | Path) -> list[Trace]:

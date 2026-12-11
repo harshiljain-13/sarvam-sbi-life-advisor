@@ -29,3 +29,41 @@ Each case holds the expected status, document type and issue tags. It holds ever
 Identities reuse the fictional customers in `evals/journeys/personas.yaml`. Every image carries a "SYNTHETIC SAMPLE · NOT A REAL DOCUMENT" watermark and "not issued by any authority". Aadhaar-style numbers start with 0 or 1, which real ones never do. Banks and employers are invented. There are no emblems or logos.
 
 Fonts: Noto Sans Devanagari and Kalam, both under the SIL Open Font License (`fonts/`).
+
+## Running the extractor (step 4)
+
+```bash
+python -m evals.extraction.run_extractor --agent <doc-extractor id> --workers 6   # ~112 Sarvam calls, ~5 s each
+python -m evals.extraction.run_extractor --rescore evals/reports/extraction/<run>.jsonl   # re-score saved outputs, no calls
+```
+
+The doc-extractor now returns this folder's contract (`schema.py` is imported by `agents/definitions.py`, so the agent
+and the eval cannot drift). It is told the upload slot and nothing else. The chatbot reads both the old and the new
+shape, and asks for another upload (instead of showing made-up values) when `status` is not `ok`.
+
+### Results, 2026-12-11 (deepseekv4.1-flash-1017, temperature 0)
+
+| | Prompt v1 | Prompt v2 |
+|---|---|---|
+| Cases passing | 91 / 112 | **99 / 112** |
+| Status accuracy | 92% | 96% |
+| Document type accuracy | 91% | 95% |
+| Hallucination rate | 2.0% | 2.0% |
+| Critical failures | 2 (XF01) | **2 (XF01)**: release gate not met |
+
+Reports: `evals/reports/extraction/20261211-2313-prompt-v1.md` and `20261211-2315-prompt-v2.md` (raw outputs in the
+`.jsonl` next to each).
+
+What changed between v1 and v2, and why:
+- **Scorer fix, not a model fix.** Aadhaar prints the pincode on the address line; the ground truth kept it out
+  (it is its own field). The model copied the line as printed, which is right, so `normalise("address")` now drops a
+  trailing 6-digit pincode. With the old scorer v1 passed 76 / 112; the 91 above is v1 re-scored, no new calls.
+- **Prompt v2**, four general rules from the v1 failures: Indian dates are day first (v1 swapped day and month on 4
+  documents at confidence 0.93 to 0.97), address without the pincode, recognise a document by its layout even when the
+  text is unreadable, and a cut-off or glared key field is null and means re-upload.
+
+Caveat: v2 was tuned on the same 112 cases it is scored on; this set has no held-out split yet, so 99 / 112 is an
+optimistic number. The two critical failures left are real: X062 (Form 16 with the income cropped out: the model
+returned 8,50,000 at confidence 0.95 instead of null) and X052 (a very dark Form 16: one PAN digit misread at 0.6).
+The backend's cross-check against what the customer typed (UW-DOC-01, refer on mismatch) is the second line of
+defence for exactly these.

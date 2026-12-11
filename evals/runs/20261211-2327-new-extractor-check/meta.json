@@ -1,0 +1,26 @@
+{
+  "run_id": "20261211-2327-new-extractor-check",
+  "set": "J24-01,J01-05,J28-02,J22-04",
+  "repeat": 1,
+  "scenarios": 4,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "a5337ab86f882cd9",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 5,
+    "doc-extractor": 2
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-11T23:27:22.389942+00:00",
+  "ended_at": "2026-12-11T23:29:35.888467+00:00",
+  "usage": {
+    "disha_input": 2298871,
+    "disha_cached": 2207680,
+    "disha_output": 42232,
+    "sim_input": 1362319,
+    "sim_output": 12452
+  },
+  "end_reasons": {
+    "customer_left": 4
+  }
+}

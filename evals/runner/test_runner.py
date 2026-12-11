@@ -1,0 +1,105 @@
+"""Offline tests for the runner: no Sarvam calls, no servers."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from evals.runner import langfuse_export as lf
+from evals.runner import splits
+from evals.runner.personas import DOCS, all_personas
+from evals.runner.run import Session, describe, ui_event
+from evals.runner.sim_agent import SimTurn
+
+REPO = Path(__file__).resolve().parents[2]
+SCEN = json.loads((REPO / "evals" / "datasets" / "customer_journeys.jsonl").read_text(encoding="utf-8").splitlines()[0])
+
+
+def test_ui_event_matches_chat_route():
+    route = (REPO / "apps" / "chatbot" / "src" / "app" / "api" / "chat" / "route.ts").read_text(encoding="utf-8")
+    pairs = re.findall(r'\["(\w+)", "(\w+)"\]', route[route.index("UI_EVENTS"):route.index("function uiEvent")])
+    assert pairs, "route.ts UI_EVENTS not found"
+    for key, event in pairs:
+        assert ui_event({key: 1}) == event
+    assert ui_event({"action": "choose", "productId": "x"}) == "tap_choose"
+    assert ui_event({"action": "DROP TABLE"}) is None and ui_event(None) is None
+
+
+def test_every_persona_has_facts_and_documents():
+    ps = all_personas()
+    assert len(ps) == 28
+    for pid, p in ps.items():
+        assert re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", p["pan"]) and re.fullmatch(r"\d{10}", p["mobile"])
+        assert (DOCS / f"{pid}-pan.jpg").exists() and (DOCS / f"{pid}-salary_slip.jpg").exists()
+    assert ps["P21"]["mobile"] == "9876500001" and ps["P21"]["dob"] == "1988-06-14"  # seeded demo customer
+
+
+def test_splits_are_by_journey_and_stable():
+    a, b = splits.build(), splits.build()
+    assert a == b
+    rows = [json.loads(x) for x in splits.DATASET.read_text(encoding="utf-8").splitlines() if x.strip()]
+    journey = {r["id"]: r["journey_id"] for r in rows}
+    assert not {journey[i] for i in a["dev"]} & {journey[i] for i in a["heldout"]}
+    assert set(a["smoke"]) <= set(a["dev"]) and len(a["smoke"]) == 30
+    assert len({journey[i] for i in a["smoke"]}) == 30  # at most one per journey
+    saved = json.loads(splits.OUT.read_text(encoding="utf-8"))
+    assert saved["smoke"] == a["smoke"] and saved["heldout"] == a["heldout"]
+
+
+def _session() -> Session:
+    return Session(SCEN, "http://chat.invalid", "http://backend.invalid", "sim", 10)
+
+
+def test_hands_tap_chip_and_pick_plan():
+    s = _session()
+    chips = {"kind": "chips", "id": "c1", "options": [{"label": "Spouse and kids", "value": "spouse_kids"}, {"label": "None", "value": "none"}]}
+    _, data, wid = s.act(SimTurn(action="tap_option", message="", option="spouse and kids", note=""), chips)
+    assert data == {"value": "spouse_kids"} and wid == "c1"
+    plans = {"kind": "plans", "id": "p1", "plans": [{"id": "smart-shield-plus", "name": "SBI Life Smart Shield Plus"},
+                                                      {"id": "eshield-insta", "name": "SBI Life eShield Insta"}]}
+    _, data, _ = s.act(SimTurn(action="choose_plan", message="", option="eShield Insta", note=""), plans)
+    assert data == {"action": "choose", "productId": "eshield-insta"}
+
+
+def test_hands_never_confirm_without_the_simulator_choosing_to():
+    s = _session()
+    review = {"kind": "review", "id": "r1", "draftVersion": 3, "sections": [], "declaration": "I declare"}
+    text, data, _ = s.act(SimTurn(action="type", message="wait, my income is wrong", note=""), review)
+    assert data is None and "income" in text  # typed, no token requested
+
+
+def test_hands_fill_form_from_persona():
+    s = _session()
+    s.http.get = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))  # pincode lookup unavailable
+    fields = [{"key": "fullName", "type": "text"}, {"key": "pan", "type": "text"},
+              {"key": "gender", "type": "select", "options": ["Female", "Male", "Transgender"]},
+              {"key": "conditions", "type": "multi", "options": ["None", "Diabetes", "Blood pressure", "Heart condition", "Other"]},
+              {"key": "conditionsOther", "type": "text", "showIf": {"key": "conditions", "includes": "Other"}}]
+    out = s.fill(fields)
+    p = all_personas()[SCEN["persona_id"]]
+    assert out["fullName"] == p["name"] and out["pan"] == p["pan"] and out["conditions"] == "None"
+    assert "conditionsOther" not in out
+
+
+def test_describe_covers_every_card_kind():
+    kinds = {"chips": {"options": []}, "plans": {"plans": []}, "compare": {"columns": [], "rows": []},
+             "cover": {"productName": "X", "cover": 1, "minCover": 1, "maxCover": 2, "term": 10}, "dob": {}, "otp": {},
+             "form": {"step": 1, "total": 4, "title": "T", "fields": []}, "upload": {"title": "ID"},
+             "extracted": {"docLabel": "PAN", "fields": []}, "review": {"sections": [], "declaration": "d"},
+             "tracker": {"applicationId": "A", "product": "P", "stages": []}}
+    for k, extra in kinds.items():
+        assert "A " + k + " card." != describe({"kind": k, **extra})
+
+
+def test_langfuse_batch_is_stable_and_public():
+    rec = {"run_id": "r1", "scenario_id": "J01-01", "session_id": "eval-J01-01-x", "lang": "hi",
+           "started_at": "2026-12-11T23:00:00+00:00", "end_reason": "customer_left",
+           "turns": [{"user_text": "hi", "assistant_text": "namaste", "latency_ms": 900,
+                      "tool_calls": [{"name": "save_needs", "args": {}, "result": {}, "ok": True}, {"name": "_usage"}]}]}
+    grade = {"passed": False, "end_state": "no_commit", "findings": [{"severity": "major", "check": "x"}]}
+    a, b = lf.batch_for(rec, grade), lf.batch_for(rec, grade)
+    assert [e["body"]["id"] for e in a] == [e["body"]["id"] for e in b]
+    assert a[0]["type"] == "trace-create" and a[0]["body"]["public"] is True
+    assert [e["body"]["name"] for e in a if e["type"] == "event-create"] == ["save_needs"]
+    scores = {e["body"]["name"]: e["body"]["value"] for e in a if e["type"] == "score-create"}
+    assert scores["passed"] == 0 and scores["major"] == 1

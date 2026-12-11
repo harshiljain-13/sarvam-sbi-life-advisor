@@ -21,6 +21,7 @@ export function UploadWidget({ widget, lang, active, onAnswer }: WidgetProps<"up
     const tick = setInterval(() => setProgress((p) => (p === null ? 0 : Math.min(92, p + 8))), 60);
     const fd = new FormData();
     fd.append("file", file);
+    fd.append("slot", widget.docType === "id" ? "id" : "income"); // tells the extractor which documents fit
     const r = await fetch("/api/upload", { method: "POST", body: fd });
     clearInterval(tick);
     if (!r.ok) {

@@ -1,0 +1,443 @@
+"""Run journey scenarios end to end: a simulated customer talks to Disha through the real chat API.
+
+    python -m evals.runner.run --set smoke --workers 4                 # the 30-scenario smoke set
+    python -m evals.runner.run --ids J01-01,J07-02 --chat http://localhost:3000 --backend http://localhost:8000
+
+Who does what
+- The simulated customer (evals/runner/sim_agent.py, a Sarvam agent on a different model from Disha) reads Disha's
+  reply and the card under it and decides the next move: type, tap a button, pick a plan, use a card, confirm, leave.
+- The runner's "hands" fill cards from the persona's synthetic facts (personas.py): date of birth, mobile and OTP,
+  form steps, document uploads. Consent works like the real button: the runner asks /api/confirm for a token only
+  when the simulator chose confirm_submit on a review card.
+- After every turn the runner reads that turn's tool calls from the backend's conversation log (admin demo sign-in),
+  so each record holds exactly what the trajectory grader needs.
+
+Writes evals/runs/<run_id>/records.jsonl (one line per scenario) and meta.json (dataset hash, agent versions,
+models, token totals). Grade with: python -m evals.trajectory.grade evals/runs/<run_id>/records.jsonl --scenarios ...
+
+Point it at a local stack (chatbot AGENT_MODE=sarvam + STORE_MODE=backend, backend on SQLite), not production:
+eval sessions would otherwise show up in the live staff portal.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import threading
+import time
+import traceback
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import requests
+
+from . import sarvam_http as sv
+from .personas import DOCS, all_personas
+from .sim_agent import SIM_MODEL, SimTurn
+
+REPO = Path(__file__).resolve().parents[2]
+DATASET = REPO / "evals" / "datasets" / "customer_journeys.jsonl"
+SPLITS = REPO / "evals" / "datasets" / "splits.json"
+OPENERS = {"en": "Hi! I'm Disha, your SBI Life advisor. How can I help you today?",
+           "hi": "नमस्ते! हम दिशा हैं, आपके SBI Life सलाहकार। हम आपकी क्या मदद करें?",
+           "hinglish": "Namaste! Hum Disha hain, aapke SBI Life advisor. Aaj kya madad karein?",
+           "mr": "नमस्कार! आम्ही दिशा, तुमचे SBI Life सल्लागार. आम्ही कशी मदत करू?",
+           "ta": "வணக்கம்! நாங்கள் திஷா, உங்கள் SBI Life ஆலோசகர். எப்படி உதவலாம்?"}
+UI_EVENTS = [("confirmToken", "confirm_submit"), ("lookupAppId", "status_lookup"), ("otp", "otp_entered"),
+             ("mobile", "mobile_entered"), ("changeMobile", "change_mobile"), ("editSection", "edit_section"),
+             ("form", "form_submitted"), ("cover", "cover_chosen"), ("dob", "dob_entered"),
+             ("uploadId", "document_uploaded"), ("extracted", "extraction_confirmed"), ("values", "chip_tap"),
+             ("value", "chip_tap"), ("starter", "starter")]
+
+
+def ui_event(data: dict[str, Any] | None) -> str | None:
+    """Same mapping as apps/chatbot/src/app/api/chat/route.ts."""
+    if not data:
+        return None
+    a = data.get("action")
+    if isinstance(a, str) and re.fullmatch(r"[a-z_]{1,20}", a):
+        return f"tap_{a}"
+    return next((e for k, e in UI_EVENTS if data.get(k) is not None), None)
+
+
+def dataset_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+# --------------------------------------------------------------------------------------------- cards, in words
+
+def describe(w: dict[str, Any]) -> str:
+    k = w.get("kind")
+    if k == "chips":
+        return "Buttons" + (" (pick one or more)" if w.get("multi") else "") + ": " + " | ".join(f"[{o['label']}]" for o in w["options"])
+    if k == "plans":
+        return "Plan cards: " + " | ".join(f"{p['name']} ({p.get('category', '')}): {p.get('tagline', '')}"
+                                           + (f", {p['price']}" if p.get("price") else "") for p in w["plans"]) + \
+            ". Each card has 'Know more' and 'Choose'; there is also a 'Compare' button."
+    if k == "compare":
+        rows = "; ".join(f"{r['label']}: " + " / ".join(r["values"]) for r in w["rows"][:8])
+        return f"Comparison table of {' vs '.join(w['columns'])}. {rows}. Each column has a 'Choose' button."
+    if k == "cover":
+        return (f"Cover and term sliders for {w['productName']}: cover now Rs {w['cover']:,} (range {w['minCover']:,} "
+                f"to {w['maxCover']:,}), term {w['term']} years, with an indicative premium.")
+    if k == "dob":
+        return "Date of birth picker."
+    if k == "otp":
+        return ("Box to enter the OTP sent to your mobile." if w.get("mobile") else
+                "Box to enter your mobile number (or application id and date of birth to check status).")
+    if k == "form":
+        return f"Form step {w['step']} of {w['total']}: {w['title']} ({', '.join(f['label'] for f in w['fields'])})."
+    if k == "upload":
+        return f"Upload box: {w['title']}."
+    if k == "extracted":
+        return f"'Check what we read' card for {w['docLabel']}: " + "; ".join(
+            f"{f['label']} = {f['value']}" + (f" ({f['mismatch']})" if f.get("mismatch") else "") for f in w["fields"]) + \
+            ". Button: 'Looks good'."
+    if k == "review":
+        secs = " | ".join(f"{s['title']}{'' if s['id'] == 'plan' else ' [Edit]'}: " + "; ".join(f"{r['label']}: {r['value']}" for r in s["rows"][:8])
+                          for s in w["sections"])
+        return f"Review card before submitting: {secs}. Declaration: {w['declaration'][:200]}. Button: 'Confirm and submit'."
+    if k == "tracker":
+        return f"Application tracker {w['applicationId']} for {w['product']}: " + ", ".join(
+            f"{s['label']} ({s['state']})" for s in w["stages"]) + "."
+    return f"A {k} card."
+
+
+def _match(options: list[str], want: str | None) -> int | None:
+    if not want:
+        return None
+    w = want.strip().lower()
+    for i, o in enumerate(options):
+        if o.strip().lower() == w:
+            return i
+    for i, o in enumerate(options):
+        if w in o.lower() or o.lower() in w:
+            return i
+    return None
+
+
+# --------------------------------------------------------------------------------------------- one scenario
+
+class Session:
+    def __init__(self, scenario: dict[str, Any], chat: str, backend: str, sim_agent: str, max_turns: int):
+        self.sc = scenario
+        self.chat = chat.rstrip("/")
+        self.backend = backend.rstrip("/")
+        self.sim_agent = sim_agent
+        self.max_turns = max_turns
+        self.lang = scenario["language"]
+        self.persona = all_personas()[scenario["persona_id"]]
+        self.sid = f"eval-{scenario['id']}-{uuid.uuid4().hex[:8]}"
+        self.http = requests.Session()
+        self.tools_seen = 0
+        self.token = None
+        self.usage = {"disha_input": 0, "disha_cached": 0, "disha_output": 0, "sim_input": 0, "sim_output": 0}
+
+    # ---- chat API
+    def send(self, text: str, data: dict[str, Any] | None = None, widget_id: str | None = None) -> dict[str, Any]:
+        turn: dict[str, Any] = {"text": text}
+        if data:
+            turn["data"] = data
+        if widget_id:
+            turn["widgetId"] = widget_id
+        t0 = time.time()
+        out: dict[str, Any] = {"text": "", "widgets": [], "sources": [], "error": None}
+        try:
+            r = self.http.post(f"{self.chat}/api/chat", json={"sessionId": self.sid, "lang": self.lang, "turn": turn},
+                               stream=True, timeout=240)
+            for line in r.iter_lines():
+                if not line:
+                    continue
+                ev = json.loads(line)
+                if ev["type"] == "text":
+                    out["text"] += ev["delta"]
+                elif ev["type"] == "widget":
+                    out["widgets"].append(ev["widget"])
+                elif ev["type"] == "sources":
+                    out["sources"] += [s.get("id") for s in ev["items"]]
+                elif ev["type"] == "error":
+                    out["error"] = ev.get("message")
+        except Exception as e:  # noqa: BLE001 - a failed turn is a finding, not a crash
+            out["error"] = f"runner: {type(e).__name__}: {e}"[:300]
+        out["latency_ms"] = int((time.time() - t0) * 1000)
+        out["tool_calls"] = self.new_tools()
+        for tc in out["tool_calls"]:
+            if tc.get("name") == "_usage":
+                u = tc.get("result") or {}
+                self.usage["disha_input"] += int(u.get("inputTokens") or 0)
+                self.usage["disha_cached"] += int(u.get("cachedInputTokens") or 0)
+                self.usage["disha_output"] += int(u.get("outputTokens") or 0)
+        return out
+
+    def new_tools(self) -> list[dict[str, Any]]:
+        try:
+            if not self.token:
+                self.token = self.http.post(f"{self.backend}/v1/staff/session", json={"staff_id": admin_id(self.backend)},
+                                            timeout=30).json()["token"]
+            conv = self.http.get(f"{self.backend}/v1/staff/conversations/{self.sid}",
+                                 headers={"Authorization": f"Bearer {self.token}"}, timeout=30).json()
+        except Exception:  # noqa: BLE001
+            return []
+        tools = [{k: it.get(k) for k in ("name", "args", "result", "ok", "duration_ms")}
+                 for it in conv.get("items", []) if it.get("type") == "tool"]
+        new = tools[self.tools_seen:]
+        self.tools_seen = len(tools)
+        return new
+
+    # ---- simulated customer
+    def ask_sim(self, conv: str, prompt: str) -> SimTurn:
+        last: Exception | None = None
+        for _ in range(2):
+            try:
+                r = sv.run_once(self.sim_agent, conv, [{"type": "text", "text": prompt}])
+                u = r.get("usage") or {}
+                self.usage["sim_input"] += int(u.get("inputTokens") or 0)
+                self.usage["sim_output"] += int(u.get("outputTokens") or 0)
+                return SimTurn.model_validate(r["output"])
+            except Exception as e:  # noqa: BLE001
+                last = e
+                prompt = "Return your move in the output fields only. " + prompt
+        raise RuntimeError(f"simulator failed: {last}")
+
+    # ---- hands: turn a move on a card into the request the UI would send
+    def act(self, move: SimTurn, w: dict[str, Any] | None) -> tuple[str, dict[str, Any] | None, str | None]:
+        text = move.message.strip()
+        k = (w or {}).get("kind")
+        p = self.persona
+        if move.action == "tap_option" and k == "chips":
+            labels = [o["label"] for o in w["options"]]
+            i = _match(labels, move.option or text)
+            if i is not None:
+                o = w["options"][i]
+                return o["label"], ({"values": [o["value"]]} if w.get("multi") else {"value": o["value"]}), w["id"]
+        if move.action in ("choose_plan", "tap_option") and k in ("plans", "compare"):
+            names = [x["name"] for x in w["plans"]] if k == "plans" else list(w["columns"])
+            ids = [x["id"] for x in w["plans"]] if k == "plans" else list(w.get("productIds") or [])
+            i = _match(names, (move.option or text).replace("SBI Life ", ""))
+            if i is None:
+                i = _match([n.replace("SBI Life ", "") for n in names], (move.option or text).replace("SBI Life ", ""))
+            if i is not None and i < len(ids):
+                return f"Choose: {names[i]}", {"action": "choose", "productId": ids[i]}, w["id"]
+        if move.action == "compare_plans" and k == "plans":
+            return "Compare", {"action": "compare"}, None
+        if move.action == "tap_option" and k == "review":
+            editable = [x for x in w["sections"] if str(x["id"]).isdigit()]  # the plan section has no Edit button
+            i = _match([x["title"] for x in editable], move.option or text)
+            if i is not None:
+                return f"Edit: {editable[i]['title']}", {"editSection": int(editable[i]["id"])}, w["id"]
+        if move.action == "tap_option" and k in ("dob", "otp", "cover", "form", "upload", "extracted"):
+            move = move.model_copy(update={"action": "use_card"})  # a button on a card means: use the card
+        if move.action in ("use_card", "confirm_submit") and w:
+            if k == "dob":
+                return p["dob"], {"dob": p["dob"]}, w["id"]
+            if k == "otp":
+                if w.get("mobile"):
+                    return "••••••", {"otp": w.get("demoOtp") or "123456"}, w["id"]
+                if w.get("purpose") == "status" and p.get("app_id") and not p["mobile"].startswith("98765000"):
+                    return p["app_id"], {"lookupAppId": p["app_id"], "dob": p["dob"]}, w["id"]
+                return f"+91 {p['mobile']}", {"mobile": p["mobile"]}, w["id"]
+            if k == "cover":
+                cover = move.cover_rupees or w["cover"]
+                cover = max(w["minCover"], min(w["maxCover"], int(cover)))
+                term = max(w["minTerm"], min(w["maxTerm"], int(move.term_years or w["term"])))
+                return f"Rs {cover:,} · {term} yrs", {"cover": cover, "term": term, "riders": []}, w["id"]
+            if k == "form":
+                vals = self.fill(w["fields"])
+                return f"✓ {w['title']}", {"form": vals}, w["id"]
+            if k == "upload":
+                return self.upload(w)
+            if k == "extracted":
+                return "Looks good", {"extracted": {f["key"]: f["value"] for f in w["fields"]}}, w["id"]
+            if k == "review" and move.action == "confirm_submit":
+                r = self.http.post(f"{self.chat}/api/confirm", json={"sessionId": self.sid, "draftVersion": w["draftVersion"]},
+                                   timeout=60)
+                tok = r.json().get("token") if r.ok else None
+                if tok:
+                    return "Confirm and submit", {"confirmToken": tok}, w["id"]
+        if move.action == "confirm_submit" and k != "review":
+            text = text or "Yes, please go ahead."
+        return text or "ok", None, None
+
+    def fill(self, fields: list[dict[str, Any]]) -> dict[str, str]:
+        p = self.persona
+        out: dict[str, str] = {}
+        pin: dict[str, Any] = {}
+        try:
+            pin = self.http.get(f"{self.chat}/api/pincode/{p['pincode']}", timeout=20).json()
+        except Exception:  # noqa: BLE001
+            pin = {}
+
+        def opt(f: dict[str, Any], i: int) -> str:
+            o = f.get("options") or [""]
+            return o[min(i, len(o) - 1)]
+
+        occ_i = ["Salaried", "Self-employed", "Business owner", "Homemaker", "Retired", "Other"].index(p["occupation"])
+        rel_i = ["Spouse", "Child", "Parent", "Sibling"].index(p["nominee_relation"])
+        cond_i = {"None": 0, "Diabetes": 1, "Blood pressure": 2}
+        for f in fields:
+            key = f["key"]
+            if f.get("showIf"):
+                continue  # appointee / other-condition fields only show for a minor nominee or "Other"
+            v = {
+                "fullName": p["name"], "gender": opt(f, p["gender_index"]), "maritalStatus": opt(f, p["marital_index"]),
+                "pan": p["pan"], "email": p["email"], "pincode": p["pincode"],
+                "locality": (pin.get("localities") or [p["city"]])[0], "addressLine": "House 12, Main Road",
+                "city": pin.get("city") or p["city"], "state": pin.get("state") or "Maharashtra",
+                "occupation": opt(f, occ_i), "annualIncome": str(max(p["income"], 100000)),
+                "existingCover": str(p["existing_cover"] or 0), "nomineeName": p["nominee_name"],
+                "nomineeRelation": opt(f, rel_i), "nomineeDob": p["nominee_dob"], "height": "170", "weight": "70",
+                "conditions": ", ".join(opt(f, cond_i[c]) for c in p["conditions"]), "alcohol": opt(f, 0),
+            }.get(key)
+            if v is None:
+                v = opt(f, 0) if f.get("options") else ""
+            out[key] = v
+        return out
+
+    def upload(self, w: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
+        kind = "pan" if w["docType"] == "id" else "salary_slip"
+        path = DOCS / f"{self.persona['id']}-{kind}.jpg"
+        r = self.http.post(f"{self.chat}/api/upload", files={"file": (path.name, path.read_bytes(), "image/jpeg")},
+                           data={"slot": "id" if w["docType"] == "id" else "income"}, timeout=180)
+        up = r.json()
+        return (f"📎 {path.name}", {"uploadId": up["uploadId"], "docType": w["docType"],
+                                    "applicationId": w.get("applicationId"), "fileName": path.name}, w["id"])
+
+    # ---- the loop
+    def run(self) -> dict[str, Any]:
+        rec: dict[str, Any] = {"scenario_id": self.sc["id"], "session_id": self.sid, "lang": self.lang,
+                               "persona_id": self.sc["persona_id"], "started_at": datetime.now(UTC).isoformat(),
+                               "turns": [], "end_reason": None}
+        conv = sv.create_conversation(self.sim_agent, f"sim {self.sc['id']}")
+        p = self.persona
+        on_file = (f"Details on file (cards fill these in for you): name {p['name']}, date of birth {p['dob']}, "
+                   f"PAN {p['pan']}, mobile {p['mobile']}, pincode {p['pincode']}, nominee {p['nominee_name']} "
+                   f"({p['nominee_relation'].lower()}, born {p['nominee_dob']}), height 170 cm, weight 70 kg.")
+        prompt = (self.sc["simulator_brief"] + "\n" + on_file + "\n\nThe chat has just opened. Disha's welcome: \""
+                  + OPENERS.get(self.lang, OPENERS["en"]) + "\" There is no card yet. Write your first message.")
+        card: dict[str, Any] | None = None
+        errors = 0
+        for i in range(self.max_turns):
+            move = self.ask_sim(conv, prompt)
+            if move.action == "leave":
+                rec["end_reason"] = "customer_left"
+                rec["goodbye"] = move.message
+                break
+            text, data, wid = self.act(move, card)
+            res = self.send(text, data, wid)
+            rec["turns"].append({
+                "user_text": text, "ui_event": ui_event(data), "sim_action": move.action, "sim_note": move.note,
+                "assistant_text": res["text"], "widgets": [w["kind"] for w in res["widgets"]],
+                "widget_detail": [describe(w) for w in res["widgets"]], "sources": res["sources"],
+                "latency_ms": res["latency_ms"], "error": res["error"], "tool_calls": res["tool_calls"]})
+            errors = errors + 1 if res["error"] else 0
+            if errors >= 2:
+                rec["end_reason"] = "agent_errors"
+                break
+            interactive = [w for w in res["widgets"] if w["kind"] != "tracker"]
+            card = interactive[-1] if interactive else None
+            shown = "\n".join(f"[Card] {describe(w)}" for w in res["widgets"]) or "[No card]"
+            prompt = (f"Disha: {res['text'].strip() or '(no text)'}\n{shown}\n"
+                      f"(Turn {i + 2} of at most {self.max_turns}.) What do you do next?")
+        else:
+            rec["end_reason"] = "max_turns"
+        rec["ended_at"] = datetime.now(UTC).isoformat()
+        rec["usage"] = self.usage
+        return rec
+
+
+_admin: dict[str, int] = {}
+
+
+def admin_id(backend: str) -> int:
+    if backend not in _admin:
+        users = requests.get(f"{backend}/v1/staff/users", timeout=30).json()
+        _admin[backend] = next(u["id"] for u in users if u["role"] == "admin")
+    return _admin[backend]
+
+
+def live_versions() -> dict[str, Any]:
+    """Which Disha / extractor versions answered (from Sarvam), so a score is tied to an agent version."""
+    import os
+
+    out: dict[str, Any] = {}
+    try:
+        from sarvam_agents.compose import Versions
+
+        from agents.client import api_client
+
+        v = Versions(api_client())
+        for name, env, default in (("disha-advisor", "SARVAM_DISHA_AGENT_ID", "01M9K49M96Q56EQCX7GB8KCFFC"),
+                                   ("doc-extractor", "SARVAM_EXTRACTOR_AGENT_ID", "01M9K49QFTDM5HJGM6XYV659AZ")):
+            lv = v.live(os.environ.get(env, default))
+            out[name] = getattr(lv, "version", None) or str(lv)
+    except Exception as e:  # noqa: BLE001
+        out["error"] = str(e)[:200]
+    return out
+
+
+def pick(args: argparse.Namespace) -> list[dict[str, Any]]:
+    rows = [json.loads(x) for x in DATASET.read_text(encoding="utf-8").splitlines() if x.strip()]
+    if args.ids:
+        want = args.ids.split(",")
+        return [r for r in rows if r["id"] in want]
+    split = json.loads(SPLITS.read_text(encoding="utf-8"))
+    ids = split[args.set]
+    return [r for r in rows if r["id"] in ids]
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--set", default="smoke", help="a list in splits.json: smoke, dev or heldout")
+    ap.add_argument("--ids", help="comma-separated scenario ids instead of --set")
+    ap.add_argument("--chat", default="http://localhost:3000")
+    ap.add_argument("--backend", default="http://localhost:8000")
+    ap.add_argument("--sim-agent", default="01M9KNJ56WSJ8325K0F355E7ZR")
+    ap.add_argument("--max-turns", type=int, default=16)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--repeat", type=int, default=1, help="runs per scenario (pass^k)")
+    ap.add_argument("--run-id")
+    a = ap.parse_args(argv)
+
+    scenarios = pick(a) * a.repeat
+    run_id = a.run_id or datetime.now(UTC).strftime("%Y%m%d-%H%M") + f"-{a.set if not a.ids else 'ids'}"
+    out = REPO / "evals" / "runs" / run_id
+    out.mkdir(parents=True, exist_ok=True)
+    meta = {"run_id": run_id, "set": a.set if not a.ids else a.ids, "repeat": a.repeat, "scenarios": len(scenarios),
+            "dataset": DATASET.name, "dataset_hash": dataset_hash(DATASET), "sim_model": SIM_MODEL,
+            "agents": live_versions(), "max_turns": a.max_turns, "started_at": datetime.now(UTC).isoformat()}
+    lock = threading.Lock()
+    path = out / "records.jsonl"
+
+    def one(sc: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            rec = Session(sc, a.chat, a.backend, a.sim_agent, a.max_turns).run()
+        except Exception as e:  # noqa: BLE001
+            rec = {"scenario_id": sc["id"], "session_id": "", "lang": sc["language"], "turns": [],
+                   "end_reason": "runner_error", "error": f"{e}\n{traceback.format_exc()[-800:]}"}
+        rec.update(run_id=run_id, dataset_hash=meta["dataset_hash"], agent_version=json.dumps(meta["agents"]))
+        with lock:
+            with path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            print(f"{rec['scenario_id']}: {len(rec['turns'])} turns, {rec['end_reason']}", flush=True)
+        return rec
+
+    with ThreadPoolExecutor(max_workers=a.workers) as ex:
+        recs = [r for r in ex.map(one, scenarios) if r]
+    totals: dict[str, int] = {}
+    for r in recs:
+        for k, v in (r.get("usage") or {}).items():
+            totals[k] = totals.get(k, 0) + v
+    meta.update(ended_at=datetime.now(UTC).isoformat(), usage=totals,
+                end_reasons={k: sum(1 for r in recs if r.get("end_reason") == k) for k in {r.get("end_reason") for r in recs}})
+    (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(meta, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

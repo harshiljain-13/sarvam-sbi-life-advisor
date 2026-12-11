@@ -192,30 +192,20 @@ def disha(model: str = DISHA_MODEL) -> Agent:
 # doc-extractor
 
 
-class ExtractedField(BaseModel):
-    key: str = Field(description="One of: fullName, pan, dob, gender, fatherName, employer, annualIncome, "
-                                 "monthlyGross, payPeriod, assessmentYear")
-    label: str
-    value: str = Field(description="As printed. Dates as YYYY-MM-DD, money as digits only.")
-    confidence: float = Field(ge=0, le=1, description="How sure you are this value was read correctly.")
+# The output contract is the one the eval grades (evals/extraction/schema.py), so the live agent and the eval can
+# never drift apart: document type, status (ok / reupload / wrong_type / not_a_document), fields with confidence,
+# issue tags and one sentence for the customer. The backend asks for a re-upload from `status`.
+from evals.extraction.schema import ExtractionResult
 
 
-class Extraction(BaseModel):
-    doc_type: Literal["pan_card", "aadhaar_card", "salary_slip", "itr", "form16", "bank_statement", "other"]
-    is_synthetic_or_sample: bool = Field(description="True if marked SAMPLE/SPECIMEN/synthetic or clearly fake.")
-    legible: bool
-    fields: List[ExtractedField]
-    warnings: List[str] = Field(description="Problems: blurry, cropped, mismatched name, edited-looking.")
-
-
-def doc_extractor() -> Agent:
+def doc_extractor(name: str = "doc-extractor") -> Agent:
     return Agent(
-        name="doc-extractor",
+        name=name,
         instructions=(PROMPTS / "doc_extractor.md").read_text(encoding="utf-8"),
         model=VISION_MODEL,
         model_settings=ModelSettings(temperature=0),
         tools=[],
-        output_type=Extraction,
+        output_type=ExtractionResult,
         metadata={"app": "sbi-life-advisor", "role": "extractor"},
     )
 

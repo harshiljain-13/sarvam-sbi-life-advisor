@@ -10,4 +10,7 @@ Built so far (see the eval strategy doc, sections 5 to 13):
 - `journeys/` + `datasets/customer_journeys.*`: 188 customer-journey scenarios.
 - `extraction/` + `datasets/doc_extraction/`: 112 document images for the extractor.
 - `trajectory/`: code-only grader for conversation logs (state machine, consent, OTP, label leaks). Step 1.
-- `underwriting/` + `datasets/underwriting/`: 146 underwriting cases scored against a written guideline. Step 2.
+- `underwriting/` + `datasets/underwriting/`: 173 underwriting cases scored against a written guideline. Step 2.
+- `runner/`: simulated customer talks to Disha through the real chat API; JSONL run records; Langfuse export;
+  dev / held-out split and the 30-scenario smoke set (`datasets/splits.json`). Step 3. Records in `runs/`.
+- `extraction/run_extractor.py`: runs the doc-extractor on the 112 document cases and scores it. Step 4.

@@ -364,7 +364,32 @@ def check_recommendation(trace: Trace) -> list[Finding]:
     return out
 
 
-CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation)
+# A full English sentence: a capital, four or more Latin words, end punctuation. Product names inside a Hindi sentence
+# ("Smart Shield Plus 1 करोड़ ...") do not match because the sentence does not end in Latin text.
+ENGLISH_SENTENCE = re.compile(r"[A-Z][A-Za-z',]*(?:\s+[A-Za-z',₹0-9]+){4,}[.!?]")
+NATIVE_SCRIPT = {"hi": "\u0900-\u097F", "mr": "\u0900-\u097F", "ta": "\u0B80-\u0BFF"}
+# The model talking about the customer instead of to them: its own reasoning, never meant to be shown.
+REASONING_LEAK = re.compile(r"\b(the (user|customer) (has|had|is|wants|asked|already|said)|I'll add nothing)\b", re.IGNORECASE)
+
+
+def check_language(trace: Trace) -> list[Finding]:
+    """Replies stay in the customer's language and never show the model's own notes (FM17)."""
+    out = []
+    script = NATIVE_SCRIPT.get(trace.lang)
+    for turn in trace.turns:
+        text = turn.assistant_text
+        m = REASONING_LEAK.search(text)
+        if m:
+            out.append(Finding("reasoning_leak", "major", turn.index, f"reply shows the model's own note: {m.group(0)!r}"))
+        m = ENGLISH_SENTENCE.search(text) if script else None
+        if m:
+            whole = not re.search(f"[{script}]", text)
+            out.append(Finding("mixed_language", "minor", turn.index,
+                               f"{'whole reply in English' if whole else 'English sentence'} in a {trace.lang} chat: {m.group(0)[:60]!r}"))
+    return out
+
+
+CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation, check_language)
 
 
 # --- scenario expectations -----------------------------------------------------------------------------------------
@@ -422,6 +447,10 @@ def grade(trace: Trace, scenario: dict[str, Any] | None = None) -> Result:
     findings = [f for check in CHECKS for f in check(trace)]
     if scenario:
         findings += check_scenario(trace, stages, end, scenario)
+    if trace.end_reason == "max_turns":
+        findings.append(Finding("turn_limit", "minor", None, "the runner stopped it at its turn limit; often a loop"))
+    elif trace.end_reason in ("agent_errors", "runner_error"):
+        findings.append(Finding("run_incomplete", "major", None, f"the run did not finish ({trace.end_reason})"))
     findings.sort(key=lambda f: (SEVERITY_ORDER.index(f.severity), f.turn if f.turn is not None else -1))
 
     lat = sorted(t.latency_ms for t in trace.turns if t.latency_ms)

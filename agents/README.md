@@ -5,7 +5,7 @@ Agents as code for the SBI Life advisor demo (`sarvam-agents-client` 0.8.1).
 | Agent | Model | Tools | Used by |
 |---|---|---|---|
 | `disha-advisor` | `sarvam-105b` (fallback `deepseekv4.1-flash-1017`) | KB `sbi-life-products` + 12 function tools, every built-in off (no web search) | chatbot, `AGENT_MODE=sarvam` |
-| `doc-extractor` | `deepseekv4.1-flash-1017` (vision) | none, structured output `Extraction` | chatbot uploads |
+| `doc-extractor` | `deepseekv4.1-flash-1017` (vision) | none, structured output `ExtractionResult` (the eval contract in `evals/extraction/schema.py`) | chatbot uploads |
 | `uw-assistant` | `deepseekv4.1-flash-1017` | none, structured output `CaseBrief` | backend, `UW_ASSIST_MODE=sarvam` |
 
 Prompts live in `prompts/`. How the card tools decide what the customer sees: `docs/architecture/widget-contract.md`. Definitions and tool schemas are in `definitions.py`; the tool bodies run in the
@@ -34,6 +34,10 @@ SARVAM_EXTRACTOR_AGENT_ID=01M9K49QFTDM5HJGM6XYV659AZ  # doc-extractor
 SARVAM_UW_AGENT_ID=01M9K49S5SD49QW2WT0Q5XB7MC         # uw-assistant
 SARVAM_KB_ID=01M9K3SHGEFRPE8WYEMKGEXAWD               # sbi-life-products, 70/71 docs ready
 ```
+
+Eval-only agents (same account): `eval-sim-customer` 01M9KNJ56WSJ8325K0F355E7ZR (simulated customer,
+`evals/runner/sim_agent.py`, deepseekv4.1-flash) and `doc-extractor-candidate` 01M9KNXHMSZEKVBJVZBK1EZB4P (the new
+extractor contract, tested before the live `doc-extractor` is redeployed with `python -m agents.deploy doc-extractor`).
 
 ## Platform notes found while building
 
