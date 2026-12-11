@@ -30,7 +30,7 @@ export function UploadWidget({ widget, lang, active, onAnswer }: WidgetProps<"up
     }
     const { uploadId } = (await r.json()) as { uploadId: string };
     setProgress(100);
-    setTimeout(() => onAnswer({ text: `📎 ${file.name}`, data: { uploadId, docType: widget.docType }, widgetId: widget.id }, `📎 ${file.name}`), 350);
+    setTimeout(() => onAnswer({ text: `📎 ${file.name}`, data: { uploadId, docType: widget.docType, applicationId: widget.applicationId, fileName: file.name }, widgetId: widget.id }, `📎 ${file.name}`), 350);
   };
 
   const C = 2 * Math.PI * 18;

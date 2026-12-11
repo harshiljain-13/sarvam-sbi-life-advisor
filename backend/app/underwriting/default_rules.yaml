@@ -1,0 +1,120 @@
+# First-pass underwriting rules (synthetic, for the demo).
+# The final verdict is the worst outcome among fired rules: decline > refer > approve.
+# Each rule fires when its conditions match: match "all" (AND) or "any" (OR).
+# Fields come from app/underwriting/engine.py:features(). A condition on a missing field never matches.
+name: SBI Life first-pass underwriting (demo)
+rules:
+  - id: UW-AGE-01
+    name: Age outside product entry band
+    outcome: decline
+    match: any
+    conditions:
+      - {field: age_below_entry, op: "==", value: true}
+      - {field: age_above_entry, op: "==", value: true}
+    reason: Age {age} is outside the product's entry band ({min_entry_age} to {max_entry_age}).
+    reason_hi: आयु {age} प्रोडक्ट की प्रवेश सीमा ({min_entry_age} से {max_entry_age}) से बाहर है।
+  - id: UW-FIN-01A
+    name: Cover above income multiple (under 35)
+    outcome: refer
+    match: all
+    conditions:
+      - {field: age, op: "<", value: 35}
+      - {field: cover_to_income, op: ">", value: 25}
+    reason: Cover is {cover_to_income}x annual income; limit under 35 is 25x.
+    reason_hi: कवर सालाना आय का {cover_to_income} गुना है; 35 से कम उम्र में सीमा 25 गुना है।
+  - id: UW-FIN-01B
+    name: Cover above income multiple (35 to 44)
+    outcome: refer
+    match: all
+    conditions:
+      - {field: age, op: ">=", value: 35}
+      - {field: age, op: "<", value: 45}
+      - {field: cover_to_income, op: ">", value: 20}
+    reason: Cover is {cover_to_income}x annual income; limit at 35 to 44 is 20x.
+    reason_hi: कवर सालाना आय का {cover_to_income} गुना है; 35 से 44 की उम्र में सीमा 20 गुना है।
+  - id: UW-FIN-01C
+    name: Cover above income multiple (45 and over)
+    outcome: refer
+    match: all
+    conditions:
+      - {field: age, op: ">=", value: 45}
+      - {field: cover_to_income, op: ">", value: 12}
+    reason: Cover is {cover_to_income}x annual income; limit at 45 and over is 12x.
+    reason_hi: कवर सालाना आय का {cover_to_income} गुना है; 45 और ऊपर सीमा 12 गुना है।
+  - id: UW-FIN-02
+    name: Premium above 30% of income
+    outcome: refer
+    match: all
+    conditions:
+      - {field: premium_to_income_pct, op: ">", value: 30}
+    reason: Annual premium is {premium_to_income_pct}% of income; limit is 30%.
+    reason_hi: सालाना प्रीमियम आय का {premium_to_income_pct}% है; सीमा 30% है।
+  - id: UW-MED-01
+    name: Diabetes or hypertension disclosed
+    outcome: refer
+    match: any
+    conditions:
+      - {field: has_diabetes, op: "==", value: true}
+      - {field: has_hypertension, op: "==", value: true}
+    reason: Customer disclosed {conditions}.
+    reason_hi: ग्राहक ने {conditions} बताया है।
+  - id: UW-MED-02
+    name: Heart condition or cancer disclosed
+    outcome: decline
+    match: any
+    conditions:
+      - {field: has_heart_condition, op: "==", value: true}
+      - {field: has_cancer, op: "==", value: true}
+    reason: Customer disclosed {conditions}.
+    reason_hi: ग्राहक ने {conditions} बताया है।
+  - id: UW-BMI-01
+    name: BMI in the refer band
+    outcome: refer
+    match: all
+    conditions:
+      - {field: bmi, op: ">=", value: 32}
+      - {field: bmi, op: "<=", value: 35}
+    reason: BMI is {bmi}; 32 to 35 needs review.
+    reason_hi: BMI {bmi} है; 32 से 35 पर समीक्षा ज़रूरी है।
+  - id: UW-BMI-02
+    name: BMI outside insurable range
+    outcome: decline
+    match: any
+    conditions:
+      - {field: bmi, op: ">", value: 35}
+      - {field: bmi, op: "<", value: 16}
+    reason: BMI is {bmi}; insurable range is 16 to 35.
+    reason_hi: BMI {bmi} है; बीमा योग्य सीमा 16 से 35 है।
+  - id: UW-OCC-01
+    name: Hazardous occupation
+    outcome: refer
+    match: all
+    conditions:
+      - {field: hazardous_occupation, op: "==", value: true}
+    reason: Occupation "{occupation}" is on the hazardous list.
+    reason_hi: व्यवसाय "{occupation}" जोखिम वाली सूची में है।
+  - id: UW-NML-01
+    name: Above non-medical limit
+    outcome: refer
+    match: all
+    conditions:
+      - {field: sum_assured, op: ">", value: 10000000}
+    reason: Sum assured {sum_assured_fmt} is above the Rs 1 crore non-medical limit; medicals needed.
+    reason_hi: बीमा राशि {sum_assured_fmt} ₹1 करोड़ की नॉन-मेडिकल सीमा से ऊपर है; मेडिकल ज़रूरी है।
+  - id: UW-DOC-01
+    name: Document data differs from proposal
+    outcome: refer
+    match: all
+    conditions:
+      - {field: doc_mismatch_count, op: ">", value: 0}
+    reason: "{doc_mismatch_count} field(s) differ between documents and what the customer entered: {doc_mismatches}."
+    reason_hi: "{doc_mismatch_count} जानकारी दस्तावेज़ और ग्राहक के भरे विवरण में अलग है: {doc_mismatches}।"
+  - id: UW-DOC-02
+    name: Income proof missing or unclear
+    outcome: refer
+    match: any
+    conditions:
+      - {field: income_proof_missing, op: "==", value: true}
+      - {field: min_income_confidence, op: "<", value: 0.75}
+    reason: Income proof is missing or was read with low confidence.
+    reason_hi: आय प्रमाण नहीं है या साफ़ नहीं पढ़ा गया।

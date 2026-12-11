@@ -14,6 +14,18 @@ npm run dev          # http://localhost:3000
 
 `AGENT_MODE=mock` is the default. The `sarvam` adapter (`src/lib/agent/index.ts`) is a stub until the Sarvam Managed Agent and backend exist. The Sarvam service token must only ever live in the server environment, never in browser code or the repo.
 
+### Backend mode
+
+By default applications live in memory. To use the FastAPI backend (so staff decisions in the portal reach the chat), set these in `apps/chatbot/.env.local`:
+
+```bash
+STORE_MODE=backend
+BACKEND_URL=http://localhost:8000
+BACKEND_SERVICE_KEY=dev-service-key   # must match CHATBOT_SERVICE_KEY on the backend
+```
+
+These are read only by server routes (`src/lib/backend.ts` is `server-only`). In backend mode the chat logs every turn and tool call to the backend, and an open chat checks for underwriter updates every 8 seconds.
+
 ## Demo data
 
 | What | Value |
@@ -30,6 +42,10 @@ npm run dev          # http://localhost:3000
 - Journey B, application status: by mobile + OTP, or by application ID + DOB.
 - Friendly thinking steps and source chips on answers; avatar moods.
 - Guards: confirmation token (submit only works after the customer taps Confirm on the latest draft), prompt-injection refusal, out-of-scope topics, "talk to a human" callback, admit-and-escalate on unknown questions.
+
+## Pincode lookup
+
+`/api/pincode/[code]` returns city, state and post-office localities from `data/pincodes.json` (19,097 pincodes), built by `scripts/build-pincodes.mjs` from the India Post directory in the MIT-licensed npm package `india-pincode-lookup` (data.gov.in, 2015 snapshot; Telangana districts are remapped from Andhra Pradesh). It runs server-side, so the 2.4 MB table never reaches the browser.
 
 ## Layout
 

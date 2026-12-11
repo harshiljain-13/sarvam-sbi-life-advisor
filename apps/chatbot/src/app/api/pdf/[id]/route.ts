@@ -1,11 +1,21 @@
 import type { NextRequest } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/lib/store";
+import { backendEnabled, BackendError, fetchPdf } from "@/lib/backend";
 
 const fmt = (n: number) => "Rs " + Math.round(n).toLocaleString("en-IN");
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/pdf/[id]">) {
   const { id } = await ctx.params;
+  if (backendEnabled()) {
+    // The backend renders the same proposal form the underwriter sees.
+    try {
+      const bytes = await fetchPdf(id);
+      return new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${id}.pdf"` } });
+    } catch (e) {
+      return new Response("Not found", { status: e instanceof BackendError ? e.status : 502 });
+    }
+  }
   const app = db.applications.get(id);
   if (!app) return new Response("Not found", { status: 404 });
   const doc = await PDFDocument.create();
@@ -27,13 +37,15 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/pdf/[id]">)
   head("Application");
   row("Application ID", app.id); row("Product", app.productName); row("Sum assured", fmt(app.cover)); row("Policy term", `${app.term} years`); row("Indicative premium", `${fmt(app.premium)} / year`);
   head("Life assured");
-  row("Full name", d.fullName); row("Date of birth", d.dob || app.dob); row("Gender", d.gender); row("PAN", d.pan); row("Email", d.email); row("Mobile", app.customerMobile.replace(/\d(?=\d{2})/g, "x"));
+  row("Full name", d.fullName); row("Date of birth", d.dob || app.dob); row("Gender", d.gender); row("Marital status", d.maritalStatus); row("PAN", d.pan); row("Email", d.email); row("Mobile", app.customerMobile.replace(/\d(?=\d{2})/g, "x"));
   head("Address and occupation");
-  row("City / pincode", `${d.city ?? ""} ${d.pincode ?? ""}`); row("Occupation", d.occupation); row("Annual income", d.annualIncome ? fmt(Number(d.annualIncome)) : "-"); row("Employer", d.employer);
+  row("Address", [d.addressLine, d.locality].filter(Boolean).join(", ")); row("City / state / pincode", [d.city, d.state, d.pincode].filter(Boolean).join(", "));
+  row("Occupation", d.occupation); row("Annual income", d.annualIncome ? fmt(Number(d.annualIncome)) : "-"); row("Existing life cover", d.existingCover ? fmt(Number(d.existingCover)) : "-"); row("Employer", d.employer);
   head("Nominee");
-  row("Name", d.nomineeName); row("Relationship", d.nomineeRelation); row("Age", d.nomineeAge);
+  row("Name", d.nomineeName); row("Relationship", d.nomineeRelation); row("Date of birth", d.nomineeDob ?? d.nomineeAge);
+  if (d.appointeeName) row("Appointee (nominee is a minor)", `${d.appointeeName} (${d.appointeeRelation ?? "-"})`);
   head("Health declaration");
-  row("Height / weight", `${d.height ?? "-"} cm / ${d.weight ?? "-"} kg`); row("Medical conditions", d.conditions); row("Alcohol", d.alcohol);
+  row("Height / weight", `${d.height ?? "-"} cm / ${d.weight ?? "-"} kg`); row("Medical conditions", [d.conditions, d.conditionsOther].filter(Boolean).join(": ")); row("Alcohol", d.alcohol);
   y -= 16;
   page.drawText("Declaration: confirmed by the customer in chat before submission.", { x: 40, y, size: 9, font, color: rgb(0.36, 0.37, 0.45) });
   const bytes = await doc.save();

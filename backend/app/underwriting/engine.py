@@ -1,0 +1,289 @@
+"""Rule-based first-pass underwriting.
+
+Rules are YAML (see default_rules.yaml). The engine turns an application into a flat dict of
+features, evaluates every enabled rule, and returns the worst outcome plus a full trace so a
+verdict can always be explained later.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from ..catalog import product
+
+OUTCOMES = ("approve", "refer", "decline")
+SEVERITY = {"approve": 0, "refer": 1, "decline": 2}
+OPS = ("==", "!=", ">", ">=", "<", "<=", "in", "not_in")
+
+DEFAULT_RULES_PATH = Path(__file__).with_name("default_rules.yaml")
+
+# Fields a rule may reference, with a description shown in the staff portal's rule editor.
+FIELDS: dict[str, str] = {
+    "age": "Age in completed years at submission",
+    "age_below_entry": "Age below the product's minimum entry age",
+    "age_above_entry": "Age above the product's maximum entry age",
+    "sum_assured": "Sum assured in rupees",
+    "annual_income": "Annual income in rupees (documents win over typed value)",
+    "cover_to_income": "Sum assured divided by annual income",
+    "premium_to_income_pct": "Annual premium as a percent of income",
+    "bmi": "Body mass index from height and weight",
+    "has_diabetes": "Diabetes disclosed",
+    "has_hypertension": "High blood pressure disclosed",
+    "has_heart_condition": "Heart condition disclosed",
+    "has_cancer": "Cancer disclosed",
+    "smoker": "Tobacco user",
+    "alcohol_regular": "Drinks alcohol regularly",
+    "hazardous_occupation": "Occupation is on the hazardous list",
+    "doc_mismatch_count": "Number of document fields that differ from what the customer entered",
+    "income_proof_missing": "No income proof uploaded",
+    "min_income_confidence": "Lowest extraction confidence on the income proof",
+    "product_kind": "term, term-rop, ulip, savings, annuity, child, child-ulip, pension",
+}
+
+HAZARDOUS = ("mining", "miner", "army", "armed forces", "military", "navy", "air force", "pilot", "aviation",
+             "cabin crew", "diver", "explosive", "fire fighter", "firefighter", "merchant navy", "stunt")
+MATCHERS = {
+    "has_diabetes": ("diabetes", "मधुमेह", "sugar", "मधुमेह"),
+    "has_hypertension": ("blood pressure", "hypertension", "bp", "रक्तचाप", "रक्तदाब", "இரத்த அழுத்தம்"),
+    "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய"),
+    "has_cancer": ("cancer", "कैंसर", "tumour", "tumor", "कर्करोग", "புற்றுநோய்"),
+}
+NONE_WORDS = ("none", "कोई नहीं", "koi nahi", "काहीही नाही", "இல்லை", "")
+
+
+class RuleSetError(ValueError):
+    """Raised with a list of human-readable problems when a rule set fails validation."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+@dataclass
+class Assessment:
+    verdict: str
+    features: dict[str, Any]
+    trace: list[dict[str, Any]]
+
+    @property
+    def fired(self) -> list[dict[str, Any]]:
+        return [t for t in self.trace if t["fired"]]
+
+
+def load_rules(text: str) -> dict[str, Any]:
+    try:
+        data = yaml.safe_load(text) or {}
+    except yaml.YAMLError as e:
+        raise RuleSetError([f"YAML error: {e}"]) from e
+    validate(data)
+    return data
+
+
+def validate(data: Any) -> None:
+    problems: list[str] = []
+    if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
+        raise RuleSetError(["The rule set needs a top-level 'rules' list."])
+    seen: set[str] = set()
+    for i, r in enumerate(data["rules"]):
+        where = f"rule {i + 1}"
+        if not isinstance(r, dict):
+            problems.append(f"{where}: must be a mapping")
+            continue
+        rid = r.get("id")
+        if not rid or not isinstance(rid, str):
+            problems.append(f"{where}: missing id")
+        elif rid in seen:
+            problems.append(f"{rid}: duplicate id")
+        else:
+            seen.add(rid)
+            where = rid
+        if r.get("outcome") not in ("refer", "decline"):
+            problems.append(f"{where}: outcome must be refer or decline")
+        if r.get("match", "all") not in ("all", "any"):
+            problems.append(f"{where}: match must be all or any")
+        conds = r.get("conditions")
+        if not isinstance(conds, list) or not conds:
+            problems.append(f"{where}: needs at least one condition")
+            continue
+        for c in conds:
+            if not isinstance(c, dict) or c.get("field") not in FIELDS:
+                problems.append(f"{where}: unknown field {c.get('field') if isinstance(c, dict) else c!r}")
+            elif c.get("op") not in OPS:
+                problems.append(f"{where}: unknown operator {c.get('op')!r}")
+            elif "value" not in c:
+                problems.append(f"{where}: condition on {c['field']} has no value")
+        if not r.get("reason"):
+            problems.append(f"{where}: needs a reason")
+    if problems:
+        raise RuleSetError(problems)
+
+
+def _age(dob: str | None, on: date) -> int | None:
+    if not dob:
+        return None
+    try:
+        d = date.fromisoformat(dob[:10])
+    except ValueError:
+        return None
+    return on.year - d.year - ((on.month, on.day) < (d.month, d.day))
+
+
+def _num(v: Any) -> float | None:
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = re.sub(r"[^\d.]", "", str(v or ""))
+    try:
+        return float(s) if s else None
+    except ValueError:
+        return None
+
+
+def _has(text: str, words: tuple[str, ...]) -> bool:
+    t = text.lower()
+    return any(re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", t) if w.isascii() else w in t for w in words if w)
+
+
+def _fmt_inr(n: float) -> str:
+    if n >= 1e7:
+        return f"Rs {n / 1e7:g} crore"
+    if n >= 1e5:
+        return f"Rs {n / 1e5:g} lakh"
+    return f"Rs {n:,.0f}"
+
+
+def features(app: Any, on: date | None = None) -> dict[str, Any]:
+    """Flatten an application (ORM object or dict-like) into the fields rules can use."""
+    on = on or date.today()
+    get = (lambda k, d=None: app.get(k, d)) if isinstance(app, dict) else (lambda k, d=None: getattr(app, k, d))
+    f: dict[str, Any] = dict(get("fields") or {})
+    docs = get("documents") or []
+    doc_list = [d if isinstance(d, dict) else {"doc_type": d.doc_type, "extracted": d.extracted} for d in docs]
+    p = product(get("product_id"))
+
+    age = _age(f.get("dob") or get("dob"), on)
+    income_typed = _num(f.get("annualIncome"))
+    income_docs = None
+    income_conf: list[float] = []
+    mismatches: list[str] = []
+    for d in doc_list:
+        for x in d.get("extracted") or []:
+            if d.get("doc_type") == "income" and x.get("key") == "annualIncome":
+                income_docs = _num(x.get("value"))
+                income_conf.append(float(x.get("confidence", 1)))
+            elif d.get("doc_type") == "income":
+                income_conf.append(float(x.get("confidence", 1)))
+            cv = x.get("customer_value")
+            if cv not in (None, "") and str(cv).strip().lower() != str(x.get("value", "")).strip().lower():
+                mismatches.append(x.get("label") or x.get("key"))
+    income = income_docs or income_typed
+    sa = float(get("sum_assured") or 0)
+    premium = float(get("premium") or 0)
+    h = _num(f.get("height"))
+    w = _num(f.get("weight"))
+    bmi = round(w / ((h / 100) ** 2), 1) if h and w and h > 50 else None
+    cond_text = " ".join(str(f.get(k) or "") for k in ("conditions", "conditionsOther"))
+    occ_text = " ".join(str(f.get(k) or "") for k in ("occupation", "occupationOther"))
+    conds_list = [c.strip() for c in str(f.get("conditions") or "").split(",") if c.strip()]
+    conds_shown = ", ".join([c for c in conds_list if c.lower() not in NONE_WORDS] + ([f["conditionsOther"]] if f.get("conditionsOther") else []))
+
+    out: dict[str, Any] = {
+        "age": age,
+        "min_entry_age": p["min_age"],
+        "max_entry_age": p["max_age"],
+        "age_below_entry": age is not None and age < p["min_age"],
+        "age_above_entry": age is not None and age > p["max_age"],
+        "sum_assured": int(sa),
+        "sum_assured_fmt": _fmt_inr(sa),
+        "annual_income": int(income) if income else None,
+        "cover_to_income": round(sa / income, 1) if income else None,
+        "premium_to_income_pct": round(premium * 100 / income, 1) if income else None,
+        "bmi": bmi,
+        "smoker": str(f.get("tobacco") or f.get("smoker") or "").lower() in ("yes", "true", "हाँ", "haan", "1"),
+        "alcohol_regular": _has(str(f.get("alcohol") or ""), ("regularly", "नियमित", "regular")),
+        "hazardous_occupation": _has(occ_text, HAZARDOUS),
+        "occupation": f.get("occupationOther") or f.get("occupation") or "",
+        "conditions": conds_shown or "none",
+        "doc_mismatch_count": len(mismatches),
+        "doc_mismatches": ", ".join(mismatches) or "none",
+        "income_proof_missing": not any(d.get("doc_type") == "income" for d in doc_list),
+        "min_income_confidence": min(income_conf) if income_conf else None,
+        "product_kind": p["kind"],
+    }
+    for key, words in MATCHERS.items():
+        out[key] = _has(cond_text, words)
+    return out
+
+
+def _cmp(actual: Any, op: str, expected: Any) -> bool:
+    if actual is None:
+        return False
+    try:
+        match op:
+            case "==":
+                return actual == expected
+            case "!=":
+                return actual != expected
+            case ">":
+                return actual > expected
+            case ">=":
+                return actual >= expected
+            case "<":
+                return actual < expected
+            case "<=":
+                return actual <= expected
+            case "in":
+                return actual in (expected or [])
+            case "not_in":
+                return actual not in (expected or [])
+    except TypeError:
+        return False
+    return False
+
+
+class _Safe(dict):
+    def __missing__(self, key: str) -> str:
+        return "-"
+
+
+def assess(app: Any, rules: dict[str, Any], on: date | None = None) -> Assessment:
+    feats = features(app, on)
+    trace: list[dict[str, Any]] = []
+    verdict = "approve"
+    for r in rules["rules"]:
+        if r.get("enabled", True) is False:
+            continue
+        results = []
+        for c in r["conditions"]:
+            actual = feats.get(c["field"])
+            results.append({"field": c["field"], "op": c["op"], "value": c["value"], "actual": actual,
+                            "matched": _cmp(actual, c["op"], c["value"])})
+        hits = [x["matched"] for x in results]
+        fired = all(hits) if r.get("match", "all") == "all" else any(hits)
+        fmt = _Safe({k: ("-" if v is None else v) for k, v in feats.items()})
+        trace.append({
+            "id": r["id"],
+            "name": r.get("name", r["id"]),
+            "outcome": r["outcome"],
+            "fired": fired,
+            "match": r.get("match", "all"),
+            "conditions": results,
+            "reason": r["reason"].format_map(fmt) if fired else None,
+            "reason_hi": r["reason_hi"].format_map(fmt) if fired and r.get("reason_hi") else None,
+        })
+        if fired and SEVERITY[r["outcome"]] > SEVERITY[verdict]:
+            verdict = r["outcome"]
+    # Most severe first so the portal's "top reason" is the one that decided the verdict.
+    trace.sort(key=lambda t: (not t["fired"], -SEVERITY[t["outcome"]] if t["fired"] else 0))
+    return Assessment(verdict=verdict, features=feats, trace=trace)
+
+
+def default_rules_text() -> str:
+    return DEFAULT_RULES_PATH.read_text(encoding="utf-8")

@@ -16,14 +16,14 @@ export function CompareTable({ widget }: WidgetProps<"compare">) {
         ))}
         {widget.rows.map((r, ri) => (
           <div key={r.label} className="contents">
-            <div className="border-t border-line p-3 text-xs font-medium text-ink-muted">{r.label}</div>
+            <div className={cn("border-t border-line p-3 text-xs font-medium", r.differs ? "border-l-[3px] border-l-sky bg-sky-50 text-ink" : "text-ink-muted")}>{r.label}</div>
             {r.values.map((v, i) => (
               <motion.div
                 key={i}
-                initial={r.differs ? { backgroundColor: "rgba(0,180,238,0.25)" } : false}
-                animate={r.differs ? { backgroundColor: "rgba(0,180,238,0.07)" } : {}}
+                initial={r.differs ? { backgroundColor: "rgba(0,180,238,0.3)" } : false}
+                animate={r.differs ? { backgroundColor: "rgba(0,180,238,0.12)" } : {}}
                 transition={{ delay: 0.3 + ri * 0.08, duration: 0.8 }}
-                className={cn("border-t border-line p-3 text-sm", r.differs ? "font-medium text-ink" : "text-ink-muted")}
+                className={cn("border-t border-line p-3 text-sm", r.differs ? "font-semibold text-ink" : "text-ink-muted")}
               >
                 {v}
               </motion.div>

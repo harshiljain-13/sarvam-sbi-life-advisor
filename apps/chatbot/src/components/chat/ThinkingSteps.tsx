@@ -11,10 +11,14 @@ export function ThinkingSteps({ steps, collapsed, sourceCount, lang }: { steps: 
   const [open, setOpen] = useState(false);
   if (!steps.length) return null;
   if (collapsed && !open) {
+    // A single routine step is noise once the answer is in; only show the pill when it says something.
+    if (steps.length < 2 && !sourceCount) return null;
+    const src = sourceCount === 1 && (lang === "en" || lang === "hinglish") ? "source" : t(lang, "sources");
+    const label = steps.length < 2 ? `${sourceCount} ${src}` : `${steps.length} ${t(lang, "steps")}${sourceCount ? ` · ${sourceCount} ${src}` : ""}`;
     return (
       <motion.button type="button" layout onClick={() => setOpen(true)} className="mb-1.5 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:bg-white">
         <Check size={12} className="text-good" />
-        {steps.length} {t(lang, "steps")}{sourceCount ? ` · ${sourceCount} ${t(lang, "sources")}` : ""}
+        {label}
         <ChevronDown size={12} />
       </motion.button>
     );

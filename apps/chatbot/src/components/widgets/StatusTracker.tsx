@@ -2,11 +2,11 @@
 
 import { motion } from "motion/react";
 import { useEffect } from "react";
-import { Check, X, FileDown } from "lucide-react";
+import { Check, X, FileDown, MessageSquare } from "lucide-react";
 import confetti from "canvas-confetti";
 import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/format";
+import { cn, fmtDate } from "@/lib/format";
 
 export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
   useEffect(() => {
@@ -58,12 +58,30 @@ export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
               </motion.span>
               <div className="pt-0.5">
                 <p className={cn("text-sm", s.state === "todo" ? "text-ink-muted" : "font-semibold text-ink")}>{s.label}</p>
-                {s.date && <p className="text-[11px] text-ink-muted">{s.date}</p>}
+                {s.date && <p className="text-[11px] text-ink-muted">{fmtDate(s.date)}</p>}
               </div>
             </li>
           );
         })}
       </ol>
+      {widget.next && (
+        <div className="mt-4 rounded-xl bg-sky-50 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-600">{t(lang, "whatNext")}</p>
+          <p className="mt-1 text-sm text-ink">{widget.next}</p>
+        </div>
+      )}
+      {widget.notices && widget.notices.length > 0 && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {widget.notices.map((n) => (
+            <div key={n.channel} className={cn("rounded-xl p-2.5", n.channel === "whatsapp" ? "bg-[#e7fbe6]" : "bg-canvas")}>
+              <p className="flex items-center gap-1 text-[11px] font-semibold text-ink-muted">
+                <MessageSquare size={12} /> {n.channel === "whatsapp" ? "WhatsApp" : "SMS"} · {t(lang, "previewOnly")}
+              </p>
+              <p className="mt-1 line-clamp-5 text-xs text-ink">{n.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </motion.div>
   );
 }

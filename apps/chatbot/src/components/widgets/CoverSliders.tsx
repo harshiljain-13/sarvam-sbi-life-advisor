@@ -5,8 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
 import { inr, inrExact, cn } from "@/lib/format";
-
-const COVER_STEPS = [500000, 1000000, 1500000, 2500000, 5000000, 7500000, 10000000, 15000000, 20000000, 30000000, 50000000];
+import { COVER_STEPS } from "@/lib/products";
 
 export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProps<"cover">) {
   const steps = useMemo(() => COVER_STEPS.filter((c) => c >= widget.minCover && c <= widget.maxCover), [widget]);
@@ -15,6 +14,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
   const [riders, setRiders] = useState<string[]>([]);
   const [monthly, setMonthly] = useState(false);
   const [premium, setPremium] = useState<number | null>(null);
+  const [riderCost, setRiderCost] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState(false);
   const mv = useMotionValue(0);
   const shown = useTransform(mv, (v) => inrExact(v));
@@ -25,8 +25,9 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
       try {
         const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, productId: widget.productId, cover, term, riders }) });
         if (!r.ok) throw new Error();
-        const { premium } = (await r.json()) as { premium: number };
-        setPremium(premium);
+        const q = (await r.json()) as { premium: number; riders?: Record<string, number> };
+        setPremium(q.premium);
+        if (q.riders) setRiderCost(q.riders);
         setFailed(false);
       } catch {
         setFailed(true);
@@ -44,6 +45,11 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
 
   const fillC = steps.length > 1 ? (ci / (steps.length - 1)) * 100 : 100;
   const fillT = ((term - widget.minTerm) / Math.max(1, widget.maxTerm - widget.minTerm)) * 100;
+  // Recommended band (10-15x income) drawn on the cover track, as slider positions.
+  const pos = (c: number) => (steps.length > 1 ? (Math.max(0, steps.findIndex((x) => x >= c)) / (steps.length - 1)) * 100 : 0);
+  const band = widget.suggested ? [pos(widget.suggested[0]), Math.max(pos(widget.suggested[0]) + 4, pos(widget.suggested[1]))] : null;
+  const inBand = widget.suggested ? cover >= widget.suggested[0] && cover <= widget.suggested[1] * 1.34 : false;
+  const tillAge = widget.age != null ? widget.age + term : null;
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-[var(--shadow-soft)]">
@@ -52,7 +58,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         <div className="flex justify-center gap-1 text-xs">
           {[false, true].map((m) => (
             <button key={String(m)} type="button" onClick={() => setMonthly(m)} className={cn("rounded-full px-3 py-1 font-semibold transition", monthly === m ? "bg-white text-indigo shadow-sm" : "text-ink-muted")}>
-              {m ? t(lang, "perMonth").replace("/ ", "") : t(lang, "perYear").replace("/ ", "")}
+              {m ? t(lang, "monthly") : t(lang, "yearly")}
             </button>
           ))}
         </div>
@@ -72,9 +78,24 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
       <label className="mt-5 block">
         <div className="flex justify-between text-sm"><span className="text-ink-muted">{t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover)}</span></div>
         <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
+        {band && (
+          <div aria-hidden className="relative mx-[11px] mt-1.5 h-1">
+            <span className="absolute h-1 rounded-full bg-good/60" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%` }} />
+          </div>
+        )}
+        {widget.suggested && (
+          <span className={cn("mt-1 block text-[11px]", inBand ? "text-good" : "text-ink-muted")}>
+            {inBand ? "✓ " : ""}{t(lang, "suggestedRange")}: {inr(widget.suggested[0])} – {inr(widget.suggested[1])}
+          </span>
+        )}
       </label>
       <label className="mt-5 block">
-        <div className="flex justify-between text-sm"><span className="text-ink-muted">{t(lang, "term")}</span><span className="tabular font-bold text-ink">{term} {t(lang, "years")}</span></div>
+        <div className="flex justify-between text-sm">
+          <span className="text-ink-muted">{tillAge != null && widget.isTerm ? t(lang, "coverTill") : t(lang, "term")}</span>
+          <span className="tabular font-bold text-ink">
+            {tillAge != null && widget.isTerm ? <>{t(lang, "age")} {tillAge} <span className="font-normal text-ink-muted">· {term} {t(lang, "years")}</span></> : <>{term} {t(lang, "years")}</>}
+          </span>
+        </div>
         <input type="range" className="slider mt-3 w-full" min={widget.minTerm} max={widget.maxTerm} value={term} disabled={!active} style={{ ["--fill" as string]: `${fillT}%` }} onChange={(e) => setTerm(Number(e.target.value))} />
       </label>
 
@@ -84,9 +105,16 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
           const on = riders.includes(r.id);
           return (
             <button key={r.id} type="button" disabled={!active} onClick={() => setRiders((x) => (on ? x.filter((y) => y !== r.id) : [...x, r.id]))}
-              className={cn("flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition", on ? "border-sky bg-sky-50" : "border-line")}>
-              <span>{r.label}</span>
-              <span className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-sky" : "bg-indigo-100")}>
+              aria-pressed={on}
+              className={cn("flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition", on ? "border-sky bg-sky-50" : "border-line")}>
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span>{r.label}</span>
+                  {riderCost[r.id] != null && <span className="tabular text-xs font-semibold text-indigo">+{inrExact(monthly ? riderCost[r.id] / 12 * 1.04 : riderCost[r.id])}{monthly ? t(lang, "perMonth") : t(lang, "perYear")}</span>}
+                </span>
+                {r.desc && <span className="mt-0.5 block text-[11px] leading-snug text-ink-muted">{r.desc}</span>}
+              </span>
+              <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-sky" : "bg-indigo-100")}>
                 <motion.span layout transition={{ type: "spring", stiffness: 500, damping: 30 }} className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow", on ? "right-0.5" : "left-0.5")} />
               </span>
             </button>
@@ -98,7 +126,10 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         type="button"
         whileTap={{ scale: 0.97 }}
         disabled={!active}
-        onClick={() => onAnswer({ text: `${inr(cover)} · ${term} ${t(lang, "years")}`, data: { cover, term, riders }, widgetId: widget.id }, `${inr(cover)} · ${term} ${t(lang, "years")}${premium ? ` · ${inrExact(premium)}${t(lang, "perYear")}` : ""}`)}
+        onClick={() => {
+          const span = tillAge != null && widget.isTerm ? `${t(lang, "coverTill")} ${tillAge}` : `${term} ${t(lang, "years")}`;
+          onAnswer({ text: `${inr(cover)} · ${span}${premium ? ` · ${inrExact(premium)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders }, widgetId: widget.id }, "");
+        }}
         className="mt-5 w-full rounded-xl bg-indigo py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-600 disabled:opacity-50"
       >
         {t(lang, "continue")}
