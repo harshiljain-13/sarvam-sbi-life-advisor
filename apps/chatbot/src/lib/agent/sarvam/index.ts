@@ -6,14 +6,16 @@ import { T, STEP } from "../copy";
 import { agentHooks, runMockAgent } from "../mock-agent";
 import { readExtraction } from "./extract";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
-import { context, runTool } from "./tools";
+import { context, runTool, type TurnCtx } from "./tools";
 
-// Live agent (AGENT_MODE=sarvam). Two kinds of turn:
-//  - Secure form steps (OTP, proposal form, uploads, cover picker, review edits) run the deterministic flow in
-//    mock-agent.ts. They need no model, cost nothing, and can't be talked around.
+// Live agent (AGENT_MODE=sarvam). Three kinds of turn:
+//  - Secure form steps (OTP, proposal form, uploads, submitting the cover picker, review edits) run the
+//    deterministic flow in mock-agent.ts. They need no model, cost nothing, and can't be talked around.
+//  - Card taps (Compare, Choose) run the matching UI tool directly, so the card appears at once and is the same
+//    card a typed request would get; Disha is then told what is on screen and adds a line in the customer's words.
 //  - Everything else (free text, quick replies, starters, the review confirmation) goes to the Sarvam
-//    `disha-advisor` agent, which answers from the SBI Life knowledge base and drives the UI through function
-//    tools (./tools.ts) that run here against this session.
+//    `disha-advisor` agent, which answers from the SBI Life knowledge base and shows cards only through its
+//    function tools (./tools.ts), which run here against this session and enforce the card contract.
 
 const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
 const MAX_TOOL_ROUNDS = 8;
@@ -24,8 +26,7 @@ const DETERMINISTIC_KEYS = ["mobile", "otp", "changeMobile", "lookupAppId", "for
 function isDeterministic(data: Record<string, unknown>): boolean {
   if (DETERMINISTIC_KEYS.some((k) => data[k] !== undefined)) return true;
   if (data.docType === "info") return true;
-  if (data.action === "choose" || data.action === "compare" || data.action === "resume") return true;
-  if (typeof data.value === "string" && (data.value.startsWith("choose:") || data.value === "compare")) return true;
+  if (data.action === "resume") return true;
   return false;
 }
 
@@ -45,7 +46,7 @@ function sourceFrom(c: Cite): Source {
 }
 
 const STEP_FOR_TOOL: Record<string, keyof typeof STEP> = {
-  recommend_plans: "match", compare_plans: "compare", choose_plan: "quote", get_indicative_quote: "quote",
+  show_plan_cards: "match", show_comparison: "compare", show_cover_picker: "quote", get_indicative_quote: "quote",
   continue_application: "save", submit_application: "submit", check_application_status: "status",
 };
 
@@ -74,6 +75,21 @@ class CiteFilter {
   }
 }
 
+const STARTER: Record<string, string> = {
+  protection: "I want to protect my family financially.",
+  child: "I want to plan for my child's education.",
+  retirement: "I want a steady income after I retire.",
+  savings: "I want to grow my savings.",
+};
+
+// A card tap becomes a UI tool call; this is what the tap asks for.
+function tapOf(data: Record<string, unknown>): { kind: "compare" } | { kind: "choose"; productId: string } | null {
+  if (data.action === "compare" || data.value === "compare") return { kind: "compare" };
+  const id = (data.action === "choose" && typeof data.productId === "string" && data.productId)
+    || (typeof data.value === "string" && data.value.startsWith("choose:") && data.value.slice(7));
+  return id ? { kind: "choose", productId: id } : null;
+}
+
 function userText(req: ChatRequest, s: Session): string {
   const data = (req.turn.data ?? {}) as Record<string, unknown>;
   const text = (req.turn.text ?? "").trim();
@@ -83,6 +99,7 @@ function userText(req: ChatRequest, s: Session): string {
   if (Array.isArray(data.values)) return data.values.join(", ");
   if (data.confirmToken) return "I have reviewed my application, ticked the declaration and tapped Confirm. Please submit it.";
   if (data.starter === "status") return text || "What's the status of my application?";
+  if (typeof data.starter === "string" && STARTER[data.starter]) return text || STARTER[data.starter];
   return text || (typeof data.value === "string" ? data.value : "") || (s.state === "greet" ? "Hi" : "");
 }
 
@@ -105,6 +122,14 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   const s = getSession(req.sessionId, req.lang);
   const lang: Lang = req.lang;
   if (typeof data.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.dob)) s.dob = data.dob;
+  if (typeof data.starter === "string" && STARTER[data.starter]) {
+    // A tapped starter is a fresh, explicit ask; the saved draft stays and can be resumed from the home screen.
+    s.goal = data.starter;
+    s.state = "discover";
+    s.shortlisted = [];
+    s.screen = undefined;
+  }
+  const turn: TurnCtx = { text: (req.turn.text ?? "").trim(), cards: [] };
   if (data.confirmToken && !recordConsent(s, data)) {
     // Stale or reused token: the deterministic flow explains and shows the review card again.
     yield* runMockAgent(req);
@@ -119,53 +144,75 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     stepOpen = "";
   };
 
+  // A card tap runs its UI tool now; Disha then gets one line saying what is on screen.
+  let uiEvent = "";
+  const tap = tapOf(data);
+  if (tap) {
+    turn.tapped = tap.kind;
+    const name = tap.kind === "compare" ? "show_comparison" : "show_cover_picker";
+    const args = tap.kind === "compare" ? { product_ids: s.shortlisted } : { product_id: tap.productId };
+    yield* closeStep();
+    yield { type: "step", id: name, text: T(lang, STEP[STEP_FOR_TOOL[name]]), status: "active" };
+    stepOpen = name;
+    const r = yield* runTool(s, lang, turn, name, args);
+    uiEvent = `[ui_event] The customer tapped ${tap.kind === "compare" ? "Compare" : "Choose"}. Disha's app ran ${name}(${JSON.stringify(args)}) and got: ${r.output}\nA card is already on screen this turn, so do not call another card tool. Reply in at most two short sentences.`;
+  }
+
   let res: Response;
   try {
     if (!s.sarvamConversationId) {
       s.sarvamConversationId = await createConversation(DISHA(), `chat-${s.id}`.slice(0, 200), `Disha ${s.id.slice(0, 8)}`);
     }
-    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${userText(req, s)}`;
+    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);
     yield* closeStep();
-    yield* runMockAgent(req);
+    if (!tap) yield* runMockAgent(req);
+    else { yield { type: "avatar", mood: "idle" }; yield { type: "done" }; }
     return;
   }
 
   const cites = new CiteFilter();
   const citeMeta = new Map<string, Cite>();
   let wroteText = false;
-  let blockStarted = false;
   let anySpoken = false;
+  const spoken: string[] = [];
+  // Text is held per block and shown only if no tool call follows it: a block written before a tool call is the
+  // model narrating ("searching the documents..."), which the thinking steps already show.
+  let block = "";
+  const say = function* (): Generator<AgentEvent> {
+    const t = block.trim();
+    block = "";
+    // The model sometimes writes its answer twice in one turn; keep the first.
+    const head = (x: string) => x.replace(/\s+/g, " ").slice(0, 60);
+    if (!t || spoken.some((x) => head(x) === head(t))) return;
+    if (!anySpoken) {
+      yield* closeStep();
+      yield { type: "avatar", mood: "speaking" };
+      anySpoken = true;
+    }
+    if (wroteText) yield { type: "text", delta: "\n\n" };
+    wroteText = true;
+    spoken.push(t);
+    yield { type: "text", delta: t };
+  };
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     let pending = null as Pending | null;
     for await (const ev of sse(res) as AsyncGenerator<StreamEvent>) {
       switch (ev.type) {
         case "text-start":
-          blockStarted = true;
+          yield* say();
           break;
-        case "text-delta": {
-          const out = cites.push(String(ev.delta ?? ""));
-          if (!out) break;
-          if (!anySpoken) {
-            yield* closeStep();
-            yield { type: "avatar", mood: "speaking" };
-            anySpoken = true;
-          }
-          if (blockStarted && wroteText) yield { type: "text", delta: "\n\n" };
-          blockStarted = false;
-          wroteText = true;
-          yield { type: "text", delta: out };
+        case "text-delta":
+          block += cites.push(String(ev.delta ?? ""));
           break;
-        }
-        case "text-end": {
-          const rest = cites.flush();
-          if (rest) yield { type: "text", delta: rest };
+        case "text-end":
+          block += cites.flush();
           break;
-        }
         case "tool-input-start": {
+          block = "";
           const name = String(ev.toolName ?? "");
           if (name.startsWith("sarvam_kb") && stepOpen !== "d") {
             yield* closeStep();
@@ -180,10 +227,12 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
           break;
         }
         case "data-function-call-request":
+          block = "";
           pending = ev.data as Pending;
           break;
         case "error":
           console.error("sarvam turn error", ev.errorText);
+          yield* say();
           yield* closeStep();
           if (!wroteText) yield { type: "error", message: "agent_error" };
           break;
@@ -194,6 +243,8 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
         }
       }
     }
+    if (pending) block = "";
+    else yield* say();
     const req2 = pending as Pending | null;
     if (!req2 || !req2.calls?.length) break;
     const results: { toolCallId: string; output: string; isError?: boolean }[] = [];
@@ -204,7 +255,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
         yield { type: "step", id: call.name, text: T(lang, STEP[key]), status: "active" };
         stepOpen = call.name;
       }
-      const r = yield* runTool(s, lang, call.name, call.arguments);
+      const r = yield* runTool(s, lang, turn, call.name, call.arguments);
       results.push({ toolCallId: call.toolCallId, output: r.output, isError: !r.ok });
     }
     try {
@@ -218,6 +269,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   }
 
   yield* closeStep();
+  if (spoken.length) s.lastReply = spoken.join("\n\n").slice(-600);
   const used = [...cites.used].map((id) => citeMeta.get(id)).filter(Boolean) as Cite[];
   if (used.length) {
     const seen = new Set<string>();

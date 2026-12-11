@@ -64,24 +64,34 @@ def save_needs(goal: Optional[Goal] = None, date_of_birth: Optional[str] = None,
     """
 
 
+# ---- Cards. Each call shows exactly ONE card; the app builds its contents from the catalogue and the saved
+# needs (you pass ids and choices, never numbers). The app enforces: one card per turn, no card that is already
+# the latest on screen, and a comparison only when the customer asked. A refused call returns
+# {"refused": true, "reason": ...}: then just answer in text.
+
 @function_tool
-def show_quick_replies(options: List[str]) -> dict:
-    """Show 2 to 5 short tappable replies under your message, in the customer's language.
+def show_quick_replies(options: List[str], multi_select: bool = False) -> dict:
+    """CARD: tappable reply chips under your message. Use ONLY when your reply ends with a question that has 2 to 5
+    short fixed answers (goal, who depends on them, income band, tobacco yes/no, "which plan?"). Never for
+    open questions, never just to suggest next steps, and never in the same turn as another card.
 
     Args:
-        options: The reply labels, each under 30 characters.
+        options: 2 to 5 reply labels in the customer's language, each under 30 characters.
+        multi_select: True only if several answers can apply at once.
     """
 
 
 @function_tool
 def ask_date_of_birth() -> dict:
-    """Show the date-of-birth picker. Use it instead of asking for the date in text."""
+    """CARD: date-of-birth picker for the CUSTOMER's own date of birth (the person insured, or the paying parent for
+    child plans). Use when you need it and context.needs.age is null. Refused if it is already saved."""
 
 
 @function_tool
-def recommend_plans(goal: Goal) -> dict:
-    """Show the best-fit plan and one alternative for this goal as cards with indicative premiums, based on the
-    saved needs. Returns the plans and premiums so you can explain the trade-off.
+def show_plan_cards(goal: Goal) -> dict:
+    """CARD: the best-fit plan and one alternative for this goal, as plan cards with indicative premiums. Use once
+    you have the goal and date of birth (dependants and income make the numbers better), or when the customer asks
+    to see plans or options. Returns the plans and premiums so you can explain the trade-off in two sentences.
 
     Args:
         goal: The customer's goal.
@@ -89,20 +99,24 @@ def recommend_plans(goal: Goal) -> dict:
 
 
 @function_tool
-def compare_plans(product_ids: List[ProductId]) -> dict:
-    """Show a side-by-side comparison table of two or three plans, with the customer's indicative premiums.
+def show_comparison(product_ids: List[ProductId]) -> dict:
+    """CARD: side-by-side comparison table. Use ONLY when the customer asks to compare, asks how plans differ, or
+    says yes to your offer to compare. A question about one plan is answered in text, not with this card. If
+    they say "both" or "these", pass context.shortlisted.
 
     Args:
-        product_ids: The plans to compare.
+        product_ids: The 2 or 3 plans to compare.
     """
 
 
 @function_tool
-def choose_plan(product_id: ProductId) -> dict:
-    """The customer picked this plan: show the cover, term and rider picker with a live indicative premium.
+def show_cover_picker(product_id: ProductId) -> dict:
+    """CARD: cover, term and rider picker with a live indicative premium, which starts the application for this
+    plan. Use ONLY when the customer has picked this plan ("I'll take it", "go ahead with X", "apply"). Asking
+    about a plan is not picking it.
 
     Args:
-        product_id: The chosen plan.
+        product_id: The plan the customer picked.
     """
 
 
@@ -119,10 +133,13 @@ def get_indicative_quote(product_id: ProductId, cover: int, term_years: int,
     """
 
 
+# ---- Flow. These show the secure step that comes next; you never choose those cards yourself.
+
 @function_tool
 def continue_application() -> dict:
-    """Move the application to its next secure step and show that step's widget: mobile OTP, the next
-    proposal-form step, a document upload, or the review card. Returns which step is now on screen."""
+    """FLOW: move the application to its next secure step and show it: mobile OTP, the next proposal-form step, a
+    document upload, or the review card. Use when the customer wants to carry on with their application. Returns
+    which step is now on screen."""
 
 
 @function_tool
@@ -134,7 +151,8 @@ def submit_application() -> dict:
 
 @function_tool
 def check_application_status() -> dict:
-    """Show the status tracker for the customer's applications. Asks for mobile OTP first if not verified."""
+    """FLOW: show the status tracker for the customer's applications (asks for mobile OTP first if not verified).
+    Use only when they ask about an application they already submitted."""
 
 
 @function_tool
@@ -147,8 +165,8 @@ def request_human_callback(reason: str) -> dict:
 
 
 DISHA_TOOLS = [
-    get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, recommend_plans, compare_plans,
-    choose_plan, get_indicative_quote, continue_application, submit_application, check_application_status,
+    get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
+    show_cover_picker, get_indicative_quote, continue_application, submit_application, check_application_status,
     request_human_callback,
 ]
 

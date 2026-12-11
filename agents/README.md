@@ -8,7 +8,7 @@ Agents as code for the SBI Life advisor demo (`sarvam-agents-client` 0.8.1).
 | `doc-extractor` | `deepseekv4.1-flash-1017` (vision) | none, structured output `Extraction` | chatbot uploads |
 | `uw-assistant` | `deepseekv4.1-flash-1017` | none, structured output `CaseBrief` | backend, `UW_ASSIST_MODE=sarvam` |
 
-Prompts live in `prompts/`. Definitions and tool schemas are in `definitions.py`; the tool bodies run in the
+Prompts live in `prompts/`. How the card tools decide what the customer sees: `docs/architecture/widget-contract.md`. Definitions and tool schemas are in `definitions.py`; the tool bodies run in the
 chatbot server (`apps/chatbot/src/lib/agent/sarvam/tools.ts`), which owns the customer's session, so the model
 never names the customer. `submit_application` only works after the customer ticks the declaration and taps
 Confirm on the review card for the exact draft version (enforced in code, not in the prompt).

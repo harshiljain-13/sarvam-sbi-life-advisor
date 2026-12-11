@@ -17,7 +17,7 @@ export type PlanCardData = {
 export type Widget =
   | { kind: "chips"; id: string; options: { label: string; value: string }[]; multi?: boolean }
   | { kind: "plans"; id: string; plans: PlanCardData[] }
-  | { kind: "compare"; id: string; title: string; columns: string[]; rows: { label: string; values: string[]; differs: boolean }[] }
+  | { kind: "compare"; id: string; title: string; columns: string[]; productIds?: string[]; rows: { label: string; values: string[]; differs: boolean }[] }
   | {
       kind: "cover";
       id: string;
