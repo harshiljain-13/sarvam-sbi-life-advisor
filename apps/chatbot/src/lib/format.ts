@@ -29,3 +29,22 @@ export function ageFrom(dobIso: string, today = new Date()): number {
   if (m < 0 || (m === 0 && today.getDate() < d.getDate())) a--;
   return a;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-12-08" (or a full ISO timestamp) → "8 Dec 2026". Deterministic so server and client agree.
+export function fmtDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+// Hide day and month of a date of birth in transcripts: "••/••/1988".
+export function maskDob(iso: string): string {
+  return `••/••/${iso.slice(0, 4)}`;
+}
+
+// Indian digit grouping for an amount being typed: "1500000" → "15,00,000".
+export function groupIN(digits: string): string {
+  return digits ? Number(digits).toLocaleString("en-IN") : "";
+}

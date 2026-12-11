@@ -6,7 +6,7 @@ import { Check, X, FileDown } from "lucide-react";
 import confetti from "canvas-confetti";
 import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/format";
+import { cn, fmtDate } from "@/lib/format";
 
 export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
   useEffect(() => {
@@ -58,12 +58,18 @@ export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
               </motion.span>
               <div className="pt-0.5">
                 <p className={cn("text-sm", s.state === "todo" ? "text-ink-muted" : "font-semibold text-ink")}>{s.label}</p>
-                {s.date && <p className="text-[11px] text-ink-muted">{s.date}</p>}
+                {s.date && <p className="text-[11px] text-ink-muted">{fmtDate(s.date)}</p>}
               </div>
             </li>
           );
         })}
       </ol>
+      {widget.next && (
+        <div className="mt-4 rounded-xl bg-sky-50 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-600">{t(lang, "whatNext")}</p>
+          <p className="mt-1 text-sm text-ink">{widget.next}</p>
+        </div>
+      )}
     </motion.div>
   );
 }

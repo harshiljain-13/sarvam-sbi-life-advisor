@@ -1,8 +1,8 @@
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
-import { PRODUCTS, RIDERS, COMPARE_ROWS, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
+import { PRODUCTS, RIDERS, COMPARE_ROWS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
 import { T, STEP } from "./copy";
-import { inr, inrExact, ageFrom } from "../format";
+import { inr, inrExact, ageFrom, fmtDate } from "../format";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
@@ -40,6 +40,24 @@ function chips(options: [string, string][], multi = false): Widget {
 }
 
 const tri = (en: string, hi: string, hinglish: string) => ({ en, hi, hinglish });
+
+// Suggested cover band: 10 to 15 times the discovery income band's midpoint.
+function suggestedCover(s: Session): [number, number] | undefined {
+  const mid = BAND_MID[s.income ?? ""];
+  return mid ? [mid * 10, mid * 15] : undefined;
+}
+
+// Starting cover and term for a product: term plans run to age 60 with ~12x income; others 10 lakh for 15 years.
+function planDefaults(p: NonNullable<ReturnType<typeof byId>>, s: Session) {
+  const age = s.dob ? ageFrom(s.dob) : 30;
+  const isTerm = p.kind.startsWith("term");
+  const mid = BAND_MID[s.income ?? ""];
+  const want = isTerm ? (mid ? mid * 12 : 10000000) : 1000000;
+  const stops = COVER_STEPS.filter((c) => c >= p.minCover && c <= p.maxCover);
+  const cover = stops.find((c) => c >= want) ?? stops[stops.length - 1] ?? want;
+  const term = isTerm ? Math.min(p.maxTerm, Math.max(p.minTerm, 60 - age)) : Math.min(p.maxTerm, 15);
+  return { age, isTerm, cover, term };
+}
 
 export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   const s = getSession(req.sessionId, req.lang);
@@ -91,6 +109,15 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
       return;
     }
   }
+
+  // A tapped starter is a fresh, explicit ask: it wins over wherever a saved session left off.
+  // The saved draft stays put and can be resumed from the home screen.
+  if (typeof data.starter === "string" && data.starter !== "status") {
+    s.state = "discover";
+    s.goal = undefined;
+    s.shortlisted = [];
+  }
+  if (data.starter === "status") { s.state = "greet"; }
 
   const wantsStatus = data.starter === "status" || data.action === "status" || /\b(status|kahan tak|kab tak|track|स्टेटस|आवेदन)\b/i.test(low);
   const inApply = ["verify", "collect", "documents", "review"].includes(s.state);
@@ -271,9 +298,18 @@ async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
     "smart-annuity-plus": tr("Locks in a guaranteed income for life, starting now or later.", "जीवन भर की गारंटीड आय तय करता है, अभी या बाद में शुरू।", "Zindagi bhar ki guaranteed income lock karta hai, abhi ya baad mein shuru."),
     "retire-smart-plus": tr(`With ${Math.max(0, 60 - age)} years to 60, market-linked growth can build a bigger corpus.`, `60 तक ${Math.max(0, 60 - age)} साल हैं, बाज़ार से जुड़ी बढ़त बड़ा फ़ंड बना सकती है।`, `60 tak ${Math.max(0, 60 - age)} saal hain, market-linked growth bada corpus bana sakti hai.`),
   };
-  const plans: PlanCardData[] = list.map((p) => ({
-    id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why[p.id] ?? "", highlights: p.highlights[k], source: sourceFor(p, "Key features"),
-  }));
+  const plans: PlanCardData[] = list.map((p) => {
+    const d = planDefaults(p, s);
+    const yearly = indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] });
+    const monthly = Math.round((yearly / 12) * 1.04 / 10) * 10;
+    return {
+      id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why[p.id] ?? "", highlights: p.highlights[k], source: sourceFor(p, "Key features"),
+      price: `${inrExact(monthly)}${tr("/month", "/माह", "/month")}`,
+      priceNote: d.isTerm
+        ? tr(`for ${inr(d.cover)} cover till age ${age + d.term}`, `${inr(d.cover)} कवर, ${age + d.term} की उम्र तक`, `${inr(d.cover)} cover, ${age + d.term} ki age tak`)
+        : tr(`for ${inr(d.cover)} sum assured, ${d.term} years`, `${inr(d.cover)} बीमा राशि, ${d.term} वर्ष`, `${inr(d.cover)} sum assured, ${d.term} saal`),
+    };
+  });
   const [a, b] = list;
   const tradeoff: Record<Goal, string> = {
     protection: tr(
@@ -312,17 +348,26 @@ async function* explore(s: Session, lang: Lang, text: string, data: Record<strin
     yield* step("d", T(lang, STEP.docs), 500);
     yield* step("c", T(lang, STEP.compare), 600);
     const list = s.shortlisted.map((id) => byId(id)!).filter(Boolean);
-    yield* say(tr("Here they are side by side. The highlighted rows are where they differ.", "यह रही तुलना। हाइलाइट की गई पंक्तियों में अंतर है।", "Yeh rahi side-by-side tulna. Highlighted rows mein farak hai."));
+    yield* say(tr("Here they are side by side. Rows marked in blue are where they differ.", "यह रही तुलना। नीले रंग की पंक्तियों में अंतर है।", "Yeh rahi side-by-side tulna. Blue rows mein farak hai."));
+    const age = s.dob ? ageFrom(s.dob) : 30;
+    const numeric = [
+      { label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium"), values: list.map((p) => { const d = planDefaults(p, s); return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr")} · ${inr(d.cover)}`; }) },
+      { label: tr("Entry age", "प्रवेश आयु", "Entry age"), values: list.map((p) => `${p.minAge}–${p.maxAge}`) },
+      { label: tr("Policy term", "पॉलिसी अवधि", "Policy term"), values: list.map((p) => `${p.minTerm}–${p.maxTerm} ${tr("years", "वर्ष", "saal")}`) },
+    ];
     yield { type: "sources", items: list.map((p) => sourceFor(p, "Benefits")) };
     yield {
       type: "widget",
       widget: {
         kind: "compare", id: newId("cmp"), title: tr("Plan comparison", "प्लान तुलना", "Plan comparison"),
         columns: list.map((p) => p.name.replace("SBI Life ", "")),
-        rows: COMPARE_ROWS.map((r) => {
-          const values = list.map((p) => p.compare[r.key][k]);
-          return { label: r.label[k], values, differs: new Set(values).size > 1 };
-        }),
+        rows: [
+          ...numeric.map((r) => ({ ...r, differs: new Set(r.values).size > 1 })),
+          ...COMPARE_ROWS.map((r) => {
+            const values = list.map((p) => p.compare[r.key][k]);
+            return { label: r.label[k], values, differs: new Set(values).size > 1 };
+          }),
+        ],
       },
     };
     yield { type: "widget", widget: chips(list.map((p) => [`${tr("Choose", "चुनें", "Chunein")} ${p.name.replace("SBI Life ", "")}`, `choose:${p.id}`])) };
@@ -336,21 +381,20 @@ async function* explore(s: Session, lang: Lang, text: string, data: Record<strin
     s.draft.productId = p.id;
     s.state = "cover";
     yield* step("q", T(lang, STEP.quote), 500);
-    const age = s.dob ? ageFrom(s.dob) : 30;
-    const isTerm = p.kind.startsWith("term");
-    const defaultCover = isTerm ? 10000000 : 1000000;
-    const defaultTerm = isTerm ? Math.min(p.maxTerm, Math.max(p.minTerm, 60 - age)) : Math.min(p.maxTerm, 15);
+    const { age, isTerm, cover: defaultCover, term: defaultTerm } = planDefaults(p, s);
+    const band = isTerm ? suggestedCover(s) : undefined;
     yield* say(tr(
-      `Good choice. Adjust the ${isTerm ? "cover" : "sum assured"} and term below to see an indicative premium. A common rule of thumb is cover of 10 to 15 times your annual income.`,
-      `अच्छा चुनाव। नीचे ${isTerm ? "कवर" : "बीमा राशि"} और अवधि बदलकर अनुमानित प्रीमियम देखें। आम तौर पर सालाना आय का 10 से 15 गुना कवर सही माना जाता है।`,
-      `Achha choice. Neeche ${isTerm ? "cover" : "sum assured"} aur term badal kar indicative premium dekhiye. Aam taur par saalana income ka 10 se 15 guna cover sahi maana jaata hai.`,
+      `Good choice. Adjust the ${isTerm ? "cover" : "sum assured"} and how long it lasts to see an indicative premium.${band ? ` For your income, ${inr(band[0])} to ${inr(band[1])} of cover (10 to 15 times income) is the usual range.` : ""}`,
+      `अच्छा चुनाव। नीचे ${isTerm ? "कवर" : "बीमा राशि"} और अवधि बदलकर अनुमानित प्रीमियम देखें।${band ? ` आपकी आय के हिसाब से ${inr(band[0])} से ${inr(band[1])} कवर (आय का 10 से 15 गुना) आम तौर पर सही रहता है।` : ""}`,
+      `Achha choice. Neeche ${isTerm ? "cover" : "sum assured"} aur avadhi badal kar indicative premium dekhiye.${band ? ` Aapki income ke hisaab se ${inr(band[0])} se ${inr(band[1])} cover (income ka 10 se 15 guna) usual range hai.` : ""}`,
     ));
     yield {
       type: "widget",
       widget: {
         kind: "cover", id: newId("cover"), productId: p.id, productName: p.name, cover: defaultCover, term: defaultTerm,
         minCover: p.minCover, maxCover: p.maxCover, minTerm: p.minTerm, maxTerm: p.maxTerm,
-        riders: RIDERS.map((r) => ({ id: r.id, label: r.label[k] })),
+        age, suggested: band, isTerm,
+        riders: RIDERS.map((r) => ({ id: r.id, label: r.label[k], desc: r.desc[k] })),
       },
     };
     return;
@@ -404,22 +448,27 @@ async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGenerator<
   s.state = "verify";
   s.pendingMobile = undefined;
   yield* say(lead);
-  yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP } };
+  yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
 }
 
 async function* verify(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  if (data.changeMobile) {
+    yield* askMobile(s, lang, tr("No problem. Which number should we use?", "कोई बात नहीं। कौन-सा नंबर इस्तेमाल करें?", "Koi baat nahi. Kaunsa number use karein?"));
+    return;
+  }
   if (data.lookupAppId) {
     const app = db.applications.get(String(data.lookupAppId).toUpperCase());
     yield* step("s", T(lang, STEP.status), 600);
     if (app && app.dob === String(data.dob)) {
-      yield* say(tr("Found it. Here's where your application stands (view only).", "मिल गया। यह रहा आपके आवेदन का स्टेटस (केवल देखने के लिए)।", "Mil gaya. Yeh raha aapki application ka status (sirf dekhne ke liye)."));
+      yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status."));
       yield { type: "widget", widget: trackerFor(app, lang) };
+      yield { type: "widget", widget: trackerChips(lang) };
       s.state = "submitted";
     } else {
       yield { type: "avatar", mood: "concerned" };
       yield* say(tr("Those details don't match an application. Please check the ID and date of birth.", "यह जानकारी किसी आवेदन से मेल नहीं खाती। कृपया ID और जन्म तिथि जाँचें।", "Yeh details kisi application se match nahi karti. ID aur date of birth check kar lijiye."));
-      yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP } };
+      yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
     }
     return;
   }
@@ -428,7 +477,7 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     if ((locks.get(mobile) ?? 0) > Date.now()) {
       yield { type: "avatar", mood: "concerned" };
       yield* say(tr("This number is paused for a few minutes after 3 wrong codes. You can use your application ID and date of birth meanwhile.", "3 ग़लत कोड के बाद यह नंबर कुछ मिनट के लिए रुका है। तब तक आवेदन ID और जन्म तिथि से देख सकते हैं।", "3 galat code ke baad yeh number kuch minute ke liye ruka hai. Tab tak application ID aur date of birth se dekh sakte hain."));
-      yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP } };
+      yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
       return;
     }
     s.pendingMobile = mobile;
@@ -448,7 +497,7 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
         locks.set(s.pendingMobile, Date.now() + 5 * 60 * 1000);
         s.pendingMobile = undefined;
         yield* say(tr("That's 3 wrong attempts, so this number is paused for 5 minutes. You can also check status with your application ID and date of birth.", "3 बार ग़लत कोड, इसलिए यह नंबर 5 मिनट के लिए रुका है। आप आवेदन ID और जन्म तिथि से भी स्टेटस देख सकते हैं।", "3 baar galat code, isliye yeh number 5 minute ke liye ruka hai. Aap application ID aur date of birth se bhi status dekh sakte hain."));
-        yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP } };
+        yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
         return;
       }
       yield* say(tr(`That code didn't match. ${3 - s.otpAttempts} ${3 - s.otpAttempts === 1 ? "attempt" : "attempts"} left.`, `कोड मेल नहीं खाया। ${3 - s.otpAttempts} प्रयास बाकी।`, `Code match nahi hua. ${3 - s.otpAttempts} attempts baaki.`));
@@ -499,39 +548,51 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
 function formSteps(lang: Lang, s: Session): { title: string; fields: FormField[] }[] {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   const f = s.draft.fields;
+  const NAME = "^[A-Za-z\\u0900-\\u097F][A-Za-z\\u0900-\\u097F .']{1,59}$";
+  const nameErr = tr("Use letters only, as on your PAN card", "केवल अक्षर, जैसे PAN कार्ड पर हैं", "Sirf letters, jaise PAN card par hain");
+  const bandMid = BAND_MID[s.income ?? ""];
+  const other = tr("Other", "अन्य", "Other");
   return [
     {
       title: tr("Personal details", "व्यक्तिगत जानकारी", "Personal details"),
       fields: [
-        { key: "fullName", label: tr("Full name (as on PAN)", "पूरा नाम (PAN के अनुसार)", "Poora naam (PAN ke hisaab se)"), type: "text", value: f.fullName },
-        { key: "gender", label: tr("Gender", "लिंग", "Gender"), type: "select", options: [tr("Female", "महिला", "Female"), tr("Male", "पुरुष", "Male"), tr("Other", "अन्य", "Other")], value: f.gender },
-        { key: "pan", label: "PAN", type: "text", placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", hint: tr("Synthetic PAN only, e.g. ABCDE1234F", "केवल सिंथेटिक PAN, जैसे ABCDE1234F", "Sirf synthetic PAN, jaise ABCDE1234F"), value: f.pan },
-        { key: "email", label: "Email", type: "text", placeholder: "name@example.com", pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", value: f.email },
+        { key: "fullName", label: tr("Full name (as on PAN)", "पूरा नाम (PAN के अनुसार)", "Poora naam (PAN ke hisaab se)"), type: "text", autoComplete: "name", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.fullName },
+        { key: "gender", label: tr("Gender", "लिंग", "Gender"), type: "select", options: [tr("Female", "महिला", "Female"), tr("Male", "पुरुष", "Male"), tr("Transgender", "ट्रांसजेंडर", "Transgender")], echo: "plain", value: f.gender },
+        { key: "maritalStatus", label: tr("Marital status", "वैवाहिक स्थिति", "Marital status"), type: "select", options: [tr("Single", "अविवाहित", "Single"), tr("Married", "विवाहित", "Married"), tr("Divorced", "तलाकशुदा", "Divorced"), tr("Widowed", "विधवा/विधुर", "Widowed")], value: f.maritalStatus },
+        { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)"), hint: tr("Synthetic PAN only, e.g. ABCDE1234F", "केवल सिंथेटिक PAN, जैसे ABCDE1234F", "Sirf synthetic PAN, jaise ABCDE1234F"), echo: "mask", value: f.pan },
+        { key: "email", label: "Email", type: "email", autoComplete: "email", maxLength: 80, placeholder: "name@example.com", value: f.email },
       ],
     },
     {
       title: tr("Address and work", "पता और काम", "Address aur kaam"),
       fields: [
-        { key: "pincode", label: tr("Pincode", "पिनकोड", "Pincode"), type: "tel", pattern: "^[1-9][0-9]{5}$", value: f.pincode },
-        { key: "city", label: tr("City", "शहर", "City"), type: "text", value: f.city },
-        { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried"), tr("Self-employed", "स्व-नियोजित", "Self-employed"), tr("Business owner", "व्यवसायी", "Business owner"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker")], value: f.occupation },
-        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)"), type: "number", value: f.annualIncome },
+        { key: "pincode", label: tr("Pincode", "पिनकोड", "Pincode"), type: "pincode", hint: tr("City and state fill in automatically", "शहर और राज्य अपने-आप भर जाएँगे", "City aur state apne-aap bhar jayenge"), value: f.pincode },
+        { key: "locality", label: tr("Locality / post office", "इलाका / डाकघर", "Locality / post office"), type: "locality", autoComplete: "address-level3", value: f.locality },
+        { key: "addressLine", label: tr("House / flat no. and street", "मकान / फ़्लैट नं. और गली", "Ghar / flat no. aur street"), type: "text", autoComplete: "address-line1", maxLength: 120, placeholder: tr("e.g. 12B, Sunrise Apartments, MG Road", "जैसे 12B, सनराइज़ अपार्टमेंट, एमजी रोड", "jaise 12B, Sunrise Apartments, MG Road"), value: f.addressLine },
+        { key: "city", label: tr("City / district", "शहर / ज़िला", "City / district"), type: "text", autoComplete: "address-level2", maxLength: 50, echo: "plain", value: f.city },
+        { key: "state", label: tr("State", "राज्य", "State"), type: "text", autoComplete: "address-level1", maxLength: 40, value: f.state },
+        { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried"), tr("Self-employed", "स्व-नियोजित", "Self-employed"), tr("Business owner", "व्यवसायी", "Business owner"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker"), tr("Retired", "सेवानिवृत्त", "Retired"), other], echo: "plain", value: f.occupation },
+        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && bandMid ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye") : undefined, echo: "plain", value: f.annualIncome ?? (bandMid ? String(bandMid) : undefined) },
+        { key: "existingCover", label: tr("Life cover you already have (₹)", "पहले से मौजूद जीवन कवर (₹)", "Pehle se maujood life cover (₹)"), type: "money", optional: true, max: 1000000000, placeholder: "0", value: f.existingCover },
       ],
     },
     {
       title: tr("Nominee", "नॉमिनी", "Nominee"),
       fields: [
-        { key: "nomineeName", label: tr("Nominee's full name", "नॉमिनी का पूरा नाम", "Nominee ka poora naam"), type: "text", value: f.nomineeName },
-        { key: "nomineeRelation", label: tr("Relationship", "संबंध", "Rishta"), type: "select", options: [tr("Spouse", "जीवनसाथी", "Spouse"), tr("Child", "संतान", "Child"), tr("Parent", "माता/पिता", "Parent"), tr("Sibling", "भाई/बहन", "Sibling")], value: f.nomineeRelation },
-        { key: "nomineeAge", label: tr("Nominee's age", "नॉमिनी की उम्र", "Nominee ki age"), type: "number", value: f.nomineeAge },
+        { key: "nomineeName", label: tr("Nominee's full name", "नॉमिनी का पूरा नाम", "Nominee ka poora naam"), type: "text", autoComplete: "off", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.nomineeName },
+        { key: "nomineeRelation", label: tr("Relationship", "संबंध", "Rishta"), type: "select", options: [tr("Spouse", "जीवनसाथी", "Spouse"), tr("Child", "संतान", "Child"), tr("Parent", "माता/पिता", "Parent"), tr("Sibling", "भाई/बहन", "Sibling")], echo: "plain", value: f.nomineeRelation },
+        { key: "nomineeDob", label: tr("Nominee's date of birth", "नॉमिनी की जन्म तिथि", "Nominee ki date of birth"), type: "date", min: 0, max: 100, value: f.nomineeDob },
+        { key: "appointeeName", label: tr("Appointee's full name (nominee is under 18)", "अभिभावक/नियुक्त व्यक्ति का नाम (नॉमिनी 18 से कम)", "Appointee ka naam (nominee 18 se kam)"), type: "text", maxLength: 60, pattern: NAME, error: nameErr, hint: tr("An adult who manages the money until the nominee turns 18", "एक वयस्क जो नॉमिनी के 18 का होने तक राशि संभालेगा", "Ek adult jo nominee ke 18 ka hone tak paisa sambhalega"), showIf: { key: "nomineeDob", minor: true }, value: f.appointeeName },
+        { key: "appointeeRelation", label: tr("Appointee's relationship to the nominee", "नॉमिनी से नियुक्त व्यक्ति का संबंध", "Nominee se appointee ka rishta"), type: "select", options: [tr("Parent", "माता/पिता", "Parent"), tr("Grandparent", "दादा-दादी/नाना-नानी", "Grandparent"), tr("Sibling", "भाई/बहन", "Sibling"), other], showIf: { key: "nomineeDob", minor: true }, value: f.appointeeRelation },
       ],
     },
     {
       title: tr("Health and lifestyle", "स्वास्थ्य और जीवनशैली", "Health aur lifestyle"),
       fields: [
-        { key: "height", label: tr("Height (cm)", "लंबाई (सेमी)", "Height (cm)"), type: "number", value: f.height },
-        { key: "weight", label: tr("Weight (kg)", "वज़न (किग्रा)", "Weight (kg)"), type: "number", value: f.weight },
-        { key: "conditions", label: tr("Any ongoing medical condition?", "कोई चल रही बीमारी?", "Koi chal rahi bimari?"), type: "select", options: [tr("None", "कोई नहीं", "Koi nahi"), tr("Diabetes", "मधुमेह", "Diabetes"), tr("Blood pressure", "रक्तचाप", "Blood pressure"), tr("Heart condition", "हृदय रोग", "Heart condition"), tr("Other", "अन्य", "Other")], value: f.conditions },
+        { key: "height", label: tr("Height", "लंबाई", "Height"), type: "height", min: 100, max: 230, error: tr("Height should be between 100 and 230 cm", "लंबाई 100 से 230 सेमी के बीच होनी चाहिए", "Height 100 se 230 cm ke beech honi chahiye"), value: f.height },
+        { key: "weight", label: tr("Weight (kg)", "वज़न (किग्रा)", "Weight (kg)"), type: "number", maxLength: 5, min: 30, max: 200, placeholder: "70", error: tr("Weight should be between 30 and 200 kg", "वज़न 30 से 200 किग्रा के बीच होना चाहिए", "Weight 30 se 200 kg ke beech hona chahiye"), value: f.weight },
+        { key: "conditions", label: tr("Any ongoing medical condition?", "कोई चल रही बीमारी?", "Koi chal rahi bimari?"), type: "multi", exclusive: tr("None", "कोई नहीं", "Koi nahi"), options: [tr("None", "कोई नहीं", "Koi nahi"), tr("Diabetes", "मधुमेह", "Diabetes"), tr("Blood pressure", "रक्तचाप", "Blood pressure"), tr("Heart condition", "हृदय रोग", "Heart condition"), other], value: f.conditions },
+        { key: "conditionsOther", label: tr("Tell us which condition", "कौन-सी बीमारी, बताइए", "Kaunsi bimari, bataiye"), type: "text", maxLength: 100, showIf: { key: "conditions", includes: other }, value: f.conditionsOther },
         { key: "alcohol", label: tr("Alcohol", "शराब", "Alcohol"), type: "select", options: [tr("Never", "कभी नहीं", "Kabhi nahi"), tr("Occasionally", "कभी-कभी", "Kabhi-kabhi"), tr("Regularly", "नियमित", "Regularly")], value: f.alcohol },
       ],
     },
@@ -692,15 +753,18 @@ function reviewWidget(s: Session, lang: Lang): Widget {
         { label: tr("Name", "नाम", "Naam"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },
       ] },
       { id: "1", title: tr("Address and work", "पता और काम", "Address aur kaam"), rows: [
-        { label: tr("City", "शहर", "City"), value: `${f.city ?? "-"} ${f.pincode ?? ""}` }, { label: tr("Occupation", "व्यवसाय", "Occupation"), value: f.occupation ?? "-" },
+        { label: tr("Address", "पता", "Address"), value: [f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ") || "-" },
+        { label: tr("Occupation", "व्यवसाय", "Occupation"), value: f.occupation ?? "-" },
         { label: tr("Annual income", "सालाना आय", "Saalana income"), value: f.annualIncome ? inrExact(Number(f.annualIncome)) : "-" },
       ] },
       { id: "2", title: tr("Nominee", "नॉमिनी", "Nominee"), rows: [
         { label: tr("Name", "नाम", "Naam"), value: f.nomineeName ?? "-" }, { label: tr("Relationship", "संबंध", "Rishta"), value: f.nomineeRelation ?? "-" },
+        { label: tr("Date of birth", "जन्म तिथि", "Date of birth"), value: f.nomineeDob ? fmtDate(f.nomineeDob) : "-" },
+        ...(f.appointeeName ? [{ label: tr("Appointee", "नियुक्त व्यक्ति", "Appointee"), value: `${f.appointeeName} (${f.appointeeRelation ?? "-"})` }] : []),
       ] },
       { id: "3", title: tr("Health", "स्वास्थ्य", "Health"), rows: [
         { label: tr("Height / weight", "लंबाई / वज़न", "Height / weight"), value: `${f.height ?? "-"} cm / ${f.weight ?? "-"} kg` },
-        { label: tr("Conditions", "बीमारियाँ", "Conditions"), value: f.conditions ?? "-" },
+        { label: tr("Conditions", "बीमारियाँ", "Conditions"), value: [f.conditions, f.conditionsOther].filter(Boolean).join(": ") || "-" },
         { label: tr("Tobacco", "तंबाकू", "Tobacco"), value: s.smoker ? tr("Yes", "हाँ", "Haan") : tr("No", "नहीं", "Nahi") },
       ] },
     ],
@@ -724,7 +788,22 @@ function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "trac
         : { label: tr("Approved", "स्वीकृत", "Approved"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
       { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued"), state: app.status === "APPROVED" ? "current" : "todo" },
     ],
+    next: {
+      SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai."),
+      UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge."),
+      APPROVED: tr("Pay the first premium to start your cover. Your policy document follows by email.", "कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।", "Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega."),
+      REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain."),
+    }[app.status],
   };
+}
+
+function trackerChips(lang: Lang): Widget {
+  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  return chips([
+    [tr("What is underwriting?", "अंडरराइटिंग क्या है?", "Underwriting kya hai?"), "faq:underwriting"],
+    [tr("Talk to a human", "किसी व्यक्ति से बात करें", "Insaan se baat karein"), "human"],
+    [tr("Explore more plans", "और प्लान देखें", "Aur plans dekhein"), "newPlan"],
+  ]);
 }
 
 async function* status(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
@@ -764,12 +843,19 @@ async function* status(s: Session, lang: Lang, text: string, data: Record<string
     yield* say(`${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
   }
+  yield { type: "widget", widget: trackerChips(lang) };
 }
 
 // ---------------------------------------------------------------------------
 // FAQ: stand-in for KB retrieval. Unknowns are admitted, never guessed.
 
 const FAQ: { re: RegExp; productId?: string; a: { en: string; hi: string; hinglish: string } }[] = [
+  {
+    re: /underwrit|अंडरराइट/i,
+    a: tri("Underwriting is how the insurer checks that the cover fits your age, health, habits and income before issuing the policy. It can approve, ask for a medical test or more documents, or decline. It protects you too: a policy issued on accurate answers is far less likely to face a claim dispute.",
+      "अंडरराइटिंग में बीमा कंपनी पॉलिसी जारी करने से पहले जाँचती है कि कवर आपकी उम्र, स्वास्थ्य, आदतों और आय के हिसाब से सही है। वह मंज़ूरी दे सकती है, मेडिकल टेस्ट या और दस्तावेज़ माँग सकती है, या मना कर सकती है। सही जवाबों पर जारी पॉलिसी में क्लेम विवाद की संभावना बहुत कम होती है।",
+      "Underwriting mein insurer policy issue karne se pehle check karta hai ki cover aapki age, health, aadaton aur income ke hisaab se sahi hai. Woh approve kar sakta hai, medical test ya aur documents maang sakta hai, ya decline kar sakta hai. Sahi jawabon par issue hui policy mein claim dispute ke chances bahut kam hote hain."),
+  },
   {
     re: /return of premium|rop|paisa wapas|premium wapas|प्रीमियम वापस/i, productId: "eshield-insta",
     a: tri("With a Return of Premium option, the premiums you paid come back if you outlive the term. The trade-off is a much higher premium than pure term for the same cover.",

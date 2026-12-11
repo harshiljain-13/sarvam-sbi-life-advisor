@@ -10,6 +10,8 @@ export type PlanCardData = {
   why: string;
   highlights: string[];
   source: Source;
+  price?: string;
+  priceNote?: string;
 };
 
 export type Widget =
@@ -27,25 +29,40 @@ export type Widget =
       maxCover: number;
       minTerm: number;
       maxTerm: number;
-      riders: { id: string; label: string }[];
+      age?: number;
+      isTerm?: boolean;
+      suggested?: [number, number];
+      riders: { id: string; label: string; desc?: string }[];
     }
   | { kind: "dob"; id: string }
-  | { kind: "otp"; id: string; demoOtp: string; mobile?: string }
+  | { kind: "otp"; id: string; demoOtp: string; mobile?: string; purpose?: "apply" | "status" }
   | { kind: "form"; id: string; step: number; total: number; title: string; fields: FormField[] }
   | { kind: "upload"; id: string; docType: "id" | "income"; title: string }
   | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string }[] }
   | { kind: "review"; id: string; draftVersion: number; sections: { id: string; title: string; rows: { label: string; value: string }[] }[]; declaration: string }
-  | { kind: "tracker"; id: string; applicationId: string; product: string; stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[]; pdfUrl?: string; celebrate?: boolean };
+  | { kind: "tracker"; id: string; applicationId: string; product: string; stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[]; pdfUrl?: string; celebrate?: boolean; next?: string };
 
 export type FormField = {
   key: string;
   label: string;
-  type: "text" | "select" | "number" | "tel";
+  // pincode: 6 digits, looks up city/state/localities · locality: dropdown of post offices for that pincode
+  // money: Indian digit grouping · date: DD/MM/YYYY · height: cm or ft+in · multi: several chips
+  type: "text" | "select" | "multi" | "number" | "tel" | "email" | "money" | "pincode" | "locality" | "date" | "height";
   placeholder?: string;
   options?: string[];
+  exclusive?: string; // multi: the option that clears the others ("None")
   pattern?: string;
   hint?: string;
   value?: string;
+  autoComplete?: string;
+  maxLength?: number;
+  min?: number; // number/money/height value, or age in years for date
+  max?: number;
+  upper?: boolean;
+  optional?: boolean;
+  error?: string; // shown when the value fails validation
+  echo?: "plain" | "mask"; // include in the one-line summary bubble after Continue
+  showIf?: { key: string; minor?: boolean; includes?: string };
 };
 
 export type AgentEvent =
