@@ -1,0 +1,226 @@
+"""Builds knowledge-base/manifest.json: one entry per source document.
+
+Edit the DOCS table below to add or remove documents, then re-run:
+    python3 knowledge-base/scripts/build_manifest.py
+"""
+import json
+from pathlib import Path
+
+D = "https://www.sbilife.co.in/documents/d/sbil/"
+KB = Path(__file__).resolve().parents[1]
+
+# product_id -> (display name, category, plan type, product page, one-line summary)
+PRODUCTS = {
+    "smart-shield-plus": ("SBI Life - Smart Shield Plus", "term", "Individual, non-linked, non-participating, pure risk term plan",
+        "https://www.sbilife.co.in/term-insurance/smart-shield-plus",
+        "Pure term cover with three plan options (level, increasing, and level with future-proofing style options), for families who want high protection at low cost."),
+    "eshield-insta": ("SBI Life - eShield Insta", "term", "Individual, non-linked, non-participating, pure risk/savings term plan with return of premium",
+        "https://www.sbilife.co.in/term-insurance/eshield-insta",
+        "Digital-only term plan bought online, with an option to get premiums back at maturity."),
+    "saral-jeevan-bima": ("SBI Life - Saral Jeevan Bima", "term", "IRDAI standard individual pure risk term plan",
+        "https://www.sbilife.co.in/term-insurance/saral-jeevan-bima",
+        "IRDAI-standardised simple term plan with uniform terms across insurers and lower sum assured limits."),
+    "smart-shield-premier": ("SBI Life - Smart Shield Premier", "term", "Individual, non-linked, non-participating, pure risk term plan",
+        "https://www.sbilife.co.in/term-insurance/smart-shield-premier",
+        "High sum assured term plan aimed at affluent customers."),
+    "ewealth-plus": ("SBI Life - eWealth Plus", "ulip", "Individual, unit-linked, non-participating life insurance savings plan",
+        "https://www.sbilife.co.in/ulip/ewealth-plus",
+        "Simple online ULIP with two investment strategies; market-linked returns plus life cover."),
+    "smart-fortune-builder": ("SBI Life - Smart Fortune Builder", "ulip", "Individual, unit-linked, non-participating life insurance savings plan",
+        "https://www.sbilife.co.in/ulip/smart-fortune-builder",
+        "ULIP with flexible premium payment terms and a choice of funds for long-term wealth creation."),
+    "smart-platina-plus": ("SBI Life - Smart Platina Plus", "savings", "Individual, non-linked, non-participating savings plan",
+        "https://www.sbilife.co.in/savings-plan/smart-platina-plus",
+        "Traditional savings plan paying guaranteed regular income after the premium term."),
+    "new-smart-samriddhi": ("SBI Life - New Smart Samriddhi", "savings", "Individual, non-linked, non-participating savings plan",
+        "https://www.sbilife.co.in/savings-plan/new-smart-samriddhi",
+        "Endowment-style savings plan with a guaranteed lump sum at maturity."),
+    "smart-annuity-plus": ("SBI Life - Smart Annuity Plus", "pension", "Individual, non-linked, non-participating annuity plan",
+        "https://www.sbilife.co.in/retirement-pension-plans/smart-annuity-plus",
+        "Immediate and deferred annuity plan giving guaranteed lifelong income from a lump sum."),
+    "retire-smart-plus": ("SBI Life - Retire Smart Plus", "pension", "Individual, unit-linked, non-participating pension plan",
+        "https://www.sbilife.co.in/retirement-pension-plans/retire-smart-plus",
+        "Unit-linked pension plan for building a retirement corpus before buying an annuity."),
+    "saral-pension": ("SBI Life - Saral Pension", "pension", "IRDAI standard individual immediate annuity plan",
+        "https://www.sbilife.co.in/retirement-pension-plans/saral-pension",
+        "IRDAI-standardised immediate annuity with two simple annuity options."),
+    "smart-platina-young-achiever": ("SBI Life - Smart Platina Young Achiever", "child", "Individual, non-linked, non-participating child savings plan",
+        "https://www.sbilife.co.in/child-insurance-plan/smart-platina-young-achiever",
+        "Traditional child plan with guaranteed payouts for education milestones and in-built premium protection."),
+    "smart-scholar-plus": ("SBI Life - Smart Scholar Plus", "child", "Individual, unit-linked, non-participating child plan",
+        "https://www.sbilife.co.in/child-insurance-plan/smart-scholar-plus",
+        "Unit-linked child plan where future premiums are waived if the parent dies, so the fund keeps growing."),
+    "waiver-of-premium-rider": ("SBI Life - Waiver of Premium Rider", "rider", "Individual, non-linked, health insurance rider",
+        "https://www.sbilife.co.in/savings-plan/smart-platina-plus",
+        "Health rider that waives future premiums on critical illness, accidental total permanent disability or the proposer's death."),
+    "waiver-of-premium-rider-linked": ("SBI Life - Waiver of Premium Rider (Linked)", "rider", "Individual, linked, health insurance rider",
+        "https://www.sbilife.co.in/ulip/ewealth-plus",
+        "Linked version of the Waiver of Premium rider for ULIPs."),
+    "accident-benefit-rider": ("SBI Life - Accident Benefit Rider", "rider", "Individual, non-linked rider",
+        "https://www.sbilife.co.in/term-insurance/smart-shield-plus",
+        "Rider paying extra benefits on accidental death and accidental disability."),
+    "accident-benefit-rider-linked": ("SBI Life - Accident Benefit Rider (Linked)", "rider", "Individual, linked rider",
+        "https://www.sbilife.co.in/ulip/ewealth-plus",
+        "Linked version of the Accident Benefit rider for ULIPs."),
+    "criti-care-13-legacy": ("SBI Life - Criti Care 13 Non Linked Rider (withdrawn)", "rider", "Individual, non-linked critical illness rider (legacy)",
+        "https://corpweb.sbilife.co.in/sbi-life--smart-shield-policy-document-form-319_111n067v04",
+        "Withdrawn lump-sum critical illness rider covering 13 illnesses; terms appear inside the old Smart Shield policy document. Reference only, not for sale."),
+}
+
+DOC_TYPES = {
+    "brochure": "Sales brochure / prospectus: benefits, eligibility, premium examples, exclusions summary.",
+    "policy_document": "Policy contract wording: legal terms, exclusions, surrender, free look, claims, grievance.",
+    "cis": "Customer Information Sheet: IRDAI-mandated one-page key facts.",
+    "sales_guide": "Short product guide or leaflet summarising key features.",
+}
+
+# (priority, product_id, doc_type, url)
+PRODUCT_DOCS = [
+    ("P0", "smart-shield-plus", "brochure", D + "product-brochure-prospectus-15"),
+    ("P0", "smart-shield-plus", "policy_document", D + "policy-document-15"),
+    ("P0", "smart-shield-plus", "cis", D + "customer-information-sheet-cis-13"),
+    ("P0", "smart-shield-plus", "sales_guide", D + "product-guide-14"),
+    ("P1", "eshield-insta", "brochure", D + "product-brochure-prospectus-12"),
+    ("P1", "eshield-insta", "policy_document", D + "policy-document-12"),
+    ("P1", "eshield-insta", "cis", D + "customer-information-sheet-cis-11"),
+    ("P1", "eshield-insta", "sales_guide", D + "product-guide-11"),
+    ("P2", "saral-jeevan-bima", "brochure", D + "product-brochure-prospectus-13"),
+    ("P2", "saral-jeevan-bima", "policy_document", D + "sbi-life-saral-jeevan-bima_v02_policy-document_form-no-816_clean_-sample-policy-document-"),
+    ("P2", "saral-jeevan-bima", "sales_guide", D + "product-guide-12"),
+    ("P2", "smart-shield-premier", "brochure", D + "product-brochure-prospectus-14"),
+    ("P2", "smart-shield-premier", "policy_document", D + "sbi-life-smart-shield-premier_v01_policy-document"),
+    ("P2", "smart-shield-premier", "cis", D + "sbi-life-smart-shield-premier_v01_cis"),
+    ("P2", "smart-shield-premier", "sales_guide", D + "product-guide-13"),
+    ("P0", "ewealth-plus", "brochure", D + "sbi_life_-_ewealth_plus_brochure_eng"),
+    ("P0", "ewealth-plus", "policy_document", D + "sbi-life-ewealth-plus_v01_policy-doc-new-fund-addition-form-no-861-"),
+    ("P0", "ewealth-plus", "cis", D + "sbi-life-ewealth-plus_v01-new-fund-addition-cis-clean"),
+    ("P0", "ewealth-plus", "sales_guide", D + "sbi_life_-_ewealth_plus_leaflet_eng"),
+    ("P1", "smart-fortune-builder", "brochure", D + "sbi_life_-_smart_fortune_builder_brochure_eng"),
+    ("P1", "smart-fortune-builder", "policy_document", D + "sbi-life-smart-fortune-builder-v01_pol-doc_v1_form-no-859_clean-sample"),
+    ("P1", "smart-fortune-builder", "cis", D + "sbi-life-smart-fortune-builder-v01_cis-sample-docx"),
+    ("P1", "smart-fortune-builder", "sales_guide", D + "sbi_life_-_smart_fortune_builder_leaflet_eng"),
+    ("P0", "smart-platina-plus", "brochure", D + "sbi_life_-_smart_platina_plus_brochure_eng"),
+    ("P0", "smart-platina-plus", "policy_document", D + "sbi-life-smart-platina-plus_v06_pol-doc_wop-rider_14-08-26_form-no-824-clean-_sample_pdf"),
+    ("P0", "smart-platina-plus", "cis", D + "sbi-life-smart-platina-plus_v06_pol-doc_wop-rider_cis_pdf"),
+    ("P0", "smart-platina-plus", "sales_guide", D + "sbi_life_-_smart_platina_plus_leaflet_eng"),
+    ("P1", "new-smart-samriddhi", "brochure", D + "product-brochure-prospectus-10"),
+    ("P1", "new-smart-samriddhi", "policy_document", D + "policy-document-10"),
+    ("P1", "new-smart-samriddhi", "cis", D + "customer-information-sheet-cis-9"),
+    ("P1", "new-smart-samriddhi", "sales_guide", D + "product-guide-9"),
+    ("P0", "smart-annuity-plus", "brochure", D + "smart-annuity-plus-product-brochure-prospectus"),
+    ("P0", "smart-annuity-plus", "policy_document", D + "smart-annuity-plus-policy-document"),
+    ("P0", "smart-annuity-plus", "cis", D + "smart-annuity-plus-customer-information-sheet-cis-"),
+    ("P0", "smart-annuity-plus", "sales_guide", D + "smart-annuity-plus-product-guide"),
+    ("P1", "retire-smart-plus", "brochure", D + "retire-smart-plus-product-brochure-prospectus"),
+    ("P1", "retire-smart-plus", "policy_document", D + "sbi-life-retire-smart-plus_v02_policy-document_form-no-774_website"),
+    ("P1", "retire-smart-plus", "cis", D + "sbi-life-retire-smart-plus_v02_cis_form-no-774_website"),
+    ("P1", "retire-smart-plus", "sales_guide", D + "retire-smart-plus-product-guide"),
+    ("P2", "saral-pension", "brochure", D + "product-brochure-prospectus"),
+    ("P2", "saral-pension", "policy_document", D + "policy-document"),
+    ("P2", "saral-pension", "sales_guide", D + "product-guide"),
+    ("P0", "smart-platina-young-achiever", "brochure", D + "smart-platina-young-achiever-product-brochure-prospectus"),
+    ("P0", "smart-platina-young-achiever", "policy_document", D + "smart-platina-young-achiever-policy-document"),
+    ("P0", "smart-platina-young-achiever", "cis", D + "smart-platina-young-achiever-customer-information-sheet-cis-"),
+    ("P0", "smart-platina-young-achiever", "sales_guide", D + "smart-platina-young-achiever-product-guide"),
+    ("P1", "smart-scholar-plus", "brochure", D + "sbi_life_-_smart_scholar_plus_brochure_eng"),
+    ("P1", "smart-scholar-plus", "policy_document", D + "sbi-life-smart-scholar-plus_policy-document"),
+    ("P1", "smart-scholar-plus", "cis", D + "sbi-life-smart-scholar-plus_cis"),
+    ("P1", "smart-scholar-plus", "sales_guide", D + "sbi_life_-_smart_scholar_plus_leaflet_eng"),
+    ("P0", "waiver-of-premium-rider", "brochure", D + "sbi_life_-_waiver_of_premium_rider_brochure_eng"),
+    ("P0", "waiver-of-premium-rider", "policy_document", D + "sbi-life-waiver-of-premium-rider_policy-document"),
+    ("P0", "waiver-of-premium-rider", "cis", D + "sbi-life-waiver-of-premium-rider_cis"),
+    ("P1", "waiver-of-premium-rider-linked", "brochure", D + "sbi_life_-_waiver_of_premium_rider-linked_brochure_eng"),
+    ("P1", "waiver-of-premium-rider-linked", "policy_document", D + "sbi-life-waiver-of-premium-rider-linked_policy-document"),
+    ("P1", "waiver-of-premium-rider-linked", "cis", D + "sbi-life-waiver-of-premium-rider-_linked_cis"),
+    ("P1", "accident-benefit-rider", "brochure", D + "sbi-life-accident-benefit-rider-brochureprospectus"),
+    ("P1", "accident-benefit-rider", "policy_document", D + "sbi-life-accident-benefit-rider_policy-document_form-no-805_"),
+    ("P1", "accident-benefit-rider", "cis", D + "sbi-life-accident-benefit-rider_cis_form-no-805_"),
+    ("P1", "accident-benefit-rider-linked", "brochure", D + "sbi-life-accident-benefit-rider-linked-brochure-prospectus"),
+    ("P1", "accident-benefit-rider-linked", "policy_document", D + "sbi-life-accident-benefit-rider_linked_policy-document_"),
+    ("P1", "accident-benefit-rider-linked", "cis", D + "sbi-life-accident-benefit-rider_linked_-cis_806"),
+    ("P2", "criti-care-13-legacy", "policy_document", "https://corpweb.sbilife.co.in/sbi-life--smart-shield-policy-document-form-319_111n067v04"),
+]
+
+# General (non-product) documents: (priority, id, category, doc_type, title, language, url, description, topics)
+GENERAL_DOCS = [
+    ("P0", "policyholder-handbook-hi", "service", "handbook", "SBI Life policyholder handbook (Hindi)", "hi",
+     "https://www.sbilife.co.in/SmartCare/assets/policy-holder-guides/SBI%20Life%20Insurance%20-%20Booklet%20-%20Hindi.pdf",
+     "Native Hindi guide to life insurance basics, premiums, grace period, lapse and revival, nomination, claims and grievances.",
+     ["basics", "premium", "grace_period", "revival", "nomination", "claims", "grievance"]),
+    ("P0", "policyholder-handbook-en", "service", "handbook", "SBI Life policyholder handbook (English)", "en",
+     "https://www.sbilife.co.in/SmartCare/assets/policy-holder-guides/Life%20insurance%20booklet_5x8_Web_Compressed_25102019.pdf",
+     "English guide to life insurance basics, premiums, grace period, lapse and revival, nomination, claims and grievances.",
+     ["basics", "premium", "grace_period", "revival", "nomination", "claims", "grievance"]),
+    ("P0", "grievance-redressal-procedure", "service", "procedure", "SBI Life grievance redressal procedure", "en",
+     D + "grievance-redressal-procedure",
+     "How customers raise complaints, escalation levels, timelines, and the Insurance Ombudsman route.",
+     ["grievance", "complaint", "ombudsman", "escalation"]),
+    ("P1", "free-look-cancellation-form", "service", "form", "Free look cancellation request form", "en",
+     "https://www.sbilife.co.in/documents/20118/508356/Free+look+cancellation+request+form.pdf/5e0acedb-1989-8ba6-dceb-530ab659ae85?version=1.0&t=1796025518762&download=true",
+     "Form a policyholder submits to cancel a new policy within the free-look period and get a refund.",
+     ["free_look", "cancellation", "refund"]),
+    ("P1", "change-of-nomination-form", "service", "form", "Change of nomination form", "en",
+     "https://www.sbilife.co.in/documents/20118/508356/Form_for_Change_of_Nomination_English%2B_051225.pdf/3eaf9b69-fc97-22ba-4f22-c23f8479ec04?version=2.0&t=1773647318988&download=true",
+     "Form to add or change nominees on an existing policy.",
+     ["nomination"]),
+    ("P2", "ulip-newsletter-2026-06", "service", "fund_report", "SBI Life ULIP newsletter, June 2026", "en",
+     "https://www.sbilife.co.in/documents/20118/22324345/SBI+LIFE+ULIP+NEWS+LETTER+JUN+2026.pdf/4196d4d5-5524-25d0-4a18-0e25621b3702?version=1.0&t=1783237417183&download=true",
+     "ULIP fund objectives, asset mix and past returns. Past returns must not be presented as a promise of future returns.",
+     ["ulip", "fund_performance", "nav"]),
+    ("P0", "irdai-mc-policyholders-interests-2024", "regulatory", "regulation", "IRDAI Master Circular on Protection of Policyholders' Interests, 2024", "en",
+     "https://www.caalley.com/irdai_mc/MC_Protection_of_Policyholders_interests_2024.pdf",
+     "IRDAI rules on free look (30 days), claim settlement timelines, grievance handling, disclosures and policyholder rights. Copy hosted by a third party; official source is irdai.gov.in.",
+     ["free_look", "claims", "grievance", "disclosure", "regulation"]),
+    ("P1", "irdai-mc-operations-allied-2024", "regulatory", "regulation", "IRDAI Master Circular on Operations and Allied Matters of Insurers, 2024", "en",
+     "https://avantiscdnprodstorage.blob.core.windows.net/legalupdatedocs/32783/Master_Circular_on_Operations_and_Allied_Matters_of_Insurers_June212024.pdf",
+     "IRDAI rules on advertisements, sales conduct and operations; source for anti-mis-selling guardrails. Copy hosted by a third party; official source is irdai.gov.in.",
+     ["advertisement", "mis_selling", "regulation"]),
+    ("P2", "proposal-form-reference-kalyan-ulip-plus", "application", "proposal_form_reference", "Master proposal form, SBI Life Kalyan ULIP Plus (group)", "en",
+     "https://www.sbilife.co.in/documents/20118/516500/Master%2BProposal%2BForm%2BSBI%2BLife%2B-%2BKalyan%2BULIP%2BPlus.pdf/8aaa882d-0d70-f2da-5688-fdadc2707c0d?version=1.1&t=1765029246842&download=true",
+     "Reference only: real SBI Life proposal form layout, used to design the synthetic individual proposal form. Not for the agent's KB.",
+     ["proposal_form"]),
+    ("P2", "proposal-form-reference-rinraksha", "application", "proposal_form_reference", "Proposal form, SBI Life RinRaksha (group credit life)", "en",
+     "https://corpweb.sbilife.co.in/Proposal-Form-SBI-Life---RinRaksha",
+     "Reference only: includes individual health declaration questions, used to design the synthetic proposal form. Not for the agent's KB.",
+     ["proposal_form", "health_declaration"]),
+]
+
+TOPICS_BY_DOCTYPE = {
+    "brochure": ["benefits", "eligibility", "premium", "exclusions"],
+    "policy_document": ["terms", "exclusions", "surrender", "free_look", "claims", "grievance", "revival"],
+    "cis": ["key_facts", "eligibility", "exclusions", "free_look"],
+    "sales_guide": ["benefits", "eligibility"],
+}
+
+def main():
+    entries = []
+    for pri, pid, dtype, url in PRODUCT_DOCS:
+        name, cat, plan_type, page, summary = PRODUCTS[pid]
+        entries.append({
+            "id": f"{pid}--{dtype}",
+            "title": f"{name}: {dtype.replace('_', ' ')}",
+            "product_id": pid, "product_name": name, "category": cat,
+            "plan_type": plan_type, "doc_type": dtype, "priority": pri,
+            "language": "en", "insurer": "SBI Life",
+            "include_in_agent_kb": True,
+            "description": f"{summary} {DOC_TYPES[dtype]}",
+            "topics": TOPICS_BY_DOCTYPE[dtype],
+            "source_url": url, "product_page": page,
+            "local_path": f"sources/{cat}/{pid}--{dtype}.pdf",
+        })
+    for pri, did, cat, dtype, title, lang, url, desc, topics in GENERAL_DOCS:
+        entries.append({
+            "id": did, "title": title, "product_id": None, "product_name": None,
+            "category": cat, "plan_type": None, "doc_type": dtype, "priority": pri,
+            "language": lang, "insurer": "SBI Life" if "irdai" not in did else "IRDAI",
+            "include_in_agent_kb": cat != "application",
+            "description": desc, "topics": topics,
+            "source_url": url, "product_page": None,
+            "local_path": f"sources/{cat}/{did}.pdf",
+        })
+    out = {"retrieved_on": "2026-12-11", "documents": entries}
+    (KB / "manifest.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+    print(f"{len(entries)} documents written to manifest.json")
+
+if __name__ == "__main__":
+    main()
