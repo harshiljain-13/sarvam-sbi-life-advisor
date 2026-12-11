@@ -118,3 +118,29 @@ rules:
       - {field: min_income_confidence, op: "<", value: 0.75}
     reason: Income proof is missing or was read with low confidence.
     reason_hi: आय प्रमाण नहीं है या साफ़ नहीं पढ़ा गया।
+  - id: UW-MISS-01
+    name: Key underwriting data missing
+    outcome: refer
+    match: any
+    conditions:
+      - {field: dob_missing, op: "==", value: true}
+      - {field: income_missing, op: "==", value: true}
+      - {field: height_weight_missing, op: "==", value: true}
+    reason: Date of birth, income, height or weight is missing, so the application cannot be approved automatically.
+    reason_hi: जन्मतिथि, आय, लंबाई या वज़न नहीं है, इसलिए आवेदन अपने-आप स्वीकृत नहीं हो सकता।
+  - id: UW-MED-03
+    name: Other condition typed in
+    outcome: refer
+    match: all
+    conditions:
+      - {field: condition_text_unread, op: "==", value: true}
+    reason: "Customer typed a condition the rules cannot classify: {conditions}. An underwriter needs to read it."
+    reason_hi: "ग्राहक ने ऐसी बीमारी लिखी है जिसे नियम नहीं पहचानते: {conditions}। अंडरराइटर को देखना होगा।"
+  - id: UW-OCC-02
+    name: Occupation typed in
+    outcome: refer
+    match: all
+    conditions:
+      - {field: occupation_text_unread, op: "==", value: true}
+    reason: Occupation "{occupation}" was typed in and is not on the hazardous list; an underwriter needs to read it.
+    reason_hi: व्यवसाय "{occupation}" लिखा गया है और जोखिम सूची में नहीं है; अंडरराइटर को देखना होगा।
