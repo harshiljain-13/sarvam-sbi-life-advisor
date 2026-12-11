@@ -42,18 +42,32 @@ FIELDS: dict[str, str] = {
     "hazardous_occupation": "Occupation is on the hazardous list",
     "doc_mismatch_count": "Number of document fields that differ from what the customer entered",
     "income_proof_missing": "No income proof uploaded",
+    "dob_missing": "No date of birth on the application",
+    "income_missing": "No income typed and none on a document",
+    "height_weight_missing": "Height or weight missing, so BMI cannot be worked out",
+    "condition_text_unread": "A condition typed under Other that matches none of the condition rules",
+    "occupation_text_unread": "An occupation typed under Other that is not on the hazardous list",
     "min_income_confidence": "Lowest extraction confidence on the income proof",
     "product_kind": "term, term-rop, ulip, savings, annuity, child, child-ulip, pension",
 }
 
+# Words are matched in English, Hindi, Hinglish, Marathi and Tamil (the chat's five languages).
 HAZARDOUS = ("mining", "miner", "army", "armed forces", "military", "navy", "air force", "pilot", "aviation",
-             "cabin crew", "diver", "explosive", "fire fighter", "firefighter", "merchant navy", "stunt")
+             "cabin crew", "diver", "explosive", "fire fighter", "firefighter", "merchant navy", "stunt",
+             "fauj", "fauji", "सेना", "फौज", "फ़ौज", "सैनिक", "खदान", "खनन", "खाण", "पायलट", "गोताखोर",
+             "अग्निशमन", "विस्फोटक", "இராணுவ", "சுரங்க", "விமானி", "கடற்படை", "தீயணைப்பு")
+# Phrases that contain a hazardous word but are not hazardous jobs.
+NOT_HAZARDOUS = ("navy blue", "pilot project", "pilot program", "pilot programme")
 MATCHERS = {
-    "has_diabetes": ("diabetes", "मधुमेह", "sugar", "मधुमेह"),
-    "has_hypertension": ("blood pressure", "hypertension", "bp", "रक्तचाप", "रक्तदाब", "இரத்த அழுத்தம்"),
+    "has_diabetes": ("diabetes", "diabetic", "sugar", "मधुमेह", "डायबिटीज", "शुगर", "நீரிழிவு", "சர்க்கரை நோய்"),
+    "has_hypertension": ("blood pressure", "hypertension", "bp", "रक्तचाप", "रक्तदाब", "बीपी", "இரத்த அழுத்தம்"),
     "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய"),
     "has_cancer": ("cancer", "कैंसर", "tumour", "tumor", "कर्करोग", "புற்றுநோய்"),
 }
+# A condition word right after one of these, or right before one of the AFTER words, is a denial, not a disclosure:
+# "no diabetes", "BP normal hai", "sugar nahi hai".
+NEGATE_BEFORE = ("no", "not", "non", "without", "never", "koi", "कोई", "नो")
+NEGATE_AFTER = ("normal", "nahi", "nahin", "nai", "theek", "thik", "is normal", "नहीं", "नाही", "सामान्य", "இல்லை")
 NONE_WORDS = ("none", "कोई नहीं", "koi nahi", "काहीही नाही", "இல்லை", "")
 
 
@@ -146,9 +160,22 @@ def _num(v: Any) -> float | None:
         return None
 
 
-def _has(text: str, words: tuple[str, ...]) -> bool:
+def _has(text: str, words: tuple[str, ...], negations: bool = False, exclude: tuple[str, ...] = ()) -> bool:
     t = text.lower()
-    return any(re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", t) if w.isascii() else w in t for w in words if w)
+    for x in exclude:
+        t = t.replace(x, " ")
+    for w in words:
+        if not w:
+            continue
+        pat = rf"(?<![a-z]){re.escape(w)}(?![a-z])" if w.isascii() else re.escape(w)
+        for m in re.finditer(pat, t):
+            if negations:
+                before = t[: m.start()].split()[-1:] or [""]
+                after = t[m.end():].strip(" ,.:;-")
+                if before[0].strip(",.;:-") in NEGATE_BEFORE or after.startswith(NEGATE_AFTER):
+                    continue
+            return True
+    return False
 
 
 def _fmt_inr(n: float) -> str:
@@ -194,6 +221,11 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
     conds_list = [c.strip() for c in str(f.get("conditions") or "").split(",") if c.strip()]
     conds_shown = ", ".join([c for c in conds_list if c.lower() not in NONE_WORDS] + ([f["conditionsOther"]] if f.get("conditionsOther") else []))
 
+    # Thresholds are compared on exact values; the 1-decimal figures are for display only, so 12.001x is over 12x.
+    exact = {
+        "cover_to_income": round(sa / income, 6) if income else None,
+        "premium_to_income_pct": round(premium * 100 / income, 6) if income else None,
+    }
     out: dict[str, Any] = {
         "age": age,
         "min_entry_age": p["min_age"],
@@ -208,7 +240,7 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
         "bmi": bmi,
         "smoker": str(f.get("tobacco") or f.get("smoker") or "").lower() in ("yes", "true", "हाँ", "haan", "1"),
         "alcohol_regular": _has(str(f.get("alcohol") or ""), ("regularly", "नियमित", "regular")),
-        "hazardous_occupation": _has(occ_text, HAZARDOUS),
+        "hazardous_occupation": _has(occ_text, HAZARDOUS, exclude=NOT_HAZARDOUS),
         "occupation": f.get("occupationOther") or f.get("occupation") or "",
         "conditions": conds_shown or "none",
         "doc_mismatch_count": len(mismatches),
@@ -216,9 +248,18 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
         "income_proof_missing": not any(d.get("doc_type") == "income" for d in doc_list),
         "min_income_confidence": min(income_conf) if income_conf else None,
         "product_kind": p["kind"],
+        "dob_missing": age is None,
+        "income_missing": not income,
+        "height_weight_missing": bmi is None,
+        "occupation_text_unread": bool(str(f.get("occupationOther") or "").strip())
+        and not _has(occ_text, HAZARDOUS, exclude=NOT_HAZARDOUS),
+        "_exact": exact,
     }
     for key, words in MATCHERS.items():
-        out[key] = _has(cond_text, words)
+        out[key] = _has(cond_text, words, negations=True)
+    other_cond = str(f.get("conditionsOther") or "").strip()
+    out["condition_text_unread"] = bool(other_cond) and other_cond.lower() not in NONE_WORDS and not any(
+        _has(other_cond, words, negations=True) for words in MATCHERS.values())
     return out
 
 
@@ -255,6 +296,7 @@ class _Safe(dict):
 
 def assess(app: Any, rules: dict[str, Any], on: date | None = None) -> Assessment:
     feats = features(app, on)
+    exact = feats.get("_exact") or {}
     trace: list[dict[str, Any]] = []
     verdict = "approve"
     for r in rules["rules"]:
@@ -262,7 +304,7 @@ def assess(app: Any, rules: dict[str, Any], on: date | None = None) -> Assessmen
             continue
         results = []
         for c in r["conditions"]:
-            actual = feats.get(c["field"])
+            actual = exact.get(c["field"], feats.get(c["field"]))
             results.append({"field": c["field"], "op": c["op"], "value": c["value"], "actual": actual,
                             "matched": _cmp(actual, c["op"], c["value"])})
         hits = [x["matched"] for x in results]

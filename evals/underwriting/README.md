@@ -4,7 +4,7 @@ The engine is plain code, so this eval is exact. Expected outcomes come from the
 (`guideline.md`, coded in `cases.py:expected()`), not from the engine.
 
 ```
-python -m evals.underwriting.cases       # regenerate evals/datasets/underwriting/cases.jsonl (146 cases)
+python -m evals.underwriting.cases       # regenerate evals/datasets/underwriting/cases.jsonl (173 cases)
 python -m evals.underwriting.evaluate    # score default_rules.yaml; --rules file.yaml for a draft rule set
 python -m pytest evals/underwriting -q
 ```
@@ -17,13 +17,15 @@ python -m pytest evals/underwriting -q
 | entry_age | 32 | Every product's entry age: one below, on the edge, one above |
 | cover_multiple | 17 | Each age band's income multiple: just under, exactly at, Rs 1,000 over, 1x over; age 34/35 and 44/45 edges |
 | non_medical_limit, premium_ratio | 7 | Rs 1 crore and 30% limits, including a hair over |
-| medical | 28 | Each condition in each language, plus wording traps ("heartburn", "BP normal hai", "no diabetes") |
+| medical | 28 | Each condition ticked in each language, plus typed wording ("heartburn", "BP normal hai", "no diabetes") |
+| medical_typed | 15 | Diabetes, BP and heart typed under "Other" in each language instead of ticked |
 | bmi | 7 | 15.9, 16.0, 31.9, 32.0, 35.0, 35.1 |
 | occupation | 15 | Hazardous jobs in English, Hindi, Marathi, Tamil, Hinglish, plus false friends ("navy blue", "pilot project") |
 | documents | 8 | Name mismatch, no income proof, confidence 0.70 / 0.74 / 0.75 / 0.76, document income beats typed income |
 | missing_data | 4 | Missing date of birth, height, weight, income |
 | rule_change | 8 | 26x, 28x, 30x, 31x for under-35s: the live-change demo (25x to 30x) |
 | combined | 4 | Several rules at once; the worst outcome wins |
+| fresh_wording | 12 | Written after the word-list fixes to test whether they generalise: typos, slang, paramilitary jobs |
 
 Append new cases at the end of `build()` so existing ids never change.
 
@@ -40,10 +42,24 @@ nothing else moves. Every report records the rules file hash and the dataset has
 typed with a missing zero, an age band off by one) and checks that the eval notices each time. The off-by-one
 mutation was not caught at first; case U146 was added for it.
 
-## First run (2026-12-11)
+## Results
 
-10 unsafe approvals out of 88 cases that need a human, all listed in `KNOWN_UNSAFE` in the test file:
-rounding before the threshold check (12.001x and 30.04% pass), Tamil "diabetes" and non-English occupation words
-not recognised, and no rule for missing date of birth, height or weight. 4 over-referrals from word matching
-("BP normal hai", "no diabetes", "navy blue", "pilot project"). The live-change test passes. Full report:
-`evals/reports/underwriting/`.
+Applications mirror the real form: ticked options are stored as their labels, and only "Other" leads to typed text.
+
+**Before the fixes** (first run, 146 cases, `evals/reports/underwriting/20261211-2145.md`): 10 unsafe approvals out
+of 88 cases that need a human. Causes: values rounded before the threshold check (12.001x and 30.04% passed), Tamil
+"diabetes" and non-English occupation words not recognised, and no rule for a missing date of birth, height or weight.
+4 over-referrals from word matching ("BP normal hai", "no diabetes", "navy blue", "pilot project").
+
+**Fixes** (engine and `default_rules.yaml`): thresholds compare exact values (display stays 1 decimal); condition and
+occupation words in all five languages; denials ("BP normal hai", "sugar nahi hai") are not disclosures; false
+friends ("navy blue", "pilot project") excluded; three new rules: UW-MISS-01 (missing date of birth, income, height
+or weight), UW-MED-03 (a typed condition no rule recognises) and UW-OCC-02 (a typed occupation not on the hazardous
+list). The last two mean the engine never approves on free text it cannot read.
+
+**After the fixes** (173 cases): 0 unsafe approvals, 100% referral recall, 0 over-referrals, live-change test passes.
+One outcome is still too lenient: "दिल की बीमारी" (heart disease typed in Hindi) is referred to a person instead of
+declined. The 12 fresh cases were written after the word-list fixes, to check whether those fixes generalise. They did not:
+word lists missed 6 of the 12 (typos such as "diabities", slang, "CRPF jawan"), all as unsafe approvals. No words
+were added for them. Instead the two free-text rules (UW-MED-03, UW-OCC-02) were added, so text the engine cannot
+read goes to a person. All 6 are now referred, with a "typed in" reason rather than the specific one.

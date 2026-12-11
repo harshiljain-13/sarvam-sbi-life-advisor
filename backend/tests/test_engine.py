@@ -81,3 +81,47 @@ def test_validation_reports_problems():
         engine.load_rules("rules:\n  - id: X\n    outcome: maybe\n    conditions: [{field: nope, op: '>', value: 1}]\n")
     text = " ".join(e.value.problems)
     assert "outcome" in text and "unknown field" in text and "reason" in text
+
+
+# Fixes found by the underwriting eval (evals/underwriting, 2026-12-11).
+
+def test_limits_compare_exact_values_not_rounded(rules):
+    # 12.001x income at 50: rounds to 12.0 for display but is over the 12x limit.
+    a = engine.assess(app(sum_assured=9_601_000, fields={"dob": "1975-06-01", "annualIncome": "800000"},
+                          documents=[{"doc_type": "income", "extracted": [
+                              {"key": "annualIncome", "label": "Annual income", "value": "800000", "confidence": 0.9}]}]),
+                      rules)
+    assert "UW-FIN-01C" in fired(a)
+    assert a.features["cover_to_income"] == 12.0  # display value unchanged
+
+
+@pytest.mark.parametrize("text", ["நீரிழிவு நோய்", "डायबिटीज", "Sugar ki bimari"])
+def test_diabetes_in_other_languages(rules, text):
+    assert "UW-MED-01" in fired(engine.assess(app(fields={"conditions": "Other", "conditionsOther": text}), rules))
+
+
+@pytest.mark.parametrize("text", ["BP normal hai", "No diabetes, no BP", "sugar nahi hai"])
+def test_denials_are_not_disclosures(rules, text):
+    a = engine.assess(app(fields={"conditions": "Other", "conditionsOther": text}), rules)
+    assert "UW-MED-01" not in fired(a)
+    assert "UW-MED-03" in fired(a)  # still typed text, so a person reads it
+
+
+@pytest.mark.parametrize("occ, rule", [("भारतीय सेना में जवान", "UW-OCC-01"), ("खाण कामगार", "UW-OCC-01"),
+                                       ("இராணுவ வீரர்", "UW-OCC-01"), ("Fauj mein havaldar", "UW-OCC-01"),
+                                       ("Shop owner, sells navy blue uniforms", "UW-OCC-02"),
+                                       ("Pilot project manager in IT", "UW-OCC-02")])
+def test_typed_occupations(rules, occ, rule):
+    a = engine.assess(app(fields={"occupation": "Other", "occupationOther": occ}), rules)
+    assert fired(a) == {rule}
+
+
+@pytest.mark.parametrize("fields", [{"dob": ""}, {"height": ""}, {"weight": ""}])
+def test_missing_data_never_approves(rules, fields):
+    a = engine.assess(app(fields=fields), rules)
+    assert "UW-MISS-01" in fired(a) and a.verdict == "refer"
+
+
+def test_ticked_options_need_no_human_read(rules):
+    a = engine.assess(app(fields={"conditions": "None", "occupation": "Salaried"}), rules)
+    assert a.verdict == "approve" and not fired(a)

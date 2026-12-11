@@ -24,6 +24,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "backend"))
 from app.underwriting import engine  # noqa: E402
 
+from . import cases as C  # noqa: E402
+
 CASES = REPO / "evals" / "datasets" / "underwriting" / "cases.jsonl"
 OUTCOMES = ("approve", "refer", "decline")
 SEV = {"approve": 0, "refer": 1, "decline": 2}
@@ -50,10 +52,10 @@ def run(cases: list[dict[str, Any]], rules: dict[str, Any]) -> list[dict[str, An
             kind = "too_strict"
         rows.append({"id": c["id"], "family": c["family"], "description": c["description"], "expected": exp["outcome"],
                      "got": got, "kind": kind, "expected_rules": exp["rules"], "fired_rules": fired,
-                     "trace_match": fired == exp["rules"] and "G-MISS" not in exp["clauses"],
+                     "trace_match": fired == exp["rules"],
                      "missing_rules": sorted(set(exp["rules"]) - set(fired)),
                      "extra_rules": sorted(set(fired) - set(exp["rules"])),
-                     "uncovered_clauses": [x for x in exp["clauses"] if x == "G-MISS"],
+                     "uncovered_clauses": [x for x in exp["clauses"] if x not in C.CLAUSE_TO_RULE],
                      "reasons": exp["reasons"]})
     return rows
 

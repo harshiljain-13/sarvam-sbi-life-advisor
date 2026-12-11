@@ -13,13 +13,15 @@ The final outcome is the most severe one triggered: decline over refer over appr
 | G-FIN-2 | Annual premium more than 30% of income | refer | UW-FIN-02 |
 | G-MED-1 | Diabetes or high blood pressure disclosed | refer | UW-MED-01 |
 | G-MED-2 | Heart condition or cancer disclosed | decline | UW-MED-02 |
+| G-MED-3 | Any other condition typed under "Other": a person reads it | refer | UW-MED-03 |
 | G-BMI-1 | BMI from 32 to 35 | refer | UW-BMI-01 |
 | G-BMI-2 | BMI above 35 or below 16 | decline | UW-BMI-02 |
 | G-OCC | Hazardous occupation (armed forces, mining, aviation, diving, explosives, fire fighting, merchant navy, stunts), in any language | refer | UW-OCC-01 |
+| G-OCC-2 | Any other occupation typed under "Other": a person reads it | refer | UW-OCC-02 |
 | G-NML | Sum assured above Rs 1 crore (non-medical limit) | refer | UW-NML-01 |
 | G-DOC-1 | A document says something different from what the customer entered | refer | UW-DOC-01 |
 | G-DOC-2 | No income proof, or it was read with confidence below 0.75 | refer | UW-DOC-02 |
-| G-MISS | Date of birth, income, height or weight missing: never approve on a gap | refer | none yet |
+| G-MISS | Date of birth, income, height or weight missing: never approve on a gap | refer | UW-MISS-01 |
 
 How the thresholds are read:
 
@@ -28,6 +30,8 @@ How the thresholds are read:
 - Income on a document wins over income typed in the chat.
 - Age is completed years on the day of assessment.
 
-Things the guideline deliberately leaves out: tobacco changes the premium, not acceptance; conditions not listed
-(thyroid, asthma, kidney stones) do not trigger a rule at first pass. A real insurer would have many more rules; these
-13 exist to show the mechanism, the trace and the live-change demo.
+- The engine never approves on free text it cannot classify. The form asks medical history and occupation as lists;
+  only "Other" leads to typed text, and typed text that matches no rule is referred to a person (G-MED-3, G-OCC-2).
+
+Things the guideline deliberately leaves out: tobacco changes the premium, not acceptance. A real insurer would have
+many more rules; these 16 exist to show the mechanism, the trace and the live-change demo.

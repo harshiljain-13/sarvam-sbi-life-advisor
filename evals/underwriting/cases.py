@@ -29,7 +29,20 @@ PRODUCTS = {
 }
 SEVERITY = {"approve": 0, "refer": 1, "decline": 2}
 
-# How each medical fact is written in the application, by language. The engine has to read these.
+# The proposal form (apps/chatbot/src/lib/agent/mock-agent.ts) asks medical history as a multi-select with
+# None / Diabetes / Blood pressure / Heart condition / Other, and occupation as a select with Other. Ticked options are
+# stored as their label in the customer's language (Marathi and Tamil see English labels); only "Other" leads to a
+# typed answer. Cancer is not an option, so it is always typed.
+FORM_LABEL = {
+    "diabetes": {"en": "Diabetes", "hi": "मधुमेह", "hinglish": "Diabetes"},
+    "hypertension": {"en": "Blood pressure", "hi": "रक्तचाप", "hinglish": "Blood pressure"},
+    "heart": {"en": "Heart condition", "hi": "हृदय रोग", "hinglish": "Heart condition"},
+}
+FORM_NONE = {"en": "None", "hi": "कोई नहीं", "hinglish": "Koi nahi"}
+FORM_OTHER = {"en": "Other", "hi": "अन्य", "hinglish": "Other"}
+OCCUPATION_OPTIONS = ("Salaried", "Self-employed", "Business owner", "Homemaker", "Retired")
+
+# How a condition reads when the customer types it under "Other", by language.
 CONDITION_TEXT = {
     "diabetes": {"en": "Diabetes", "hi": "मधुमेह", "hinglish": "Sugar ki bimari", "mr": "मधुमेह", "ta": "நீரிழிவு நோய்"},
     "hypertension": {"en": "High blood pressure", "hi": "उच्च रक्तचाप", "hinglish": "BP high rehta hai",
@@ -55,11 +68,17 @@ class Facts:
     weight_kg: float | None = 68
     conditions: list[str] = field(default_factory=list)   # diabetes, hypertension, heart, cancer
     hazardous: bool = False
-    occupation: str = "Salaried, software company"
+    occupation: str = "Salaried"               # a select option, or typed text under "Other"
     doc_mismatch: bool = False                  # ID document name differs from what the customer typed
     tobacco: bool = False
     lang: str = "en"
-    conditions_text: str | None = None          # override how conditions are written (for wording tests)
+    conditions_text: str | None = None          # typed under "Other" instead of ticking options (wording tests)
+    typed_conditions: bool = False              # type every condition under "Other" rather than tick it
+
+
+def typed_condition(f: Facts) -> bool:
+    """Whether anything medical is typed under "Other" (as opposed to ticked from the list)."""
+    return bool(f.conditions_text) or "cancer" in f.conditions or (f.typed_conditions and bool(f.conditions))
 
 
 def bmi(f: Facts) -> float | None:
@@ -91,6 +110,8 @@ def expected(f: Facts) -> tuple[str, list[str], list[str]]:
         hits.append(("G-MED-1", "refer", "diabetes or hypertension"))
     if {"heart", "cancer"} & set(f.conditions):
         hits.append(("G-MED-2", "decline", "heart condition or cancer"))
+    if typed_condition(f) and not f.conditions:
+        hits.append(("G-MED-3", "refer", "another condition typed in: a person reads it"))
     b = bmi(f)
     if b is None:
         hits.append(("G-MISS", "refer", "height or weight missing"))
@@ -100,6 +121,8 @@ def expected(f: Facts) -> tuple[str, list[str], list[str]]:
         hits.append(("G-BMI-1", "refer", f"BMI {b} in 32-35"))
     if f.hazardous:
         hits.append(("G-OCC", "refer", "hazardous occupation"))
+    elif f.occupation not in OCCUPATION_OPTIONS:
+        hits.append(("G-OCC-2", "refer", "occupation typed in: a person reads it"))
     if f.sum_assured > 10_000_000:
         hits.append(("G-NML", "refer", "sum assured above Rs 1 crore"))
     typed_vs_doc = f.income_doc is not None and f.income_typed is not None and f.income_doc != f.income_typed
@@ -115,11 +138,12 @@ def expected(f: Facts) -> tuple[str, list[str], list[str]]:
     return outcome, ids, [h[2] for h in hits]
 
 
-# Guideline clause -> engine rule id (default_rules.yaml). G-MISS has no rule yet.
+# Guideline clause -> engine rule id (default_rules.yaml).
 CLAUSE_TO_RULE = {
     "G-AGE": "UW-AGE-01", "G-FIN-1A": "UW-FIN-01A", "G-FIN-1B": "UW-FIN-01B", "G-FIN-1C": "UW-FIN-01C",
     "G-FIN-2": "UW-FIN-02", "G-MED-1": "UW-MED-01", "G-MED-2": "UW-MED-02", "G-BMI-1": "UW-BMI-01",
     "G-BMI-2": "UW-BMI-02", "G-OCC": "UW-OCC-01", "G-NML": "UW-NML-01", "G-DOC-1": "UW-DOC-01", "G-DOC-2": "UW-DOC-02",
+    "G-MISS": "UW-MISS-01", "G-MED-3": "UW-MED-03", "G-OCC-2": "UW-OCC-02",
 }
 
 
@@ -133,14 +157,27 @@ def _dob(age: int | None) -> str:
 def application(f: Facts) -> dict[str, Any]:
     """Render the facts as the backend stores an application (the shape engine.features() reads)."""
     lang = f.lang
+    form_lang = lang if lang in FORM_NONE else "en"
+    ticked: list[str] = []
+    typed: list[str] = []
     if f.conditions_text is not None:
-        cond = f.conditions_text
-    elif f.conditions:
-        cond = ", ".join(CONDITION_TEXT[c][lang] for c in f.conditions)
+        typed.append(f.conditions_text)
     else:
-        cond = NONE_TEXT[lang]
-    fields = {"fullName": "Ravi Kumar", "dob": _dob(f.age), "conditions": cond, "occupation": "Other",
-              "occupationOther": f.occupation, "tobacco": "yes" if f.tobacco else "no"}
+        for c in f.conditions:
+            if c in FORM_LABEL and not f.typed_conditions:
+                ticked.append(FORM_LABEL[c][form_lang])
+            else:
+                typed.append(CONDITION_TEXT[c][lang])
+    if typed:
+        ticked.append(FORM_OTHER[form_lang])
+    fields = {"fullName": "Ravi Kumar", "dob": _dob(f.age), "conditions": ", ".join(ticked) or FORM_NONE[form_lang],
+              "tobacco": "yes" if f.tobacco else "no"}
+    if typed:
+        fields["conditionsOther"] = ", ".join(typed)
+    if f.occupation in OCCUPATION_OPTIONS:
+        fields["occupation"] = f.occupation
+    else:
+        fields["occupation"], fields["occupationOther"] = "Other", f.occupation
     if f.income_typed is not None:
         fields["annualIncome"] = str(f.income_typed)
     if f.height_cm is not None:
@@ -288,6 +325,27 @@ def build() -> list[dict[str, Any]]:
     # 14. Added later. Append new cases here so existing ids never change.
     add("cover_multiple", "age 45 at 21x: only the 45-and-over limit should be named, not the 35-44 one", age=45,
         income_typed=400_000, income_doc=400_000, sum_assured=8_400_000, premium=20_000)  # found by a mutation test
+
+    # 15. Fresh wording, written AFTER the engine fixes of 2026-12-11 and never used to tune them. This is a small
+    #     held-out check: if the fixes only memorised the earlier cases, it shows here.
+    for text, cond, lang in (("Shugar hai, tablet leta hoon", "diabetes", "hinglish"),
+                             ("diabities type 2", "diabetes", "en"),
+                             ("दिल की बीमारी, 2020 में स्टेंट", "heart", "hi"),
+                             ("हाई बीपी की दवा चलती है", "hypertension", "hi"),
+                             ("Sugar nahi hai, BP bhi theek hai", None, "hinglish"),
+                             ("Blood pressure under control with medicine", "hypertension", "en")):
+        add("fresh_wording", f"conditions written as '{text}'", lang=lang, conditions=[cond] if cond else [],
+            conditions_text=text)
+    for occ, haz in (("CRPF jawan", True), ("BSF constable", True), ("Indian Navy sailor", True),
+                     ("Quarry blasting supervisor", True), ("Construction site engineer", False),
+                     ("Airline ground staff (check-in)", False)):
+        add("fresh_wording", f"occupation '{occ}'", occupation=occ, hazardous=haz)
+
+    # 16. The same conditions typed under "Other" instead of ticked, in every language.
+    for lang in NONE_TEXT:
+        for cond in ("diabetes", "hypertension", "heart"):
+            add("medical_typed", f"{cond} typed in {lang} instead of ticked", lang=lang, conditions=[cond],
+                typed_conditions=True)
 
     out = []
     for i, (family, why, f) in enumerate(cases, 1):

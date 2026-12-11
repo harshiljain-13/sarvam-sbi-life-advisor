@@ -13,19 +13,12 @@ import pytest
 from . import cases as C
 from .evaluate import CASES, engine, load_cases, metrics, rule_change, run
 
-# Unsafe approvals found by the first run (2026-12-11), each with its cause. A new unsafe approval fails this
-# suite; fixing one only needs its line removed. See evals/underwriting/README.md.
-KNOWN_UNSAFE = {
-    "U057": "cover multiple is rounded to 1 decimal before the > 12x check, so 12.001x passes",
-    "U067": "premium share is rounded to 1 decimal before the > 30% check, so 30.04% passes",
-    "U086": "Tamil word for diabetes is not in the engine's list",
-    "U107": "Hindi occupation words (army) are not in the hazardous list",
-    "U108": "Marathi occupation words (mining) are not in the hazardous list",
-    "U109": "Tamil occupation words (army) are not in the hazardous list",
-    "U119": "no rule refers a missing date of birth",
-    "U120": "no rule refers missing height and weight",
-    "U121": "no rule refers a missing weight",
-    "U131": "Hinglish 'fauj' (army) is not in the hazardous list",
+# The first run (2026-12-11, before the engine fixes) found 10 unsafe approvals; all are fixed and none may come back.
+# Known outcomes that are still wrong, each with its cause. A new one fails this suite; fixing one only needs its
+# line removed. U147-U158 were written after the word-list fixes to check they generalise; no words were added for them.
+KNOWN_UNSAFE: dict[str, str] = {}
+KNOWN_TOO_LENIENT = {
+    "U149": "'दिल की बीमारी' (heart disease) typed in Hindi is read as an unknown condition: referred, not declined",
 }
 
 
@@ -45,7 +38,7 @@ def test_dataset_file_matches_the_generator(dataset):
 
 
 def test_dataset_shape(dataset):
-    assert len(dataset) >= 140
+    assert len(dataset) >= 170
     assert len({c["id"] for c in dataset}) == len(dataset)
     outcomes = {c["expected"]["outcome"] for c in dataset}
     assert outcomes == {"approve", "refer", "decline"}
@@ -85,8 +78,9 @@ def test_metrics_on_a_toy_set():
 def test_no_new_unsafe_approvals(dataset, rules):
     rows = run(dataset, rules)
     unsafe = {r["id"] for r in rows if r["kind"] == "unsafe_approval"}
+    lenient = {r["id"] for r in rows if r["kind"] == "too_lenient"}
     assert unsafe <= set(KNOWN_UNSAFE), f"new unsafe approvals: {sorted(unsafe - set(KNOWN_UNSAFE))}"
-    assert not [r for r in rows if r["kind"] == "too_lenient"]
+    assert lenient <= set(KNOWN_TOO_LENIENT), f"new too-lenient outcomes: {sorted(lenient - set(KNOWN_TOO_LENIENT))}"
 
 
 def test_live_change_moves_only_the_right_cases(dataset, rules):
@@ -110,6 +104,8 @@ def _mutate(rules, rule_id, fn):
     ("> written as >= on the cover limit", "UW-FIN-01A", lambda r: r["conditions"][1].update(op=">=")),
     ("non-medical limit typed with a missing zero", "UW-NML-01", lambda r: r["conditions"][0].update(value=100000000)),
     ("age band upper edge off by one", "UW-FIN-01B", lambda r: r["conditions"][1].update(value=46)),
+    ("missing-data rule switched off", "UW-MISS-01", lambda r: r.update(enabled=False)),
+    ("typed-condition rule switched off", "UW-MED-03", lambda r: r.update(enabled=False)),
     ("refer rule downgraded to approve by deleting its condition", "UW-DOC-02",
      lambda r: r.update(conditions=[{"field": "income_proof_missing", "op": "==", "value": "never"}])),
 ])
