@@ -36,8 +36,8 @@ SARVAM_KB_ID=01M9K3SHGEFRPE8WYEMKGEXAWD               # sbi-life-products, 70/71
 ```
 
 Eval-only agents (same account): `eval-sim-customer` 01M9KNJ56WSJ8325K0F355E7ZR (simulated customer,
-`evals/runner/sim_agent.py`, deepseekv4.1-flash) and `doc-extractor-candidate` 01M9KNXHMSZEKVBJVZBK1EZB4P (the new
-extractor contract, tested before the live `doc-extractor` is redeployed with `python -m agents.deploy doc-extractor`).
+`evals/runner/sim_agent.py`, deepseekv4.1-flash) and `doc-extractor-candidate` 01M9KNXHMSZEKVBJVZBK1EZB4P (where the new
+extractor contract was tested; the live `doc-extractor` has run that contract since v3, deployed 2026-12-11).
 
 ## Platform notes found while building
 
