@@ -1,0 +1,266 @@
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import models as m
+from ..catalog import product
+from ..models import (
+    Application,
+    ApplicationVersion,
+    Customer,
+    CustomerMessage,
+    Document,
+    StaffDecision,
+    StaffUser,
+    UnderwritingAssessment,
+    now,
+)
+from ..underwriting import engine
+from . import audit, messages, rules
+
+# Allowed transitions. Anything else is a 409 and writes nothing.
+TRANSITIONS: dict[str, set[str]] = {
+    m.DRAFT: {m.CONFIRMED},
+    m.CONFIRMED: {m.DRAFT, m.SUBMITTED},
+    m.SUBMITTED: {m.UNDERWRITING_DONE},
+    m.UNDERWRITING_DONE: {m.IN_REVIEW},
+    m.IN_REVIEW: {m.APPROVED, m.REJECTED, m.AWAITING_CUSTOMER},
+    m.AWAITING_CUSTOMER: {m.UNDERWRITING_DONE, m.IN_REVIEW},
+    m.APPROVED: set(),
+    m.REJECTED: set(),
+}
+
+
+def move(app: Application, to: str) -> str:
+    frm = app.status
+    if to not in TRANSITIONS.get(frm, set()):
+        raise HTTPException(409, f"Cannot move application from {frm} to {to}")
+    app.status = to
+    return frm
+
+
+def next_id(db: Session) -> str:
+    year = datetime.now(UTC).year
+    prefix = f"SBIL-{year}-"
+    last = db.scalar(select(Application.id).where(Application.id.like(f"{prefix}%")).order_by(Application.id.desc()))
+    n = int(last.rsplit("-", 1)[1]) + 1 if last else 4821
+    return f"{prefix}{n:06d}"
+
+
+def get_customer(db: Session, mobile: str, *, name: str = "", dob: str | None = None, lang: str = "en") -> Customer:
+    c = db.scalar(select(Customer).where(Customer.mobile == mobile))
+    if c is None:
+        c = Customer(mobile=mobile, name=name, dob=dob, lang=lang)
+        db.add(c)
+        db.flush()
+    else:
+        if name and not c.name:
+            c.name = name
+        if dob and not c.dob:
+            c.dob = dob
+        c.lang = lang or c.lang
+    return c
+
+
+def get(db: Session, app_id: str) -> Application:
+    app = db.get(Application, app_id.upper())
+    if app is None:
+        raise HTTPException(404, "Application not found")
+    return app
+
+
+def create_draft(db: Session, *, mobile: str, lang: str, session_id: str | None, product_id: str, sum_assured: int,
+                 term: int, premium: int, riders: list[str], fields: dict[str, Any], app_id: str | None = None) -> Application:
+    p = product(product_id)
+    cust = get_customer(db, mobile, name=fields.get("fullName", ""), dob=fields.get("dob"), lang=lang)
+    app = Application(id=app_id or next_id(db), customer_id=cust.id, session_id=session_id, product_id=product_id,
+                      product_name=p["name"], product_kind=p["kind"], sum_assured=sum_assured, term=term,
+                      premium=premium, riders=riders, fields=fields, lang=lang, status=m.DRAFT, version=1)
+    db.add(app)
+    db.flush()
+    audit.record(db, "application.draft_created", "application", app.id, actor_type="customer", actor_id=mobile,
+                 actor_name=cust.name or mobile, after={"product": p["name"], "sum_assured": sum_assured})
+    return app
+
+
+def update_draft(db: Session, app: Application, changes: dict[str, Any]) -> Application:
+    if app.status not in (m.DRAFT, m.CONFIRMED):
+        raise HTTPException(409, "Only a draft can be changed")
+    if app.status == m.CONFIRMED:
+        move(app, m.DRAFT)  # any change invalidates the customer's confirmation
+    for k in ("sum_assured", "term", "premium", "riders"):
+        if k in changes and changes[k] is not None:
+            setattr(app, k, changes[k])
+    if changes.get("fields"):
+        app.fields = {**app.fields, **changes["fields"]}
+    app.version += 1
+    app.confirmed_version = None
+    return app
+
+
+def snapshot(app: Application) -> dict[str, Any]:
+    return {"product": app.product_name, "sum_assured": app.sum_assured, "term": app.term, "premium": app.premium,
+            "riders": app.riders, "fields": app.fields, "version": app.version}
+
+
+def confirm(db: Session, app: Application, version: int, actor: str) -> Application:
+    """Called when the customer taps Confirm on the review card. Binds consent to one exact version."""
+    if version != app.version:
+        raise HTTPException(409, "The details changed after review; show the review card again")
+    move(app, m.CONFIRMED)
+    app.confirmed_version = version
+    db.add(ApplicationVersion(application_id=app.id, version=version, snapshot=snapshot(app)))
+    audit.record(db, "application.confirmed", "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"version": version})
+    return app
+
+
+def run_underwriting(db: Session, app: Application, *, on=None) -> UnderwritingAssessment:
+    version, rs = rules.live_rules(db)
+    result = engine.assess(app, rs, on)
+    a = UnderwritingAssessment(application_id=app.id, ruleset_version=version, verdict=result.verdict,
+                               features=result.features, trace=result.trace)
+    db.add(a)
+    app.ruleset_version = version
+    app.engine_verdict = result.verdict
+    audit.record(db, "underwriting.assessed", "application", app.id, after={"verdict": result.verdict,
+                 "ruleset_version": version, "fired": [t["id"] for t in result.fired]})
+    return a
+
+
+def submit(db: Session, app: Application, actor: str, *, at: datetime | None = None) -> Application:
+    if app.status != m.CONFIRMED or app.confirmed_version != app.version:
+        raise HTTPException(409, "The customer has not confirmed the current version")
+    move(app, m.SUBMITTED)
+    app.submitted_at = at or now()
+    audit.record(db, "application.submitted", "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"version": app.version}, meta={"at": app.submitted_at.isoformat()})
+    db.flush()
+    run_underwriting(db, app, on=app.submitted_at.date())
+    move(app, m.UNDERWRITING_DONE)
+    return app
+
+
+def add_document(db: Session, app: Application, doc_type: str, label: str, filename: str,
+                 extracted: list[dict[str, Any]], actor: str) -> Document:
+    d = Document(application_id=app.id, doc_type=doc_type, label=label, filename=filename, extracted=extracted)
+    app.documents.append(d)
+    audit.record(db, "document.uploaded", "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"doc_type": doc_type, "label": label})
+    return d
+
+
+def customer_reply(db: Session, app: Application, text: str, actor: str) -> Application:
+    """Customer answered a request for more info. Re-run underwriting and put the case back in the queue."""
+    if app.status != m.AWAITING_CUSTOMER:
+        raise HTTPException(409, "No information was requested")
+    req = dict(app.info_request or {})
+    req["answered_at"] = now().isoformat()
+    if text:
+        req["reply"] = text
+    app.info_request = req
+    audit.record(db, "customer.info_provided", "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"reply": text[:200] if text else None})
+    db.flush()
+    run_underwriting(db, app)
+    move(app, m.UNDERWRITING_DONE)
+    return app
+
+
+def pick_up(db: Session, app: Application, staff: StaffUser, *, reassign_to: StaffUser | None = None) -> Application:
+    target = reassign_to or staff
+    if reassign_to and staff.role != "admin":
+        raise HTTPException(403, "Only an admin can reassign")
+    if app.status == m.UNDERWRITING_DONE:
+        move(app, m.IN_REVIEW)
+        app.picked_up_at = now()
+    elif app.status not in (m.IN_REVIEW, m.AWAITING_CUSTOMER):
+        raise HTTPException(409, f"Cannot pick up an application in {app.status}")
+    elif app.assignee_id and app.assignee_id != staff.id and not reassign_to:
+        raise HTTPException(409, "Already assigned to someone else")
+    before = app.assignee_id
+    app.assignee_id = target.id
+    audit.by_staff(db, staff, "application.picked_up" if not reassign_to else "application.reassigned", "application",
+                   app.id, before={"assignee_id": before}, after={"assignee_id": target.id, "assignee": target.name})
+    return app
+
+
+def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note: str, reason_code: str | None,
+           items: list[str], customer_message: str | None, override_reason: str | None) -> StaffDecision:
+    if app.assignee_id != staff.id:
+        raise HTTPException(403, "Only the assigned underwriter can decide this case")
+    if app.status == m.UNDERWRITING_DONE:
+        move(app, m.IN_REVIEW)
+    if app.status != m.IN_REVIEW:
+        raise HTTPException(409, f"Cannot decide an application in {app.status}")
+    if not note.strip():
+        raise HTTPException(422, "A note is required")
+    if action == "reject" and reason_code not in messages.REJECT_REASONS:
+        raise HTTPException(422, "Pick a reason for the rejection")
+    if action == "request_info" and not items:
+        raise HTTPException(422, "Pick what you need from the customer")
+    verdict = app.engine_verdict
+    override = (action == "approve" and verdict == "decline") or (action == "reject" and verdict == "approve")
+    if override and not (override_reason or "").strip():
+        raise HTTPException(422, "Going against the engine needs an override reason")
+
+    text = (customer_message or "").strip() or messages.default_message(action, app.lang, app.id, app.product_name,
+                                                                         reason_code, items)
+    target = {"approve": m.APPROVED, "reject": m.REJECTED, "request_info": m.AWAITING_CUSTOMER}[action]
+    frm = move(app, target)
+    if action == "request_info":
+        app.info_request = {"items": items, "message": text, "requested_at": now().isoformat(), "by": staff.name}
+    else:
+        app.decided_at = now()
+    dec = StaffDecision(application_id=app.id, staff_id=staff.id, action=action, reason_code=reason_code, note=note,
+                        items=items, customer_message=text, engine_verdict=verdict, override=override,
+                        override_reason=override_reason if override else None)
+    app.decisions.append(dec)
+    kind = {"approve": "approved", "reject": "rejected", "request_info": "info_requested"}[action]
+    app.messages.append(CustomerMessage(application_id=app.id, channel="chat", lang=app.lang, kind=kind, text=text))
+    app.messages.append(CustomerMessage(application_id=app.id, channel="sms_preview", lang=app.lang, kind=kind,
+                                        text=messages.sms_preview(text, app.id), delivered_at=now()))
+    app.messages.append(CustomerMessage(application_id=app.id, channel="whatsapp_preview", lang=app.lang, kind=kind,
+                                        text=text, delivered_at=now()))
+    event = {"approve": "decision.approved", "reject": "decision.rejected", "request_info": "decision.info_requested"}[action]
+    audit.by_staff(db, staff, event, "application", app.id, before={"status": frm}, after={"status": app.status},
+                   meta={"note": note, "reason_code": reason_code, "items": items, "engine_verdict": verdict})
+    if override:
+        audit.by_staff(db, staff, "decision.override", "application", app.id,
+                       meta={"engine_verdict": verdict, "action": action, "override_reason": override_reason})
+    audit.record(db, "customer.notified", "application", app.id, after={"channels": ["chat", "sms_preview",
+                 "whatsapp_preview"], "lang": app.lang, "kind": kind})
+    return dec
+
+
+# --- Read models -----------------------------------------------------------------------------
+
+CUSTOMER_STATUS = {
+    m.DRAFT: "DRAFT", m.CONFIRMED: "DRAFT", m.SUBMITTED: "UNDER_REVIEW", m.UNDERWRITING_DONE: "UNDER_REVIEW",
+    m.IN_REVIEW: "UNDER_REVIEW", m.AWAITING_CUSTOMER: "NEEDS_INFO", m.APPROVED: "APPROVED", m.REJECTED: "REJECTED",
+}
+
+
+def customer_view(app: Application) -> dict[str, Any]:
+    """What the chatbot may show the customer. No engine verdict, no internal notes."""
+    hist = []
+    if app.submitted_at:
+        hist += [{"status": "SUBMITTED", "at": app.submitted_at.date().isoformat()},
+                 {"status": "UNDER_REVIEW", "at": app.submitted_at.date().isoformat()}]
+    if app.info_request:
+        hist.append({"status": "NEEDS_INFO", "at": app.info_request.get("requested_at", "")[:10]})
+    if app.decided_at and app.status in (m.APPROVED, m.REJECTED):
+        hist.append({"status": CUSTOMER_STATUS[app.status], "at": app.decided_at.date().isoformat()})
+    chat = [x for x in app.messages if x.channel == "chat"]
+    return {
+        "id": app.id, "customerMobile": app.customer.mobile, "productId": app.product_id, "productName": app.product_name,
+        "cover": app.sum_assured, "term": app.term, "premium": app.premium, "status": CUSTOMER_STATUS[app.status],
+        "history": hist, "dob": app.fields.get("dob") or app.customer.dob or "", "details": app.fields,
+        "lang": app.lang,
+        "infoRequest": {"items": app.info_request.get("items", []), "message": app.info_request.get("message", "")}
+        if app.status == m.AWAITING_CUSTOMER and app.info_request else None,
+        "lastMessage": chat[-1].text if chat else None,
+    }

@@ -31,6 +31,10 @@ export function useChat(initialLang: Lang = "hinglish") {
   const [answered, setAnswered] = useState<Record<string, string>>({});
   const [sid, setSid] = useState<string>("");
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyRef = useRef(false);
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useEffect(() => {
     let s = localStorage.getItem(SID_KEY);
@@ -135,6 +139,30 @@ export function useChat(initialLang: Lang = "hinglish") {
     },
     [sid, busy, lang],
   );
+
+  // Staff decisions arrive here while the chat is open (backend mode only; the route returns [] otherwise).
+  useEffect(() => {
+    if (!sid) return;
+    let stop = false;
+    const tick = async () => {
+      // Never insert a message while a reply is streaming: the stream patches the last Disha message.
+      if (document.visibilityState !== "visible" || stop || busyRef.current) return;
+      try {
+        const r = await fetch(`/api/updates?sessionId=${encodeURIComponent(sid)}&lang=${lang}`, { cache: "no-store" });
+        if (!r.ok) return;
+        const ups = (await r.json()) as { kind: string; text: string; widgets: Widget[] }[];
+        if (!ups.length || stop) return;
+        setMessages((ms) => [...ms, ...ups.map((u) => ({ id: newSid(), role: "disha" as const, text: u.text, steps: [], sources: [], widgets: u.widgets }))]);
+        setMood(ups.some((u) => u.kind === "approved") ? "happy" : "speaking");
+        setTimeout(() => setMood("idle"), 2400);
+      } catch {}
+    };
+    const t = setInterval(tick, 8000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [sid, lang]);
 
   const reset = useCallback(() => {
     const s = newSid();

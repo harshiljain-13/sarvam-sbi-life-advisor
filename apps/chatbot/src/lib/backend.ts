@@ -1,0 +1,141 @@
+import "server-only";
+import type { Application } from "./store";
+
+// Server-only client for the FastAPI customer API. Enabled with STORE_MODE=backend.
+// BACKEND_SERVICE_KEY is a server env var: it never reaches the browser.
+export const backendEnabled = () => process.env.STORE_MODE === "backend";
+const BASE = () => (process.env.BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+export type ToolLog = { name: string; args: Record<string, unknown>; result: Record<string, unknown>; ok: boolean; duration_ms: number };
+
+export class BackendError extends Error {
+  constructor(public status: number, public detail: string) {
+    super(`backend ${status}: ${detail}`);
+  }
+}
+
+async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const headers: Record<string, string> = { "X-Service-Key": process.env.BACKEND_SERVICE_KEY ?? "dev-service-key" };
+  let body = init.body;
+  if (init.json !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(init.json);
+  }
+  const res = await fetch(`${BASE()}${path}`, { ...init, headers, body, cache: "no-store", signal: AbortSignal.timeout(10000) });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = JSON.stringify((await res.json()).detail);
+    } catch {}
+    throw new BackendError(res.status, detail);
+  }
+  return (res.headers.get("content-type") ?? "").includes("json") ? res.json() : (res.arrayBuffer() as Promise<T>);
+}
+
+// Wraps a call so the chat transcript in the staff portal shows it as a tool call.
+async function tool<T>(log: ToolLog[] | undefined, name: string, args: Record<string, unknown>, fn: () => Promise<T>): Promise<T> {
+  const t0 = Date.now();
+  try {
+    const r = await fn();
+    log?.push({ name, args, result: summarise(r), ok: true, duration_ms: Date.now() - t0 });
+    return r;
+  } catch (e) {
+    log?.push({ name, args, result: { error: String(e) }, ok: false, duration_ms: Date.now() - t0 });
+    throw e;
+  }
+}
+function summarise(r: unknown): Record<string, unknown> {
+  if (r && typeof r === "object" && !Array.isArray(r)) {
+    const o = r as Record<string, unknown>;
+    return { id: o.id, status: o.status };
+  }
+  return { count: Array.isArray(r) ? r.length : undefined };
+}
+
+export type BackendApp = Application & {
+  lang?: string;
+  infoRequest: { items: string[]; message: string } | null;
+  lastMessage: string | null;
+};
+
+export type ExtractedDoc = { doc_type: string; label: string; filename?: string; extracted: { key: string; label: string; value: string; confidence: number; customer_value?: string }[] };
+
+export async function submitApplication(
+  input: {
+    mobile: string;
+    lang: string;
+    sessionId: string;
+    productId: string;
+    cover: number;
+    term: number;
+    premium: number;
+    riders: string[];
+    fields: Record<string, string>;
+    docs: ExtractedDoc[];
+  },
+  log?: ToolLog[],
+): Promise<BackendApp> {
+  return tool(log, "create_application", { product_id: input.productId, sum_assured: input.cover, confirm_token: "***" }, async () => {
+    const created = await call<{ id: string; version: number }>("/v1/applications", {
+      method: "POST",
+      json: {
+        mobile: input.mobile, lang: input.lang, session_id: input.sessionId, product_id: input.productId,
+        sum_assured: Math.round(input.cover), term: input.term, premium: Math.round(input.premium), riders: input.riders, fields: input.fields,
+      },
+    });
+    for (const d of input.docs) {
+      await call(`/v1/applications/${created.id}/documents`, { method: "POST", json: { mobile: input.mobile, ...d } });
+    }
+    // Consent is bound to the exact version the customer saw; the backend refuses submit otherwise.
+    await call(`/v1/applications/${created.id}/confirm`, { method: "POST", json: { version: created.version, mobile: input.mobile } });
+    return call<BackendApp>(`/v1/applications/${created.id}/submit`, { method: "POST", json: { mobile: input.mobile } });
+  });
+}
+
+export function listApplications(mobile: string, log?: ToolLog[]) {
+  return tool(log, "get_application_status", { by: "mobile" }, () => call<BackendApp[]>(`/v1/customers/${mobile}/applications`));
+}
+
+export async function lookupApplication(appId: string, dob: string, log?: ToolLog[]): Promise<BackendApp | null> {
+  try {
+    return await tool(log, "get_application_status", { by: "app_id_dob", application_id: appId }, () =>
+      call<BackendApp>(`/v1/applications/${encodeURIComponent(appId)}/status?dob=${encodeURIComponent(dob)}`),
+    );
+  } catch (e) {
+    if (e instanceof BackendError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export async function answerInfoRequest(appId: string, mobile: string, doc: ExtractedDoc, text: string, log?: ToolLog[]) {
+  return tool(log, "submit_requested_info", { application_id: appId, doc_type: doc.doc_type }, async () => {
+    await call(`/v1/applications/${appId}/documents`, { method: "POST", json: { mobile, ...doc } });
+    return call<BackendApp>(`/v1/applications/${appId}/reply`, { method: "POST", json: { mobile, text } });
+  });
+}
+
+export type Update = { kind: string; text: string; application: BackendApp; previews: { channel: string; text: string }[] };
+export function sessionUpdates(sessionId: string, mobile?: string) {
+  const q = mobile ? `?mobile=${mobile}` : "";
+  return call<Update[]>(`/v1/chat/sessions/${encodeURIComponent(sessionId)}/updates${q}`);
+}
+
+export function fetchPdf(appId: string) {
+  return call<ArrayBuffer>(`/v1/applications/${encodeURIComponent(appId)}/pdf`);
+}
+
+export function logTurn(body: {
+  session_id: string;
+  lang: string;
+  mobile?: string;
+  user_text?: string;
+  assistant_text: string;
+  steps: string[];
+  widgets: string[];
+  latency_ms: number;
+  error?: string;
+  tool_calls: ToolLog[];
+  outcome?: string;
+}) {
+  return call("/v1/chat/log", { method: "POST", json: body }).catch((e) => console.warn("chat log failed", e));
+}

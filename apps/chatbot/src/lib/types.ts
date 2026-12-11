@@ -37,10 +37,21 @@ export type Widget =
   | { kind: "dob"; id: string }
   | { kind: "otp"; id: string; demoOtp: string; mobile?: string; purpose?: "apply" | "status" }
   | { kind: "form"; id: string; step: number; total: number; title: string; fields: FormField[] }
-  | { kind: "upload"; id: string; docType: "id" | "income"; title: string }
+  | { kind: "upload"; id: string; docType: "id" | "income" | "info"; title: string; applicationId?: string }
   | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string }[] }
   | { kind: "review"; id: string; draftVersion: number; sections: { id: string; title: string; rows: { label: string; value: string }[] }[]; declaration: string }
-  | { kind: "tracker"; id: string; applicationId: string; product: string; stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[]; pdfUrl?: string; celebrate?: boolean; next?: string };
+  | {
+      kind: "tracker";
+      id: string;
+      applicationId: string;
+      product: string;
+      stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[];
+      pdfUrl?: string;
+      celebrate?: boolean;
+      next?: string;
+      // SMS / WhatsApp copies of a staff decision. Previews only: nothing is sent outside the chat.
+      notices?: { channel: "sms" | "whatsapp"; text: string }[];
+    };
 
 export type FormField = {
   key: string;
