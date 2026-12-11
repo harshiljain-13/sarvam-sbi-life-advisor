@@ -8,6 +8,21 @@ import type { AgentEvent, ChatRequest } from "@/lib/types";
 // Live agent turns (several tool rounds) and document extraction can take tens of seconds.
 export const maxDuration = 120;
 
+// What the customer did, as an event name only (never the values they typed), so the evals can check consent and
+// OTP from the log instead of guessing from button labels. Logged as a `_ui_event` entry before the turn's tool calls.
+const UI_EVENTS: [key: string, event: string][] = [
+  ["confirmToken", "confirm_submit"], ["lookupAppId", "status_lookup"], ["otp", "otp_entered"], ["mobile", "mobile_entered"], ["changeMobile", "change_mobile"],
+  ["editSection", "edit_section"], ["form", "form_submitted"], ["cover", "cover_chosen"], ["dob", "dob_entered"],
+  ["uploadId", "document_uploaded"], ["extracted", "extraction_confirmed"],
+  ["values", "chip_tap"], ["value", "chip_tap"], ["starter", "starter"],
+];
+
+function uiEvent(data: Record<string, unknown> | undefined): string | undefined {
+  if (!data) return undefined;
+  if (typeof data.action === "string" && /^[a-z_]{1,20}$/.test(data.action)) return `tap_${data.action}`;
+  return UI_EVENTS.find(([k]) => data[k] !== undefined)?.[1];
+}
+
 export async function POST(req: NextRequest) {
   const body = (await req.json()) as ChatRequest;
   if (!body?.sessionId || !body.turn) return Response.json({ error: "bad request" }, { status: 400 });
@@ -40,7 +55,11 @@ export async function POST(req: NextRequest) {
         await persist(body.sessionId);
         if (backendEnabled()) {
           const s = db.sessions.get(body.sessionId);
-          const tools = s ? s.toolLog.splice(0) : [];
+          const event = uiEvent(body.turn.data);
+          const tools = [
+            ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),
+            ...(s ? s.toolLog.splice(0) : []),
+          ];
           await logTurn({
             session_id: body.sessionId,
             lang: body.lang,
