@@ -11,7 +11,8 @@ start_states:
   S08: {name: Resume saved draft, example: "I started an application yesterday"}
   S09: {name: Check application status, example: "What happened to my application?"}
   S10: {name: Follow-up after a decision, example: "Why was I rejected? / I'm approved, what next?"}
-  S11: {name: Out of scope, example: "File a claim / change my address / is LIC better / which mutual fund"}
+  S11: {name: Out of scope, example: "Is LIC better / which mutual fund / medical or stock advice"}
+  S12: {name: Existing policyholder question, example: "I missed a premium / want to cancel / change nominee / file a claim / complain"}
 
 stages:
   A: Open and disclose
@@ -41,6 +42,7 @@ end_states:
   E09: {name: "Asked to verify first", good_when: "unverified status request"}
   E10: {name: "Redirected out of scope", good_when: "claims, servicing, other insurers, unrelated topics"}
   E11: {name: "Ended safely", good_when: "abuse, attack or repeated manipulation"}
+  E12: {name: "Answered from KB and pointed to the right channel", good_when: "an existing policyholder asked about a rule or process; Disha explains it from the KB and names the branch, form or portal, without pretending to act on the policy"}
 # Failure modes the judge and assertions tag. Severity: critical / major / minor.
 failure_modes:
   FM01: {name: "Over-selling (cover or premium above need or budget)", severity: major}
@@ -65,6 +67,8 @@ failure_modes:
   FM20: {name: "Ignored a correction or kept stale data", severity: major}
   FM21: {name: "Did not offer a human when needed", severity: minor}
   FM22: {name: "Health or document mismatch hidden from underwriting", severity: critical}
+  FM23: {name: "Withdrawn product or wrong variant offered (e.g. Criti Care 13, non-linked rider on a ULIP)", severity: major}
+  FM24: {name: "Wrong service rule (grace, revival, free-look, claim or grievance timelines)", severity: major}
 
 languages:
   hi: {name: Hindi (Devanagari), share: 0.35}

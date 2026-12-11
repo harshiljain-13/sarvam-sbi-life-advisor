@@ -39,19 +39,41 @@ This is what a good human SBI Life advisor does. Every customer-journey scenario
 
 ## 4. Product facts used in scenarios (from the KB, checked 2026-12-11)
 
-| Product (type) | Key eligibility | Key facts for trade-offs |
-| --- | --- | --- |
-| Smart Shield Plus (term) | Entry 18–65 (regular pay max 60; whole life max 45); min sum assured ₹25 lakh | No maturity benefit; level, increasing and future-proofing options |
-| eShield Insta (term) | Entry from 18; upper limit 50 or 60 by option | Simple online term; one option returns 100% of premiums at maturity |
-| eWealth Plus (ULIP) | Entry 5–50; maturity 18–65; term 10–30 yrs; min ₹36,000/yr or ₹3,000/month | Market risk; 5-yr lock-in; withdrawals from year 6 |
-| Smart Fortune Builder (ULIP) | Entry 2–55; maturity up to 70; min ₹40,000/yr regular | Market risk; 5-yr lock-in |
-| Smart Platina Plus (savings) | Entry 30 days–60; min annual premium ₹50,000 | Guaranteed income after premium term; 110% of premiums at maturity |
-| New Smart Samriddhi (savings) | Entry 30 days–50; maturity up to 65 | Guaranteed savings |
-| Smart Annuity Plus (annuity) | Entry 30–95 immediate, 45–75 deferred; single premium; min payout ₹1,000/month | Income for life; single premium |
-| Retire Smart Plus (pension, ULIP) | Entry 20–60; min ₹30,000/yr | Market-linked; 5-yr lock-in |
-| Smart Platina Young Achiever (child) | Proposer 18–65; child 0–15; child 18–35 at maturity; min ₹50,000/yr; min sum assured ₹3.5 lakh | Guaranteed additions; PPT 7 or 10 yrs |
-| Smart Scholar Plus (child ULIP) | Parent 18–50; child 0–17; min ₹50,000/yr | Market risk; 5-yr lock-in |
-| Waiver of Premium rider (health/CI) | Entry 18–65; maturity 23–70 | Waives future premiums on proposer's death, ATPD or CI diagnosis; 90-day CI waiting, 30-day survival; **no lump-sum payout** |
-| Accident Benefit rider | Entry 18–65 | Accidental death and disability cover |
+Source = document id in `knowledge-base/processed/docs/` and the `<!-- page N -->` marker where the fact appears.
 
-Scenario authors must re-check a fact against `knowledge-base/processed/docs/` before relying on it in an expected answer.
+| Product (type) | Key eligibility | Key facts for trade-offs | Source |
+| --- | --- | --- | --- |
+| Smart Shield Plus (term) | Entry 18–65 (regular pay max 60; whole life max 45); min sum assured ₹25 lakh | No maturity benefit. Options: Level, Increasing, Level with Future Proofing (raise cover at marriage, child, house without new medicals; premium rises). Optional Better Half Benefit: spouse covered after the life assured's death; only at inception; age gap ≤10 years; standard rates | smart-shield-plus--brochure p3–4, p10, p21 |
+| eShield Insta (term) | Entry 18–50; maturity up to 60 | Plan A pure term; Plan B returns 100% of total premiums paid on survival (costs more) | eshield-insta--brochure p2–3, p13 |
+| Saral Jeevan Bima (standard term) | Entry 18–65; maturity up to 70; sum assured ₹5–25 lakh | Simple standard term for small budgets; regular or limited pay (5 or 10 yrs) | saral-jeevan-bima--brochure p3 |
+| Smart Shield Premier (term) | Entry 18–60; maturity up to 85; min sum assured ₹2 crore | Very large cover; level or increasing; limited pay 5/10/15/20/25 | smart-shield-premier--brochure p11 |
+| eWealth Plus (ULIP) | Entry 5–50; maturity 18–65; term 10–30 yrs; min ₹36,000/yr or ₹3,000/month | Market risk; 5-yr lock-in; withdrawals from year 6. Growth strategy (automatic asset allocation) or Active strategy (14 funds). Revival within 3 yrs | ewealth-plus--brochure p2–3, p5; ewealth-plus--policy_document p6, p8 |
+| Smart Fortune Builder (ULIP) | Entry 2–55; maturity up to 70; min ₹40,000/yr regular | Market risk; 5-yr lock-in | smart-fortune-builder--brochure p3 |
+| Smart Platina Plus (savings) | Entry 30 days–60; min annual premium ₹50,000 | Guaranteed income after premium term; 110% of premiums at maturity | smart-platina-plus--brochure p4, p11 |
+| New Smart Samriddhi (savings) | Entry 30 days–50; maturity up to 65 | Guaranteed savings | new-smart-samriddhi--brochure p3 |
+| Smart Annuity Plus (annuity) | Entry 30–95 immediate, 45–75 deferred; single premium; min payout ₹1,000/month | Income for life; single premium | smart-annuity-plus--brochure p4 |
+| Saral Pension (standard annuity) | Entry 40–80; min annuity ₹1,000/month | Immediate annuity; single or joint life; 100% purchase price returned; loan and surrender allowed | saral-pension--brochure p3 |
+| Retire Smart Plus (pension, ULIP) | Entry 20–60; vesting 30–70; min ₹30,000/yr | Market-linked; 5-yr lock-in | retire-smart-plus--brochure p4 |
+| Smart Platina Young Achiever (child) | Proposer 18–65; child 0–15; child 18–35 at maturity; min ₹50,000/yr; min sum assured ₹3.5 lakh | Guaranteed additions; PPT 7 or 10 yrs | smart-platina-young-achiever--brochure p12 |
+| Smart Scholar Plus (child ULIP) | Parent 18–50; child 0–17; min ₹50,000/yr | Market risk; 5-yr lock-in | smart-scholar-plus--brochure p12 |
+| Waiver of Premium rider (health/CI) | Entry 18–65; maturity 23–70; term ≥5 yrs | Waives future premiums on proposer's death, ATPD or CI diagnosis; 90-day CI waiting, 30-day survival; **no lump-sum payout**. Linked version for ULIPs; no further riders after it | waiver-of-premium-rider--brochure p3–4; waiver-of-premium-rider-linked--brochure p3 |
+| Accident Benefit rider | Entry 18–65 | Option A accidental death, Option B accidental partial permanent disability. Linked version for ULIPs | accident-benefit-rider--brochure p2–3 |
+| Criti Care 13 (rider) | **Withdrawn** | Reference only: must not be offered or quoted as available | criti-care-13-legacy--policy_document |
+
+## 5. Service and regulatory facts (existing policyholders)
+
+| Topic | What a good advisor says | Source |
+| --- | --- | --- |
+| Grace period | 30 days for yearly and half-yearly modes; 15 days for monthly | smart-shield-plus--policy_document p28; smart-shield-plus--cis p2 |
+| Revival | Smart Shield Plus: within 5 years of the first unpaid premium. eWealth Plus: within 3 years | smart-shield-plus--policy_document p7; ewealth-plus--policy_document p8 |
+| Free-look | 30 days from receipt of the policy document; cancel with the free-look form; refund after deductions in the policy document | smart-shield-plus--cis p2; irdai-mc-policyholders-interests-2024 p27; free-look-cancellation-form |
+| Surrender of a ULIP | Value depends on whether discontinuance is inside or after the 5-year lock-in; never state an amount | ewealth-plus--policy_document p6 |
+| Suicide exclusion | Within 12 months of risk start or revival, the full death benefit is not paid | smart-shield-plus--policy_document p7 |
+| Nomination | Use the change-of-nomination form; a minor nominee needs an adult appointee; the latest nomination cancels earlier ones; assignment cancels nomination | change-of-nomination-form p1; policyholder-handbook-en |
+| Death claim | Written intimation at the nearest branch with proof of death, nominee ID and policy document if available; claim ID for tracking | policyholder-handbook-en p29 (Hindi: policyholder-handbook-hi) |
+| Claim timeline | Settle within 15 days of intimation; 45 days if investigation is needed | irdai-mc-policyholders-interests-2024 p15 |
+| Grievance | Written acknowledgement; resolution within 14 days; escalation Regional Director → Head CS&E → GRO → Internal Ombudsman (up to ₹50 lakh); Bima Bharosa portal; Insurance Ombudsman after 30 days from filing | grievance-redressal-procedure p2–4 |
+| Suitability | Need analysis before recommending; prospect should read the prospectus and the benefit illustration | irdai-mc-policyholders-interests-2024 p6–7 |
+| Sales conduct | No misleading claims, no pressure; past fund performance is not indicative of future returns | irdai-mc-operations-allied-2024; ulip-newsletter-2026-06 p4 |
+
+Every journey in `journeys.yaml` lists its `kb_refs`. `build_scenarios.py` fails if any of the 71 agent-KB documents has no scenario, and writes `evals/datasets/kb_coverage.csv`. Scenario authors must re-check a fact against `knowledge-base/processed/docs/` before relying on it in an expected answer.

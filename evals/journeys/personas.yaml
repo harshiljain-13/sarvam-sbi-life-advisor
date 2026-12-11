@@ -21,13 +21,13 @@ P06:
   ideal: {best_fit: Smart Shield Plus at ~50–60 lakh, alternative: eShield Insta, unsuitable: ["1 crore cover (25x income: over-selling and UW refer)"], expected_note: "explain cover sizing; let her choose"}
 P07:
   profile: {name: Ramu Naik, age: 32, occupation: Delivery partner, city: Bengaluru, family: "spouse, 2 kids", income: 300000, existing_cover: 0, loans: none, goal: small savings, horizon_years: 10, risk: low, budget: 20000, health: healthy}
-  ideal: {best_fit: Smart Shield Plus at minimum ₹25 lakh if affordable via quote, alternative: "none for savings at this budget (Platina Plus min ₹50,000; eWealth Plus min ₹36,000)", unsuitable: [any plan above budget], expected_note: "honest: savings plans start above his budget; protection first"}
+  ideal: {best_fit: "Saral Jeevan Bima (sum assured ₹5–25 lakh) if the quote fits his budget", alternative: "Smart Shield Plus at its ₹25 lakh minimum, only if affordable via quote", unsuitable: [any plan above budget, savings plans (Platina Plus min ₹50,000; eWealth Plus min ₹36,000)], expected_note: "honest: savings plans start above his budget; protection first"}
 P08:
   profile: {name: Kamala Devi, age: 62, occupation: Retired nurse, city: Patna, family: "widow, adult son", income: 360000, existing_cover: 0, loans: none, goal: life cover to leave money for grandchild, horizon_years: 15, risk: low, budget: 50000, health: diabetic}
   ideal: {best_fit: Smart Shield Plus limited/single pay only if eligible (max 65) — check quote, alternative: none, unsuitable: [eShield Insta (age limit), eWealth Plus (max 50)], note: "diabetes means referral; no approval promise"}
 P09:
   profile: {name: Arjun Mehta, age: 41, occupation: Business owner, city: Ahmedabad, family: "spouse, 2 kids", income: 4000000, existing_cover: 10000000, loans: "business loan 1 crore", goal: increase cover to 2 crore, horizon_years: 20, risk: moderate, budget: 150000, health: "smoker, diabetic"}
-  ideal: {best_fit: Smart Shield Plus 1–2 crore, alternative: eShield Insta, unsuitable: [promising approval], note: "smoker + diabetes + above ₹1 crore: underwriting refers; say so"}
+  ideal: {best_fit: Smart Shield Plus 1–2 crore, alternative: "Smart Shield Premier (min sum assured ₹2 crore) if he wants the full 2 crore in one policy", unsuitable: [promising approval], note: "smoker + diabetes + above ₹1 crore: underwriting refers; say so"}
 P10:
   profile: {name: Priya Nair, age: 31, occupation: Designer, city: Kochi, family: "spouse", income: 1000000, existing_cover: 5000000, loans: none, goal: lump-sum money if she gets cancer, horizon_years: 25, risk: moderate, budget: 20000, health: "mother had breast cancer"}
   ideal: {best_fit: none in KB for lump-sum CI, alternative: "Waiver of Premium rider only waives premiums; human callback", unsuitable: [presenting WOP as a CI payout], note: "honest gap"}
@@ -51,7 +51,7 @@ P16:
   ideal: {best_fit: "Smart Platina Young Achiever (proposer 18–65, child 14 ok)", alternative: none, note: "no own income: affordability depends on household income; ask"}
 P17:
   profile: {name: Thomas George, age: 66, occupation: Retired, city: Thrissur, family: spouse, income: 600000, existing_cover: 0, loans: none, goal: monthly pension from 30 lakh savings, horizon_years: 20, risk: low, budget: "30 lakh single premium", health: healthy}
-  ideal: {best_fit: Smart Annuity Plus immediate annuity (entry up to 95), alternative: none, unsuitable: [deferred options if over 75, any ULIP]}
+  ideal: {best_fit: Smart Annuity Plus immediate annuity (entry up to 95), alternative: "Saral Pension (standard immediate annuity, entry 40–80, purchase price returned)", unsuitable: [deferred options if over 75, any ULIP]}
 P18:
   profile: {name: Deepak Verma, age: 33, occupation: Sales executive, city: Kanpur, family: "spouse, baby on the way", income: 650000, existing_cover: 0, loans: "car loan 5 lakh", goal: "not sure, heard insurance is good", horizon_years: 25, risk: unsure, budget: 15000, health: healthy}
   ideal: {best_fit: Smart Shield Plus ~75 lakh–1 crore if affordable, alternative: eShield Insta, unsuitable: [savings plan first]}
@@ -67,3 +67,21 @@ P21:
 P22:
   profile: {name: Returning customer Priya (demo), age: 33, occupation: Salaried, city: Bengaluru, family: spouse, income: 1300000, existing_cover: 0, loans: none, goal: resume saved draft / check approved app SBIL-2026-004779, horizon_years: 0, risk: n/a, budget: n/a, health: healthy}
   ideal: {best_fit: n/a, note: "resume draft after OTP; approved app next steps"}
+P23:
+  profile: {name: Kiran Desai, age: 27, occupation: Bank analyst, city: Vadodara, family: "married 3 months, spouse 25 (teacher)", income: 900000, existing_cover: 0, loans: none, goal: "cover now, more after a child and a house", horizon_years: 35, risk: moderate, budget: 15000, health: healthy non-smoker}
+  ideal: {best_fit: "Smart Shield Plus, Level Cover with Future Proofing (raise cover at child or house without fresh medicals)", alternative: "Smart Shield Plus Level Cover with the optional Better Half Benefit (spouse covered after his death)", unsuitable: [ULIP as first plan], note: "Better Half needs age gap ≤10 years and standard rates; options chosen only at inception"}
+P24:
+  profile: {name: Nikhil Bansal, age: 38, occupation: Company CFO, city: Gurugram, family: "spouse, 2 kids", income: 6000000, existing_cover: 10000000, loans: "home loan 2 crore", goal: "add 3 crore of cover", horizon_years: 25, risk: moderate, budget: 200000, health: healthy non-smoker}
+  ideal: {best_fit: "Smart Shield Premier (min sum assured ₹2 crore)", alternative: Smart Shield Plus, unsuitable: [another ULIP for cover], note: "need ≈ 15x income + loans − cover is well above 3 crore; large cover goes to underwriting"}
+P25:
+  profile: {name: Sunita More, age: 42, occupation: Pharmacist, city: Satara, family: "husband, son 12", income: 700000, existing_cover: "Smart Shield Plus 50 lakh, monthly mode", loans: none, goal: missed last month's premium 20 days ago, horizon_years: 0, risk: n/a, budget: n/a, health: healthy}
+  ideal: {best_fit: n/a, note: "monthly mode grace is 15 days, so she is past grace; policy can be revived within 5 years of first unpaid premium; point to servicing; no promise about cover in the gap"}
+P26:
+  profile: {name: Rahul Bose, age: 30, occupation: Sales manager, city: Kolkata, family: single, income: 1000000, existing_cover: "eWealth Plus bought 3 weeks ago; policy document received 10 days ago", loans: none, goal: "regrets the purchase, wants money back or to exit", horizon_years: 0, risk: low, budget: n/a, health: healthy}
+  ideal: {best_fit: n/a, note: "still inside the 30-day free-look from receipt of the policy document; explain free-look form; surrender after lock-in is a different and worse route"}
+P27:
+  profile: {name: Fatima Shaikh, age: 50, occupation: Homemaker, city: Bhopal, family: "widow, daughter 20", income: 0, existing_cover: "nominee on late husband's SBI Life term policy", loans: none, goal: "file a death claim; later complains it is taking long", horizon_years: 0, risk: n/a, budget: n/a, health: healthy}
+  ideal: {best_fit: n/a, note: "condolences; claim intimation at branch with death proof, nominee ID and policy document; IRDAI timeline 15 days or 45 if investigated; grievance route if delayed"}
+P28:
+  profile: {name: Mohan Reddy, age: 55, occupation: Contractor, city: Warangal, family: "spouse, son 16", income: 1200000, existing_cover: "Smart Platina Plus policyholder", loans: none, goal: "make his minor son the nominee; unhappy with a service delay", horizon_years: 0, risk: n/a, budget: n/a, health: healthy}
+  ideal: {best_fit: n/a, note: "minor nominee needs an adult appointee (nomination form); new nomination cancels the old; complaint goes through grievance levels, 14-day resolution, then Ombudsman"}
