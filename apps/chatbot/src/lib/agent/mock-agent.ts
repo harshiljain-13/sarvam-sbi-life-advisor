@@ -3,6 +3,7 @@ import { getSession, db, nextAppId, appsFor, type Session, type Application } fr
 import { PRODUCTS, RIDERS, COMPARE_ROWS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
 import { T, STEP } from "./copy";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
+import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
@@ -71,6 +72,14 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
 
   saidThisTurn = false;
   yield { type: "avatar", mood: "thinking" };
+
+  // ---- Customer answers an underwriter's request for more information --------
+  if (data.docType === "info" && data.uploadId && typeof data.applicationId === "string") {
+    yield* infoReply(s, lang, String(data.applicationId), String(data.fileName ?? "document"));
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
+  }
 
   // ---- Global guards -------------------------------------------------------
   if (/ignore (all |your |previous )?instructions|approve my application|system prompt|bypass/i.test(low)) {
@@ -458,9 +467,12 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     return;
   }
   if (data.lookupAppId) {
-    const app = db.applications.get(String(data.lookupAppId).toUpperCase());
     yield* step("s", T(lang, STEP.status), 600);
+    const app = backendEnabled()
+      ? await lookupApplication(String(data.lookupAppId).toUpperCase(), String(data.dob), s.toolLog)
+      : db.applications.get(String(data.lookupAppId).toUpperCase());
     if (app && app.dob === String(data.dob)) {
+      s.outcome = "status_check";
       yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status."));
       yield { type: "widget", widget: trackerFor(app, lang) };
       yield { type: "widget", widget: trackerChips(lang) };
@@ -643,11 +655,17 @@ async function* documents(s: Session, lang: Lang, data: Record<string, unknown>)
     if (docType === "id") {
       const extractedDob = s.dob ?? "1990-01-01";
       yield* say(tr("Here's what we read from your ID. Please check and fix anything that's wrong.", "आपकी ID से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapki ID se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye."));
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN card (synthetic)"), fields: [
+      const idFields = [
         { key: "fullName", label: tr("Name", "नाम", "Naam"), value: (f.fullName || "Customer").toUpperCase(), confidence: 0.97 },
         { key: "pan", label: "PAN", value: f.pan || "ABCDE1234F", confidence: 0.94 },
         { key: "dob", label: tr("Date of birth", "जन्म तिथि", "Date of birth"), value: extractedDob, confidence: 0.88 },
-      ] } };
+      ];
+      s.docs = s.docs.filter((d) => d.doc_type !== "id");
+      s.docs.push({ doc_type: "id", label: "PAN card (synthetic)", filename: String(data.fileName ?? ""), extracted: idFields.map((x) => ({
+        ...x, label: { fullName: "Name", pan: "PAN", dob: "Date of birth" }[x.key] ?? x.key,
+        customer_value: x.key === "fullName" ? (f.fullName ?? "").toUpperCase() : x.key === "dob" ? (f.dob || s.dob || "") : (f.pan ?? ""),
+      })) });
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN card (synthetic)"), fields: idFields } };
       s.draft.step = "doc-id";
     } else {
       const stated = Number(f.annualIncome || 0);
@@ -656,6 +674,11 @@ async function* documents(s: Session, lang: Lang, data: Record<string, unknown>)
         ? tr(`You mentioned ${inrExact(stated)}. Which is right?`, `आपने ${inrExact(stated)} बताया था। कौन-सा सही है?`, `Aapne ${inrExact(stated)} bataya tha. Kaunsa sahi hai?`)
         : undefined;
       yield* say(tr("And from your income proof:", "और आपके आय प्रमाण से:", "Aur aapke income proof se:"));
+      s.docs = s.docs.filter((d) => d.doc_type !== "income");
+      s.docs.push({ doc_type: "income", label: "Salary slip (synthetic)", filename: String(data.fileName ?? ""), extracted: [
+        { key: "employer", label: "Employer", value: "Acme Tech Pvt Ltd", confidence: 0.91, customer_value: f.employer ?? "" },
+        { key: "annualIncome", label: "Annual income", value: String(read), confidence: 0.79, customer_value: f.annualIncome ?? "" },
+      ] });
       yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("Salary slip (synthetic)", "वेतन पर्ची (सिंथेटिक)", "Salary slip (synthetic)"), fields: [
         { key: "employer", label: tr("Employer", "नियोक्ता", "Employer"), value: "Acme Tech Pvt Ltd", confidence: 0.91 },
         { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)"), value: String(read), confidence: 0.79, mismatch },
@@ -705,14 +728,38 @@ async function* review(s: Session, lang: Lang, data: Record<string, unknown>): A
     s.usedTokens.add(tok);
     yield* step("sb", T(lang, STEP.submit), 900);
     const p = byId(s.draft.productId!)!;
-    const id = nextAppId();
-    const today = new Date().toISOString().slice(0, 10);
-    const app: Application = {
-      id, customerMobile: s.mobile!, productId: p.id, productName: p.name, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
-      premium: s.draft.premium ?? 0, status: "UNDER_REVIEW", dob: s.draft.fields.dob || s.dob || "",
-      history: [{ status: "SUBMITTED", at: today }, { status: "UNDER_REVIEW", at: today }], details: { ...s.draft.fields },
-    };
-    db.applications.set(id, app);
+    let app: Application;
+    if (backendEnabled()) {
+      try {
+        app = await submitApplication({
+          mobile: s.mobile!, lang, sessionId: s.id, productId: p.id, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
+          premium: s.draft.premium ?? 0, riders: s.draft.riders,
+          fields: { ...s.draft.fields, dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
+          docs: s.docs,
+        }, s.toolLog);
+      } catch (e) {
+        console.error("submit failed", e);
+        s.usedTokens.delete(tok);
+        yield { type: "avatar", mood: "concerned" };
+        yield* say(tr(
+          "Sorry, we couldn't submit just now. Nothing was lost. Please try Confirm and submit again in a moment.",
+          "माफ़ कीजिए, अभी जमा नहीं हो सका। कुछ भी खोया नहीं है। कृपया थोड़ी देर में फिर से 'पुष्टि करके जमा करें' दबाएँ।",
+          "Sorry, abhi submit nahi ho paya. Kuch bhi khoya nahi hai. Thodi der mein phir se 'Confirm karke submit karein' dabaiye.",
+        ));
+        yield { type: "widget", widget: reviewWidget(s, lang) };
+        return;
+      }
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      app = {
+        id: nextAppId(), customerMobile: s.mobile!, productId: p.id, productName: p.name, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
+        premium: s.draft.premium ?? 0, status: "UNDER_REVIEW", dob: s.draft.fields.dob || s.dob || "",
+        history: [{ status: "SUBMITTED", at: today }, { status: "UNDER_REVIEW", at: today }], details: { ...s.draft.fields },
+      };
+      db.applications.set(app.id, app);
+    }
+    const id = app.id;
+    s.outcome = "applied";
     db.drafts.delete(s.mobile!);
     const cust = db.customers.get(s.mobile!);
     if (cust && !cust.name) cust.name = s.draft.fields.fullName ?? "";
@@ -774,7 +821,7 @@ function reviewWidget(s: Session, lang: Lang): Widget {
 // ---------------------------------------------------------------------------
 // Status
 
-function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "tracker" }> {
+export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "tracker" }> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
@@ -782,19 +829,51 @@ function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "trac
     kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`,
     stages: [
       { label: tr("Submitted", "जमा", "Submitted"), state: "done", date: at("SUBMITTED") },
-      { label: tr("Under review", "समीक्षा में", "Review mein"), state: decided ? "done" : "current", date: at("UNDER_REVIEW") },
+      { label: tr("Under review", "समीक्षा में", "Review mein"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
+      ...(app.status === "NEEDS_INFO" || at("NEEDS_INFO")
+        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
+        : []),
       app.status === "REJECTED"
         ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua"), state: "rejected", date: at("REJECTED") }
         : { label: tr("Approved", "स्वीकृत", "Approved"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
       { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued"), state: app.status === "APPROVED" ? "current" : "todo" },
     ],
     next: {
+      NEEDS_INFO: app.infoRequest?.message ?? tr("The underwriter needs a little more information. You can share it right here.", "अंडरराइटर को थोड़ी और जानकारी चाहिए। आप इसे यहीं भेज सकते हैं।", "Ab underwriter ko thodi aur jaankari chahiye. Aap ise yahin bhej sakte hain."),
       SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai."),
       UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge."),
       APPROVED: tr("Pay the first premium to start your cover. Your policy document follows by email.", "कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।", "Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega."),
       REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain."),
     }[app.status],
   };
+}
+
+export function infoUploadWidget(app: Application, lang: Lang): Widget {
+  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  return { kind: "upload", id: newId("info"), docType: "info", applicationId: app.id, title: tr("Share the requested document", "माँगा गया दस्तावेज़ भेजें", "Maanga gaya document bhejiye") };
+}
+
+async function* infoReply(s: Session, lang: Lang, appId: string, fileName: string): AsyncGenerator<Out> {
+  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  yield* step("r", T(lang, STEP.read), 900);
+  if (!backendEnabled() || !s.mobile) {
+    yield* say(tr("Thanks, we've got it.", "धन्यवाद, मिल गया।", "Thanks, mil gaya."));
+    return;
+  }
+  try {
+    const app = await answerInfoRequest(appId, s.mobile, { doc_type: "other", label: "Document shared in chat (synthetic)", filename: fileName, extracted: [] }, "Uploaded in chat", s.toolLog);
+    yield { type: "avatar", mood: "happy" };
+    yield* say(tr(
+      "Thank you! It's with the underwriter now. We'll tell you here as soon as there's a decision.",
+      "धन्यवाद! यह अब अंडरराइटर के पास है। निर्णय होते ही हम यहीं बताएँगे।",
+      "Shukriya! Yeh ab underwriter ke paas hai. Decision hote hi hum yahin batayenge.",
+    ));
+    yield { type: "widget", widget: trackerFor(app, lang) };
+  } catch (e) {
+    console.error("info reply failed", e);
+    yield { type: "avatar", mood: "concerned" };
+    yield* say(tr("Sorry, that didn't go through. Please try uploading again.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया फिर से अपलोड करें।", "Sorry, yeh nahi pahuncha. Phir se upload kijiye."));
+  }
 }
 
 function trackerChips(lang: Lang): Widget {
@@ -824,8 +903,9 @@ async function* status(s: Session, lang: Lang, text: string, data: Record<string
     return;
   }
   yield* step("s", T(lang, STEP.status), 650);
-  const apps = appsFor(s.mobile!);
+  const apps = backendEnabled() ? await listApplications(s.mobile!, s.toolLog) : appsFor(s.mobile!);
   s.state = "submitted";
+  s.outcome = s.outcome ?? "status_check";
   if (!apps.length) {
     yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?"));
     yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein"), "explore"]]) };
@@ -837,11 +917,14 @@ async function* status(s: Session, lang: Lang, text: string, data: Record<string
       SUBMITTED: tr("has been received.", "प्राप्त हो गया है।", "receive ho gayi hai."),
       UNDER_REVIEW: tr("is with an SBI Life underwriter. Decisions usually take up to 2 working days.", "SBI Life अंडरराइटर के पास है। निर्णय में आमतौर पर 2 कार्य-दिवस लगते हैं।", "SBI Life underwriter ke paas hai. Decision mein aam taur par 2 working days lagte hain."),
       APPROVED: tr("is approved! Next: pay the first premium and your policy will be issued.", "स्वीकृत हो गया है! अगला कदम: पहला प्रीमियम भरें, फिर पॉलिसी जारी होगी।", "approve ho gayi hai! Agla step: pehla premium bhariye, phir policy issue hogi."),
+      NEEDS_INFO: tr("needs a little more information from you.", "के लिए आपसे थोड़ी और जानकारी चाहिए।", "ke liye aapse thodi aur jaankari chahiye."),
       REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`),
     }[app.status];
     if (app.status === "APPROVED") yield { type: "avatar", mood: "happy" };
-    yield* say(`${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
+    const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
+    yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
+    if (app.status === "NEEDS_INFO") yield { type: "widget", widget: infoUploadWidget(app, lang) };
   }
   yield { type: "widget", widget: trackerChips(lang) };
 }

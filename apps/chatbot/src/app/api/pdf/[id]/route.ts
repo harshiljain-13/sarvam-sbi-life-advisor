@@ -1,11 +1,21 @@
 import type { NextRequest } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/lib/store";
+import { backendEnabled, BackendError, fetchPdf } from "@/lib/backend";
 
 const fmt = (n: number) => "Rs " + Math.round(n).toLocaleString("en-IN");
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/pdf/[id]">) {
   const { id } = await ctx.params;
+  if (backendEnabled()) {
+    // The backend renders the same proposal form the underwriter sees.
+    try {
+      const bytes = await fetchPdf(id);
+      return new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${id}.pdf"` } });
+    } catch (e) {
+      return new Response("Not found", { status: e instanceof BackendError ? e.status : 502 });
+    }
+  }
   const app = db.applications.get(id);
   if (!app) return new Response("Not found", { status: 404 });
   const doc = await PDFDocument.create();

@@ -14,6 +14,18 @@ npm run dev          # http://localhost:3000
 
 `AGENT_MODE=mock` is the default. The `sarvam` adapter (`src/lib/agent/index.ts`) is a stub until the Sarvam Managed Agent and backend exist. The Sarvam service token must only ever live in the server environment, never in browser code or the repo.
 
+### Backend mode
+
+By default applications live in memory. To use the FastAPI backend (so staff decisions in the portal reach the chat), set these in `apps/chatbot/.env.local`:
+
+```bash
+STORE_MODE=backend
+BACKEND_URL=http://localhost:8000
+BACKEND_SERVICE_KEY=dev-service-key   # must match CHATBOT_SERVICE_KEY on the backend
+```
+
+These are read only by server routes (`src/lib/backend.ts` is `server-only`). In backend mode the chat logs every turn and tool call to the backend, and an open chat checks for underwriter updates every 8 seconds.
+
 ## Demo data
 
 | What | Value |

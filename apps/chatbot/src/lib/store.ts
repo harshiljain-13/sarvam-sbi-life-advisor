@@ -1,8 +1,10 @@
 import { randomUUID } from "crypto";
 import type { Lang } from "./types";
+import type { ExtractedDoc, ToolLog } from "./backend";
 
-// In-memory demo store. Replaced by the FastAPI backend + Postgres in the next cut.
-export type AppStatus = "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
+// In-memory demo store (STORE_MODE=memory, the default). With STORE_MODE=backend, applications live in
+// the FastAPI backend and this store only keeps conversation state for the mock agent.
+export type AppStatus = "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "APPROVED" | "REJECTED";
 
 export type Application = {
   id: string;
@@ -15,6 +17,8 @@ export type Application = {
   status: AppStatus;
   history: { status: AppStatus; at: string }[];
   customerReason?: string;
+  infoRequest?: { items: string[]; message: string } | null;
+  lastMessage?: string | null;
   details: Record<string, string>;
   dob: string;
 };
@@ -54,6 +58,9 @@ export type Session = {
   confirmTokens: Map<string, number>;
   usedTokens: Set<string>;
   submittedId?: string;
+  docs: ExtractedDoc[];
+  toolLog: ToolLog[];
+  outcome?: string;
   fails: number;
   lastActive: number;
 };
@@ -98,7 +105,7 @@ export function getSession(id: string, lang: Lang): Session {
     s = {
       id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
       draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
-      confirmTokens: new Map(), usedTokens: new Set(), fails: 0, lastActive: Date.now(),
+      confirmTokens: new Map(), usedTokens: new Set(), docs: [], toolLog: [], fails: 0, lastActive: Date.now(),
     };
     db.sessions.set(id, s);
   }

@@ -1,0 +1,209 @@
+"""Customer API. Called only by the chatbot's server routes (X-Service-Key), never from a browser."""
+
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from ..auth import service_key
+from ..db import get_db
+from ..models import Application, ChatSession, Customer, CustomerMessage, ToolCall, Turn, now
+from ..services import applications as svc
+from ..services import pdf
+
+router = APIRouter(prefix="/v1", tags=["customer"], dependencies=[Depends(service_key)])
+
+
+class DraftIn(BaseModel):
+    mobile: str = Field(pattern=r"^[6-9]\d{9}$")
+    lang: str = "en"
+    session_id: str | None = None
+    product_id: str
+    sum_assured: int = Field(gt=0)
+    term: int = Field(gt=0)
+    premium: int = Field(ge=0)
+    riders: list[str] = []
+    fields: dict[str, Any] = {}
+
+
+class DraftPatch(BaseModel):
+    sum_assured: int | None = None
+    term: int | None = None
+    premium: int | None = None
+    riders: list[str] | None = None
+    fields: dict[str, Any] | None = None
+
+
+class ConfirmIn(BaseModel):
+    version: int
+    mobile: str
+
+
+class ActorIn(BaseModel):
+    mobile: str
+
+
+class DocumentIn(BaseModel):
+    mobile: str
+    doc_type: str
+    label: str
+    filename: str = ""
+    extracted: list[dict[str, Any]] = []
+
+
+class ReplyIn(BaseModel):
+    mobile: str
+    text: str = ""
+
+
+def _owned(db: Session, app_id: str, mobile: str) -> Application:
+    app = svc.get(db, app_id)
+    if app.customer.mobile != mobile:
+        raise HTTPException(404, "Application not found")
+    return app
+
+
+@router.post("/applications")
+def create_application(body: DraftIn, db: Session = Depends(get_db)):
+    app = svc.create_draft(db, **body.model_dump())
+    db.commit()
+    return {"id": app.id, "version": app.version, "status": app.status}
+
+
+@router.patch("/applications/{app_id}")
+def update_application(app_id: str, body: DraftPatch, db: Session = Depends(get_db)):
+    app = svc.update_draft(db, svc.get(db, app_id), body.model_dump(exclude_none=True))
+    db.commit()
+    return {"id": app.id, "version": app.version, "status": app.status}
+
+
+@router.post("/applications/{app_id}/confirm")
+def confirm_application(app_id: str, body: ConfirmIn, db: Session = Depends(get_db)):
+    app = svc.confirm(db, _owned(db, app_id, body.mobile), body.version, body.mobile)
+    db.commit()
+    return {"id": app.id, "version": app.version, "status": app.status}
+
+
+@router.post("/applications/{app_id}/submit")
+def submit_application(app_id: str, body: ActorIn, db: Session = Depends(get_db)):
+    app = svc.submit(db, _owned(db, app_id, body.mobile), body.mobile)
+    db.commit()
+    return svc.customer_view(app)
+
+
+@router.post("/applications/{app_id}/documents")
+def upload_document(app_id: str, body: DocumentIn, db: Session = Depends(get_db)):
+    app = _owned(db, app_id, body.mobile)
+    d = svc.add_document(db, app, body.doc_type, body.label, body.filename, body.extracted, body.mobile)
+    db.commit()
+    return {"id": d.id}
+
+
+@router.post("/applications/{app_id}/reply")
+def reply_to_request(app_id: str, body: ReplyIn, db: Session = Depends(get_db)):
+    app = svc.customer_reply(db, _owned(db, app_id, body.mobile), body.text, body.mobile)
+    db.commit()
+    return svc.customer_view(app)
+
+
+@router.get("/applications/{app_id}/status")
+def application_status(app_id: str, dob: str | None = None, mobile: str | None = None, db: Session = Depends(get_db)):
+    """Lookup by app ID needs the matching DOB or mobile (the chatbot's fallback when OTP is not used)."""
+    app = svc.get(db, app_id)
+    view = svc.customer_view(app)
+    if not ((dob and dob == view["dob"]) or (mobile and mobile == app.customer.mobile)):
+        raise HTTPException(404, "Application not found")
+    return view
+
+
+@router.get("/applications/{app_id}/pdf")
+def application_pdf(app_id: str, db: Session = Depends(get_db)):
+    app = svc.get(db, app_id)
+    return Response(pdf.render(app), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{app.id}.pdf"'})
+
+
+@router.get("/customers/{mobile}/applications")
+def customer_applications(mobile: str, db: Session = Depends(get_db)):
+    cust = db.scalar(select(Customer).where(Customer.mobile == mobile))
+    if not cust:
+        return []
+    apps = db.scalars(select(Application).where(Application.customer_id == cust.id,
+                                                Application.status.not_in(["draft", "confirmed"]))
+                      .order_by(Application.created_at.desc())).all()
+    return [svc.customer_view(a) for a in apps]
+
+
+class ToolCallIn(BaseModel):
+    name: str
+    args: dict[str, Any] = {}
+    result: dict[str, Any] = {}
+    ok: bool = True
+    duration_ms: int = 0
+
+
+class ChatLogIn(BaseModel):
+    session_id: str
+    lang: str = "en"
+    mobile: str | None = None
+    user_text: str | None = None
+    assistant_text: str = ""
+    steps: list[str] = []
+    widgets: list[str] = []
+    latency_ms: int | None = None
+    error: str | None = None
+    tool_calls: list[ToolCallIn] = []
+    outcome: str | None = None
+
+
+@router.post("/chat/log")
+def log_turn(body: ChatLogIn, db: Session = Depends(get_db)):
+    """The chatbot logs each turn here so staff can read transcripts and evals can replay sessions."""
+    s = db.get(ChatSession, body.session_id)
+    if s is None:
+        s = ChatSession(id=body.session_id, lang=body.lang)
+        db.add(s)
+    s.lang = body.lang
+    s.last_at = now()
+    if body.mobile and not s.customer_id:
+        s.customer_id = svc.get_customer(db, body.mobile, lang=body.lang).id
+    if body.outcome:
+        s.outcome = body.outcome
+    if body.user_text:
+        s.turns.append(Turn(role="user", text=body.user_text))
+    if body.assistant_text or body.widgets or body.error:
+        s.turns.append(Turn(role="assistant", text=body.assistant_text, steps=body.steps, widgets=body.widgets,
+                            latency_ms=body.latency_ms, error=body.error))
+    for t in body.tool_calls:
+        s.tool_calls.append(ToolCall(**t.model_dump()))
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/chat/sessions/{session_id}/updates")
+def session_updates(session_id: str, mobile: str | None = None, db: Session = Depends(get_db)):
+    """Staff decisions not yet shown in this chat. Marked delivered once returned."""
+    conds = [Application.session_id == session_id]
+    if mobile:
+        cust = db.scalar(select(Customer).where(Customer.mobile == mobile))
+        if cust:
+            conds.append(Application.customer_id == cust.id)
+    msgs = db.scalars(select(CustomerMessage).join(Application).where(
+        or_(*conds), CustomerMessage.channel == "chat", CustomerMessage.delivered_at.is_(None)
+    ).order_by(CustomerMessage.id)).all()
+    out = []
+    for msg in msgs:
+        app = db.get(Application, msg.application_id)
+        previews = [x for x in app.messages if x.channel != "chat" and x.kind == msg.kind]
+        out.append({"kind": msg.kind, "text": msg.text, "application": svc.customer_view(app),
+                    "previews": [{"channel": p.channel, "text": p.text} for p in previews[-2:]]})
+        msg.delivered_at = datetime.now(UTC)
+        if app.session_id:
+            sess = db.get(ChatSession, app.session_id)
+            if sess:
+                sess.turns.append(Turn(role="staff", text=msg.text))
+    db.commit()
+    return out
