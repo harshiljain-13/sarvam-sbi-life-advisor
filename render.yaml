@@ -1,0 +1,41 @@
+# Render Blueprint: the FastAPI backend and its Postgres database.
+# New > Blueprint > pick this repo. Render creates both, wires DATABASE_URL and generates the secrets.
+# After the first deploy, set SARVAM_API_KEY and CORS_ORIGINS on the service (Environment tab).
+services:
+  - type: web
+    name: disha-backend
+    runtime: python
+    rootDir: backend
+    plan: free            # switch to starter for the interview day: free instances sleep and cold-start in ~50 s
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        fromDatabase:
+          name: disha-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CHATBOT_SERVICE_KEY        # copy this value into the chatbot's BACKEND_SERVICE_KEY on Vercel
+        generateValue: true
+      - key: CORS_ORIGINS               # the staff portal's URL, e.g. https://disha-staff-portal.vercel.app
+        sync: false
+      - key: UW_ASSIST_MODE
+        value: sarvam
+      - key: SARVAM_UW_AGENT_ID
+        value: 01M9K49S5SD49QW2WT0Q5XB7MC
+      - key: SARVAM_API_KEY             # Sarvam service token; never commit it
+        sync: false
+      - key: SEED_ON_START
+        value: "true"
+
+databases:
+  - name: disha-db
+    plan: free            # free Render Postgres expires after 30 days; enough for the interview
+    region: singapore
+    databaseName: disha
+    user: disha

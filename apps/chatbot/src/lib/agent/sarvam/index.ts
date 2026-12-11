@@ -2,10 +2,10 @@ import "server-only";
 import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
 import { getSession, type Session } from "../../store";
 import { byId } from "../../products";
-import { takeUpload } from "../../uploads";
 import { T, STEP } from "../copy";
-import { agentHooks, runMockAgent, type RealExtraction } from "../mock-agent";
-import { createConversation, filePart, postToolResults, runOnce, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
+import { agentHooks, runMockAgent } from "../mock-agent";
+import { readExtraction } from "./extract";
+import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool } from "./tools";
 
 // Live agent (AGENT_MODE=sarvam). Two kinds of turn:
@@ -16,7 +16,6 @@ import { context, runTool } from "./tools";
 //    tools (./tools.ts) that run here against this session.
 
 const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
-const EXTRACTOR = () => process.env.SARVAM_EXTRACTOR_AGENT_ID ?? "";
 const MAX_TOOL_ROUNDS = 8;
 type Pending = { requestId: string; calls: { toolCallId: string; name: string; arguments: unknown }[] };
 
@@ -234,31 +233,4 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   yield { type: "done" };
 }
 
-// doc-extractor: read the held upload with the vision model and return structured fields.
-const ID_KEYS = new Set(["fullName", "pan", "dob"]);
-const INCOME_KEYS = new Set(["employer", "annualIncome"]);
-const KIND_LABEL: Record<string, string> = {
-  pan_card: "PAN card", aadhaar_card: "Aadhaar card", salary_slip: "Salary slip", itr: "Income tax return",
-  form16: "Form 16", bank_statement: "Bank statement", other: "Document",
-};
-
-async function extract(uploadId: string, docType: "id" | "income"): Promise<RealExtraction | null> {
-  const held = takeUpload(uploadId);
-  if (!held || !EXTRACTOR()) return null;
-  const conv = await createConversation(EXTRACTOR(), undefined, `extract ${uploadId.slice(0, 8)}`);
-  const file = await filePart(conv, held.bytes, held.name || "document", held.mime);
-  const ask = docType === "id" ? "Extract the identity fields from this document." : "Extract the income fields from this document.";
-  const { output } = await runOnce(EXTRACTOR(), conv, [{ type: "text", text: ask }, file]);
-  const o = output as { doc_type?: string; legible?: boolean; is_synthetic_or_sample?: boolean; warnings?: string[]; fields?: { key: string; label: string; value: string; confidence: number }[] } | null;
-  if (!o || !Array.isArray(o.fields)) return null;
-  const keep = docType === "id" ? ID_KEYS : INCOME_KEYS;
-  const fields = o.fields.filter((f) => keep.has(f.key) && f.value).map((f) => ({
-    key: f.key, label: f.label, value: String(f.value), confidence: Math.max(0, Math.min(1, Number(f.confidence) || 0)),
-  }));
-  // Sample/specimen markings are expected in this demo, so they are not worth a warning to the customer.
-  const warnings = (o.warnings ?? []).filter((w) => !/specimen|synthetic|sample|not a real/i.test(w));
-  if (o.legible === false && !warnings.length) warnings.push("The image is hard to read.");
-  return { label: `${KIND_LABEL[o.doc_type ?? "other"] ?? "Document"}${o.is_synthetic_or_sample ? " (synthetic)" : ""}`, warnings, fields };
-}
-
-if (process.env.AGENT_MODE === "sarvam") agentHooks.extract = (id, docType) => extract(id, docType);
+if (process.env.AGENT_MODE === "sarvam") agentHooks.extract = (id, docType) => readExtraction(id, docType);

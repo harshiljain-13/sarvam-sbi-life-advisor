@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { infoUploadWidget, trackerFor } from "@/lib/agent/mock-agent";
 import { backendEnabled, sessionUpdates } from "@/lib/backend";
 import { db } from "@/lib/store";
+import { hydrate } from "@/lib/persist";
 import type { Lang, Widget } from "@/lib/types";
 
 // Polled by the open chat. Returns staff decisions (approve, reject, request info) that this
@@ -10,6 +11,7 @@ export async function GET(req: NextRequest) {
   const sid = req.nextUrl.searchParams.get("sessionId") ?? "";
   const lang = (req.nextUrl.searchParams.get("lang") ?? "en") as Lang;
   if (!backendEnabled() || !sid) return Response.json([]);
+  await hydrate(sid);
   const s = db.sessions.get(sid);
   try {
     const ups = await sessionUpdates(sid, s?.verified ? s.mobile : undefined);

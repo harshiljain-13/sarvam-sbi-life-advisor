@@ -139,3 +139,17 @@ export function logTurn(body: {
 }) {
   return call("/v1/chat/log", { method: "POST", json: body }).catch((e) => console.warn("chat log failed", e));
 }
+
+// Chat-server working state (sessions, saved drafts, upload extractions). See persist.ts.
+export async function getState<T>(key: string): Promise<T | null> {
+  try {
+    return (await call<{ value: T }>(`/v1/state/${encodeURIComponent(key)}`)).value;
+  } catch (e) {
+    if (e instanceof BackendError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export function putState(key: string, value: unknown) {
+  return call(`/v1/state/${encodeURIComponent(key)}`, { method: "PUT", json: { value } });
+}

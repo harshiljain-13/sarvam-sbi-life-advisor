@@ -26,9 +26,11 @@ Take-home assignment for Sarvam: a life-insurance advisor built on Sarvam Manage
 
 ## Setup
 
-_To be written once the stack is chosen._
-
-1. `cp .env.example .env` and fill in values. The Sarvam service token is used by the backend only and must never be committed or sent to a browser.
+- Local: `backend/README.md` (FastAPI, SQLite or Postgres), `apps/chatbot/README.md`, `apps/staff-portal/README.md`.
+  Copy `.env.example` and fill in values. The Sarvam service token stays server-side (chatbot server routes and
+  backend) and is never committed or sent to a browser.
+- Agents and knowledge base: `agents/README.md`.
+- Hosted demo (Render backend + Postgres, two Vercel apps): `docs/DEPLOY.md`.
 
 ## Architecture
 

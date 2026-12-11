@@ -2,11 +2,16 @@ import type { NextRequest } from "next/server";
 import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db } from "@/lib/store";
+import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
+
+// Live agent turns (several tool rounds) and document extraction can take tens of seconds.
+export const maxDuration = 120;
 
 export async function POST(req: NextRequest) {
   const body = (await req.json()) as ChatRequest;
   if (!body?.sessionId || !body.turn) return Response.json({ error: "bad request" }, { status: 400 });
+  await hydrate(body.sessionId);
   const enc = new TextEncoder();
   const started = Date.now();
   const seen = { text: "", steps: [] as string[], widgets: [] as string[], error: undefined as string | undefined };
@@ -30,12 +35,13 @@ export async function POST(req: NextRequest) {
         send({ type: "error", message: "agent_error" });
         send({ type: "done" });
       } finally {
-        controller.close();
-        // Log the turn for the staff portal's Conversations page and for evals. Never blocks the reply.
+        // Save the session and log the turn before closing: a serverless instance may be frozen once the
+        // response ends. The turn log feeds the staff portal's Conversations page and the evals.
+        await persist(body.sessionId);
         if (backendEnabled()) {
           const s = db.sessions.get(body.sessionId);
           const tools = s ? s.toolLog.splice(0) : [];
-          void logTurn({
+          await logTurn({
             session_id: body.sessionId,
             lang: body.lang,
             mobile: s?.verified ? s.mobile : undefined,
@@ -47,8 +53,9 @@ export async function POST(req: NextRequest) {
             error: seen.error,
             tool_calls: tools,
             outcome: s?.outcome,
-          });
+          }).catch((e) => console.warn("turn log failed", e));
         }
+        controller.close();
       }
     },
   });
