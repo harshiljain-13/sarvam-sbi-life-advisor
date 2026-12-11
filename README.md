@@ -32,7 +32,7 @@ _To be written once the stack is chosen._
 
 ## Architecture
 
-_TBD. See `docs/architecture/`._
+See [docs/architecture/backend-and-evals-design.md](docs/architecture/backend-and-evals-design.md) (proposal).
 
 ## Key decisions and what was ruled out
 
