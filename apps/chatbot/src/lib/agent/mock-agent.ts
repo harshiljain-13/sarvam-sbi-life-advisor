@@ -1,7 +1,8 @@
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
-import { PRODUCTS, RIDERS, COMPARE_ROWS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
+import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
 import { T, STEP } from "./copy";
+import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
 import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest } from "../backend";
 
@@ -362,28 +363,8 @@ export async function* explore(s: Session, lang: Lang, text: string, data: Recor
     yield* step("c", T(lang, STEP.compare), 600);
     const list = s.shortlisted.map((id) => byId(id)!).filter(Boolean);
     yield* say(tr("Here they are side by side. Rows marked in blue are where they differ.", "यह रही तुलना। नीले रंग की पंक्तियों में अंतर है।", "Yeh rahi side-by-side tulna. Blue rows mein farak hai."));
-    const age = s.dob ? ageFrom(s.dob) : 30;
-    const numeric = [
-      { label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium"), values: list.map((p) => { const d = planDefaults(p, s); return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr")} · ${inr(d.cover)}`; }) },
-      { label: tr("Entry age", "प्रवेश आयु", "Entry age"), values: list.map((p) => `${p.minAge}–${p.maxAge}`) },
-      { label: tr("Policy term", "पॉलिसी अवधि", "Policy term"), values: list.map((p) => `${p.minTerm}–${p.maxTerm} ${tr("years", "वर्ष", "saal")}`) },
-    ];
     yield { type: "sources", items: list.map((p) => sourceFor(p, "Benefits")) };
-    yield {
-      type: "widget",
-      widget: {
-        kind: "compare", id: newId("cmp"), title: tr("Plan comparison", "प्लान तुलना", "Plan comparison"),
-        columns: list.map((p) => p.name.replace("SBI Life ", "")),
-        rows: [
-          ...numeric.map((r) => ({ ...r, differs: new Set(r.values).size > 1 })),
-          ...COMPARE_ROWS.map((r) => {
-            const values = list.map((p) => p.compare[r.key][k]);
-            return { label: r.label[k], values, differs: new Set(values).size > 1 };
-          }),
-        ],
-      },
-    };
-    yield { type: "widget", widget: chips(list.map((p) => [`${tr("Choose", "चुनें", "Chunein")} ${p.name.replace("SBI Life ", "")}`, `choose:${p.id}`])) };
+    yield { type: "widget", widget: compareCard(s, lang, list.map((p) => p.id)) };
     return;
   }
 

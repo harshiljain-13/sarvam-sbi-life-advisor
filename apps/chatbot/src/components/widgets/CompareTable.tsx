@@ -3,8 +3,10 @@
 import { motion } from "motion/react";
 import type { WidgetProps } from "./types";
 import { cn } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
-export function CompareTable({ widget }: WidgetProps<"compare">) {
+export function CompareTable({ widget, lang, active, onAnswer }: WidgetProps<"compare">) {
+  const ids = widget.productIds;
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]">
       <div className="grid" style={{ gridTemplateColumns: `minmax(96px,0.8fr) repeat(${widget.columns.length}, minmax(0,1fr))` }}>
@@ -30,6 +32,23 @@ export function CompareTable({ widget }: WidgetProps<"compare">) {
             ))}
           </div>
         ))}
+        {ids?.length === widget.columns.length && (
+          <div className="contents">
+            <div className="border-t border-line p-3" />
+            {ids.map((id, i) => (
+              <div key={id} className="border-t border-line p-2">
+                <button
+                  type="button"
+                  disabled={!active}
+                  onClick={() => onAnswer({ text: `${t(lang, "choose")}: ${widget.columns[i]}`, data: { action: "choose", productId: id }, widgetId: widget.id }, widget.columns[i])}
+                  className="w-full rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  {t(lang, "choose")}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </motion.div>
   );

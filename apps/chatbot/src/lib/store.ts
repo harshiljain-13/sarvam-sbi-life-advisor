@@ -67,6 +67,10 @@ export type Session = {
   // confirmed on the review card. submit_application only runs when it equals the current draft version.
   sarvamConversationId?: string;
   consentVersion?: number;
+  // Live agent only: the last card shown (kind + the plans it was about) and Disha's last reply, so UI tools can
+  // refuse a card the customer didn't ask for or that is already on screen.
+  screen?: { kind: string; ids?: string[] };
+  lastReply?: string;
 };
 
 type DB = {
