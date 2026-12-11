@@ -12,7 +12,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-`AGENT_MODE=mock` is the default. The `sarvam` adapter (`src/lib/agent/index.ts`) is a stub until the Sarvam Managed Agent and backend exist. The Sarvam service token must only ever live in the server environment, never in browser code or the repo.
+`AGENT_MODE=mock` is the default. `AGENT_MODE=sarvam` runs the live Sarvam agents (`src/lib/agent/sarvam`): free text, quick replies and the review confirmation go to `disha-advisor`, which answers from the SBI Life knowledge base and drives the widgets through function tools executed in this server; the secure form steps (OTP, proposal form, uploads, cover picker) stay deterministic. Uploaded images are read by `doc-extractor`. If Sarvam is unreachable a turn falls back to the mock agent. Needs `SARVAM_API_KEY`, `SARVAM_DISHA_AGENT_ID` and `SARVAM_EXTRACTOR_AGENT_ID` (see `agents/README.md`). The Sarvam service token must only ever live in the server environment, never in browser code or the repo.
 
 ### Backend mode
 

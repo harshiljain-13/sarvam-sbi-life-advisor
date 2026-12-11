@@ -7,6 +7,8 @@ output is advisory: it is labelled in the UI, never sent without a human pressin
 every generation is logged in ai_generations.
 """
 
+import json
+import logging
 import time
 from typing import Any
 
@@ -14,7 +16,9 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import AIGeneration, Application, StaffUser
-from . import audit, messages
+from . import audit, messages, sarvam
+
+log = logging.getLogger(__name__)
 
 MOCK_VERSION = "uw-assistant-mock-0.1"
 
@@ -65,6 +69,26 @@ def _mock_summary(app: Application) -> dict[str, Any]:
             "suggested_action": {"approve": "approve", "refer": "request_info", "decline": "reject"}.get(app.engine_verdict or "", "approve")}
 
 
+def _case(app: Application, kind: str, kw: dict[str, Any]) -> dict[str, Any]:
+    """The case the uw-assistant sees: fields, engine verdict, fired rules, document mismatches. No staff data."""
+    a = _latest(app)
+    fired = [{"id": t["id"], "outcome": t["outcome"], "reason": t["reason"]} for t in (a.trace if a else []) if t["fired"]]
+    mism = [{"key": x.get("key"), "label": x.get("label"), "document": x.get("value"), "customer": x.get("customer_value")}
+            for d in app.documents for x in d.extracted
+            if x.get("customer_value") not in (None, "") and str(x.get("customer_value")) != str(x.get("value"))]
+    case: dict[str, Any] = {
+        "task": "case summary" if kind == "summary" else "draft customer note",
+        "customer_language": app.lang, "application_id": app.id, "product": app.product_name,
+        "sum_assured": app.sum_assured, "term_years": app.term, "fields": app.fields,
+        "engine_verdict": app.engine_verdict, "features": a.features if a else {}, "fired_rules": fired,
+        "document_mismatches": mism,
+    }
+    if kind != "summary":
+        case["underwriter_decision"] = {"action": kw.get("action"), "reason_code": kw.get("reason_code"),
+                                        "items_requested": kw.get("items") or []}
+    return case
+
+
 def _mock_draft(app: Application, action: str, reason_code: str | None, items: list[str]) -> dict[str, Any]:
     text = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items)
     english = messages.default_message(action, "en", app.id, app.product_name, reason_code, items)
@@ -75,12 +99,24 @@ def generate(db: Session, app: Application, staff: StaffUser, kind: str, **kw: A
     settings = get_settings()
     started = time.perf_counter()
     version = MOCK_VERSION
-    if settings.uw_assist_mode == "sarvam" and settings.sarvam_api_key and settings.sarvam_uw_agent_id:
-        # Not wired yet: the Managed Agents call goes here (server-side, token never leaves the backend).
-        # Until then we fall back to the deterministic output and say so in agent_version.
-        version = MOCK_VERSION + "-fallback"
     output = _mock_summary(app) if kind == "summary" else _mock_draft(app, kw.get("action", "approve"),
                                                                         kw.get("reason_code"), kw.get("items") or [])
+    if settings.uw_assist_mode == "sarvam" and settings.sarvam_uw_agent_id:
+        try:
+            brief = sarvam.run_structured(settings.sarvam_uw_agent_id, json.dumps(_case(app, kind, kw), ensure_ascii=False,
+                                                                                default=str))
+            version = f"uw-assistant@{settings.sarvam_uw_agent_id[-6:]}"
+            if kind == "summary":
+                bullets = [{"text": str(b.get("text", "")), "source": str(b.get("source", ""))}
+                           for b in brief.get("summary", []) if isinstance(b, dict) and b.get("text")]
+                if bullets:
+                    output = {**output, "bullets": bullets[:6], "questions": [str(q) for q in brief.get("questions", [])][:3]}
+            elif brief.get("customer_note"):
+                output = {**output, "text": str(brief["customer_note"])}
+        except sarvam.SarvamUnavailable as e:
+            # Advisory feature: fall back to the deterministic output and record that in agent_version.
+            log.warning("uw-assistant unavailable, using fallback: %s", e)
+            version = MOCK_VERSION + "-fallback"
     gen = AIGeneration(application_id=app.id, kind=kind, lang=output.get("lang", "en"), output=output,
                        agent_version=version, latency_ms=int((time.perf_counter() - started) * 1000), staff_id=staff.id)
     db.add(gen)

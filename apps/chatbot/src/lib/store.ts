@@ -63,6 +63,10 @@ export type Session = {
   outcome?: string;
   fails: number;
   lastActive: number;
+  // Live agent (AGENT_MODE=sarvam): the Sarvam conversation for this chat, and the draft version the customer
+  // confirmed on the review card. submit_application only runs when it equals the current draft version.
+  sarvamConversationId?: string;
+  consentVersion?: number;
 };
 
 type DB = {

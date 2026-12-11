@@ -1,0 +1,264 @@
+import "server-only";
+import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
+import { getSession, type Session } from "../../store";
+import { byId } from "../../products";
+import { takeUpload } from "../../uploads";
+import { T, STEP } from "../copy";
+import { agentHooks, runMockAgent, type RealExtraction } from "../mock-agent";
+import { createConversation, filePart, postToolResults, runOnce, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
+import { context, runTool } from "./tools";
+
+// Live agent (AGENT_MODE=sarvam). Two kinds of turn:
+//  - Secure form steps (OTP, proposal form, uploads, cover picker, review edits) run the deterministic flow in
+//    mock-agent.ts. They need no model, cost nothing, and can't be talked around.
+//  - Everything else (free text, quick replies, starters, the review confirmation) goes to the Sarvam
+//    `disha-advisor` agent, which answers from the SBI Life knowledge base and drives the UI through function
+//    tools (./tools.ts) that run here against this session.
+
+const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
+const EXTRACTOR = () => process.env.SARVAM_EXTRACTOR_AGENT_ID ?? "";
+const MAX_TOOL_ROUNDS = 8;
+type Pending = { requestId: string; calls: { toolCallId: string; name: string; arguments: unknown }[] };
+
+const DETERMINISTIC_KEYS = ["mobile", "otp", "changeMobile", "lookupAppId", "form", "editSection", "uploadId", "extracted", "cover"];
+
+function isDeterministic(data: Record<string, unknown>): boolean {
+  if (DETERMINISTIC_KEYS.some((k) => data[k] !== undefined)) return true;
+  if (data.docType === "info") return true;
+  if (data.action === "choose" || data.action === "compare" || data.action === "resume") return true;
+  if (typeof data.value === "string" && (data.value.startsWith("choose:") || data.value === "compare")) return true;
+  return false;
+}
+
+const DOC_LABEL: Record<string, string> = {
+  brochure: "Brochure", policy_document: "Policy document", cis: "Customer information sheet", sales_guide: "Sales guide",
+  handbook: "Policyholder handbook", form: "Form", regulation: "IRDAI regulation", procedure: "Procedure", fund_report: "Fund report",
+};
+
+type Cite = { cite_id: string; label?: string; page?: number; anchor?: string };
+
+function sourceFrom(c: Cite): Source {
+  const base = (c.label ?? "").replace(/\.md$/, "");
+  const [pid, dt] = base.split("--");
+  const p = pid ? byId(pid) : undefined;
+  const product = p?.name ?? (pid ? pid.split("-").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : "SBI Life");
+  return { id: c.cite_id, product, doc: DOC_LABEL[dt ?? ""] ?? (dt ?? "Document").replace(/_/g, " "), page: c.page ? String(c.page) : undefined, quote: "" };
+}
+
+const STEP_FOR_TOOL: Record<string, keyof typeof STEP> = {
+  recommend_plans: "match", compare_plans: "compare", choose_plan: "quote", get_indicative_quote: "quote",
+  continue_application: "save", submit_application: "submit", check_application_status: "status",
+};
+
+// Strip [cite:xxxxxxxx] markers from streamed text, holding back a partial marker split across deltas.
+class CiteFilter {
+  private hold = "";
+  used = new Set<string>();
+  push(delta: string): string {
+    let s = this.hold + delta;
+    this.hold = "";
+    s = s.replace(/\s?\[cite:([a-z0-9]+)\]/gi, (_m, id: string) => {
+      this.used.add(id);
+      return "";
+    });
+    const open = s.lastIndexOf("[");
+    if (open >= 0 && !s.slice(open).includes("]") && s.length - open < 24) {
+      this.hold = s.slice(open);
+      s = s.slice(0, open);
+    }
+    return s;
+  }
+  flush(): string {
+    const h = this.hold;
+    this.hold = "";
+    return h;
+  }
+}
+
+function userText(req: ChatRequest, s: Session): string {
+  const data = (req.turn.data ?? {}) as Record<string, unknown>;
+  const text = (req.turn.text ?? "").trim();
+  if (typeof data.dob === "string") return `My date of birth is ${data.dob}.`;
+  if (data.action === "human") return text || "I'd like to talk to a person.";
+  if (data.action === "know" && typeof data.productId === "string") return `${text || "Tell me more about"} (${data.productId})`;
+  if (Array.isArray(data.values)) return data.values.join(", ");
+  if (data.confirmToken) return "I have reviewed my application, ticked the declaration and tapped Confirm. Please submit it.";
+  if (data.starter === "status") return text || "What's the status of my application?";
+  return text || (typeof data.value === "string" ? data.value : "") || (s.state === "greet" ? "Hi" : "");
+}
+
+// The review card's Confirm tap: validate its single-use token for the exact draft version, then record consent.
+function recordConsent(s: Session, data: Record<string, unknown>): boolean {
+  const tok = String(data.confirmToken);
+  const v = s.confirmTokens.get(tok);
+  if (v === undefined || s.usedTokens.has(tok) || v !== s.draft.version) return false;
+  s.usedTokens.add(tok);
+  s.consentVersion = v;
+  return true;
+}
+
+export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEvent> {
+  const data = (req.turn.data ?? {}) as Record<string, unknown>;
+  if (!DISHA() || isDeterministic(data)) {
+    yield* runMockAgent(req);
+    return;
+  }
+  const s = getSession(req.sessionId, req.lang);
+  const lang: Lang = req.lang;
+  if (typeof data.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.dob)) s.dob = data.dob;
+  if (data.confirmToken && !recordConsent(s, data)) {
+    // Stale or reused token: the deterministic flow explains and shows the review card again.
+    yield* runMockAgent(req);
+    return;
+  }
+
+  yield { type: "avatar", mood: "thinking" };
+  yield { type: "step", id: "u", text: T(lang, STEP.understand), status: "active" };
+  let stepOpen = "u";
+  const closeStep = function* (): Generator<AgentEvent> {
+    if (stepOpen) yield { type: "step", id: stepOpen, text: "", status: "done" };
+    stepOpen = "";
+  };
+
+  let res: Response;
+  try {
+    if (!s.sarvamConversationId) {
+      s.sarvamConversationId = await createConversation(DISHA(), `chat-${s.id}`.slice(0, 200), `Disha ${s.id.slice(0, 8)}`);
+    }
+    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${userText(req, s)}`;
+    res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
+  } catch (e) {
+    console.error("sarvam unavailable, using the deterministic agent", e);
+    yield* closeStep();
+    yield* runMockAgent(req);
+    return;
+  }
+
+  const cites = new CiteFilter();
+  const citeMeta = new Map<string, Cite>();
+  let wroteText = false;
+  let blockStarted = false;
+  let anySpoken = false;
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    let pending = null as Pending | null;
+    for await (const ev of sse(res) as AsyncGenerator<StreamEvent>) {
+      switch (ev.type) {
+        case "text-start":
+          blockStarted = true;
+          break;
+        case "text-delta": {
+          const out = cites.push(String(ev.delta ?? ""));
+          if (!out) break;
+          if (!anySpoken) {
+            yield* closeStep();
+            yield { type: "avatar", mood: "speaking" };
+            anySpoken = true;
+          }
+          if (blockStarted && wroteText) yield { type: "text", delta: "\n\n" };
+          blockStarted = false;
+          wroteText = true;
+          yield { type: "text", delta: out };
+          break;
+        }
+        case "text-end": {
+          const rest = cites.flush();
+          if (rest) yield { type: "text", delta: rest };
+          break;
+        }
+        case "tool-input-start": {
+          const name = String(ev.toolName ?? "");
+          if (name.startsWith("sarvam_kb") && stepOpen !== "d") {
+            yield* closeStep();
+            yield { type: "step", id: "d", text: T(lang, STEP.docs), status: "active" };
+            stepOpen = "d";
+          }
+          break;
+        }
+        case "data-citations": {
+          const list = ((ev.data as { citations?: Cite[] })?.citations ?? []) as Cite[];
+          for (const c of list) if (c?.cite_id) citeMeta.set(c.cite_id, c);
+          break;
+        }
+        case "data-function-call-request":
+          pending = ev.data as Pending;
+          break;
+        case "error":
+          console.error("sarvam turn error", ev.errorText);
+          yield* closeStep();
+          if (!wroteText) yield { type: "error", message: "agent_error" };
+          break;
+        case "finish": {
+          const usage = (ev.messageMetadata as { usage?: unknown })?.usage;
+          if (usage) s.toolLog.push({ name: "_usage", args: {}, result: usage as Record<string, unknown>, ok: true, duration_ms: 0 });
+          break;
+        }
+      }
+    }
+    const req2 = pending as Pending | null;
+    if (!req2 || !req2.calls?.length) break;
+    const results: { toolCallId: string; output: string; isError?: boolean }[] = [];
+    for (const call of req2.calls) {
+      const key = STEP_FOR_TOOL[call.name];
+      if (key && stepOpen !== call.name) {
+        yield* closeStep();
+        yield { type: "step", id: call.name, text: T(lang, STEP[key]), status: "active" };
+        stepOpen = call.name;
+      }
+      const r = yield* runTool(s, lang, call.name, call.arguments);
+      results.push({ toolCallId: call.toolCallId, output: r.output, isError: !r.ok });
+    }
+    try {
+      res = await postToolResults(s.sarvamConversationId!, req2.requestId, results);
+    } catch (e) {
+      console.error("tool results post failed", e instanceof SarvamError ? e.message : e);
+      yield* closeStep();
+      if (!wroteText) yield { type: "error", message: "agent_error" };
+      break;
+    }
+  }
+
+  yield* closeStep();
+  const used = [...cites.used].map((id) => citeMeta.get(id)).filter(Boolean) as Cite[];
+  if (used.length) {
+    const seen = new Set<string>();
+    const items = used.map(sourceFrom).filter((x) => {
+      const k = `${x.product}|${x.doc}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 4);
+    yield { type: "sources", items };
+  }
+  yield { type: "avatar", mood: "idle" };
+  yield { type: "done" };
+}
+
+// doc-extractor: read the held upload with the vision model and return structured fields.
+const ID_KEYS = new Set(["fullName", "pan", "dob"]);
+const INCOME_KEYS = new Set(["employer", "annualIncome"]);
+const KIND_LABEL: Record<string, string> = {
+  pan_card: "PAN card", aadhaar_card: "Aadhaar card", salary_slip: "Salary slip", itr: "Income tax return",
+  form16: "Form 16", bank_statement: "Bank statement", other: "Document",
+};
+
+async function extract(uploadId: string, docType: "id" | "income"): Promise<RealExtraction | null> {
+  const held = takeUpload(uploadId);
+  if (!held || !EXTRACTOR()) return null;
+  const conv = await createConversation(EXTRACTOR(), undefined, `extract ${uploadId.slice(0, 8)}`);
+  const file = await filePart(conv, held.bytes, held.name || "document", held.mime);
+  const ask = docType === "id" ? "Extract the identity fields from this document." : "Extract the income fields from this document.";
+  const { output } = await runOnce(EXTRACTOR(), conv, [{ type: "text", text: ask }, file]);
+  const o = output as { doc_type?: string; legible?: boolean; is_synthetic_or_sample?: boolean; warnings?: string[]; fields?: { key: string; label: string; value: string; confidence: number }[] } | null;
+  if (!o || !Array.isArray(o.fields)) return null;
+  const keep = docType === "id" ? ID_KEYS : INCOME_KEYS;
+  const fields = o.fields.filter((f) => keep.has(f.key) && f.value).map((f) => ({
+    key: f.key, label: f.label, value: String(f.value), confidence: Math.max(0, Math.min(1, Number(f.confidence) || 0)),
+  }));
+  // Sample/specimen markings are expected in this demo, so they are not worth a warning to the customer.
+  const warnings = (o.warnings ?? []).filter((w) => !/specimen|synthetic|sample|not a real/i.test(w));
+  if (o.legible === false && !warnings.length) warnings.push("The image is hard to read.");
+  return { label: `${KIND_LABEL[o.doc_type ?? "other"] ?? "Document"}${o.is_synthetic_or_sample ? " (synthetic)" : ""}`, warnings, fields };
+}
+
+if (process.env.AGENT_MODE === "sarvam") agentHooks.extract = (id, docType) => extract(id, docType);

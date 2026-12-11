@@ -9,6 +9,10 @@ import { backendEnabled, submitApplication, listApplications, lookupApplication,
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
 // Swap via AGENT_MODE=sarvam once the Sarvam adapter lands.
 
+// Optional hooks the live agent installs (AGENT_MODE=sarvam). Unset, the mock simulates extraction.
+export type RealExtraction = { label: string; warnings: string[]; fields: { key: string; label: string; value: string; confidence: number }[] };
+export const agentHooks: { extract?: (uploadId: string, docType: "id" | "income", lang: Lang) => Promise<RealExtraction | null> } = {};
+
 const DEMO_OTP = "123456";
 const locks = new Map<string, number>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -36,20 +40,20 @@ async function* say(text: string): AsyncGenerator<Out> {
   }
 }
 
-function chips(options: [string, string][], multi = false): Widget {
+export function chips(options: [string, string][], multi = false): Widget {
   return { kind: "chips", id: newId("chips"), options: options.map(([label, value]) => ({ label, value })), multi };
 }
 
 const tri = (en: string, hi: string, hinglish: string) => ({ en, hi, hinglish });
 
 // Suggested cover band: 10 to 15 times the discovery income band's midpoint.
-function suggestedCover(s: Session): [number, number] | undefined {
+export function suggestedCover(s: Session): [number, number] | undefined {
   const mid = BAND_MID[s.income ?? ""];
   return mid ? [mid * 10, mid * 15] : undefined;
 }
 
 // Starting cover and term for a product: term plans run to age 60 with ~12x income; others 10 lakh for 15 years.
-function planDefaults(p: NonNullable<ReturnType<typeof byId>>, s: Session) {
+export function planDefaults(p: NonNullable<ReturnType<typeof byId>>, s: Session) {
   const age = s.dob ? ageFrom(s.dob) : 30;
   const isTerm = p.kind.startsWith("term");
   const mid = BAND_MID[s.income ?? ""];
@@ -190,7 +194,7 @@ function goalFrom(text: string, data: Record<string, unknown>): Goal | undefined
   return undefined;
 }
 
-async function* discover(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
+export async function* discover(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   s.state = "discover";
   s.intent = "apply";
@@ -287,7 +291,7 @@ async function* discover(s: Session, lang: Lang, text: string, data: Record<stri
   yield* recommend(s, lang);
 }
 
-async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
+export async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
   const k = lk(lang);
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   yield* step("d", T(lang, STEP.docs), 700);
@@ -350,7 +354,7 @@ async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
 // ---------------------------------------------------------------------------
 // Explore: Q&A, compare, choose
 
-async function* explore(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
+export async function* explore(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
   const k = lk(lang);
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   if (data.action === "compare" || /compare|tulna|तुलना|difference|farak|antar/i.test(text)) {
@@ -453,7 +457,7 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
   yield* faq(s, lang, text);
 }
 
-async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGenerator<Out> {
+export async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGenerator<Out> {
   s.state = "verify";
   s.pendingMobile = undefined;
   yield* say(lead);
@@ -611,7 +615,7 @@ function formSteps(lang: Lang, s: Session): { title: string; fields: FormField[]
   ];
 }
 
-async function* collect(s: Session, lang: Lang, data: Record<string, unknown>, fresh = false, quiet = false): AsyncGenerator<Out> {
+export async function* collect(s: Session, lang: Lang, data: Record<string, unknown>, fresh = false, quiet = false): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   const steps = formSteps(lang, s);
   if (data.form) {
@@ -645,13 +649,41 @@ async function* collect(s: Session, lang: Lang, data: Record<string, unknown>, f
 // ---------------------------------------------------------------------------
 // Documents
 
-async function* documents(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
+export async function* documents(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   const f = s.draft.fields;
   if (data.uploadId) {
     yield* step("r", T(lang, STEP.read), 1100);
     const docType = String(data.docType);
     s.uploads.push(String(data.uploadId));
+    const real = agentHooks.extract ? await agentHooks.extract(String(data.uploadId), docType === "id" ? "id" : "income", lang).catch((e) => {
+      console.error("extract failed", e);
+      return null;
+    }) : null;
+    if (real && real.fields.length) {
+      const LABELS: Record<string, string> = { fullName: "Name", pan: "PAN", dob: "Date of birth", employer: "Employer", annualIncome: "Annual income" };
+      const typed: Record<string, string> = { ...f, dob: f.dob || s.dob || "" };
+      const shown = real.fields.map((x) => {
+        const mine = typed[x.key];
+        const differs = mine && x.value && String(mine).replace(/\s+/g, "").toUpperCase() !== String(x.value).replace(/\s+/g, "").toUpperCase();
+        const moneyOff = x.key === "annualIncome" && mine && Math.abs(Number(x.value) - Number(mine)) / Math.max(1, Number(mine)) > 0.1;
+        return {
+          key: x.key, label: x.label || LABELS[x.key] || x.key, value: x.value, confidence: x.confidence,
+          mismatch: (x.key === "annualIncome" ? moneyOff : differs)
+            ? tr(`You entered ${mine}. Which is right?`, `आपने ${mine} भरा था। कौन-सा सही है?`, `Aapne ${mine} bhara tha. Kaunsa sahi hai?`)
+            : undefined,
+          customer_value: mine ?? "",
+        };
+      });
+      s.docs = s.docs.filter((d) => d.doc_type !== docType);
+      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map(({ mismatch: _m, ...x }) => ({ ...x, label: LABELS[x.key] ?? x.label })) });
+      yield* say(real.warnings.length
+        ? tr(`We read your document, with a note: ${real.warnings[0]} Please check every value.`, `दस्तावेज़ पढ़ लिया, एक बात: ${real.warnings[0]} कृपया हर जानकारी जाँचें।`, `Document padh liya, ek baat: ${real.warnings[0]} Har value check kar lijiye.`)
+        : tr("Here's what we read from your document. Please check and fix anything that's wrong.", "आपके दस्तावेज़ से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapke document se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye."));
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: real.label, fields: shown.map(({ customer_value: _c, ...x }) => x) } };
+      s.draft.step = docType === "id" ? "doc-id" : "doc-income";
+      return;
+    }
     if (docType === "id") {
       const extractedDob = s.dob ?? "1990-01-01";
       yield* say(tr("Here's what we read from your ID. Please check and fix anything that's wrong.", "आपकी ID से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapki ID se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye."));
@@ -706,7 +738,7 @@ async function* documents(s: Session, lang: Lang, data: Record<string, unknown>)
 // ---------------------------------------------------------------------------
 // Review and submit (guarded by a single-use confirmation token)
 
-async function* review(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
+export async function* review(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   if (data.editSection !== undefined) {
     s.state = "collect";
@@ -726,59 +758,66 @@ async function* review(s: Session, lang: Lang, data: Record<string, unknown>): A
       return;
     }
     s.usedTokens.add(tok);
-    yield* step("sb", T(lang, STEP.submit), 900);
-    const p = byId(s.draft.productId!)!;
-    let app: Application;
-    if (backendEnabled()) {
-      try {
-        app = await submitApplication({
-          mobile: s.mobile!, lang, sessionId: s.id, productId: p.id, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
-          premium: s.draft.premium ?? 0, riders: s.draft.riders,
-          fields: { ...s.draft.fields, dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
-          docs: s.docs,
-        }, s.toolLog);
-      } catch (e) {
-        console.error("submit failed", e);
-        s.usedTokens.delete(tok);
-        yield { type: "avatar", mood: "concerned" };
-        yield* say(tr(
-          "Sorry, we couldn't submit just now. Nothing was lost. Please try Confirm and submit again in a moment.",
-          "माफ़ कीजिए, अभी जमा नहीं हो सका। कुछ भी खोया नहीं है। कृपया थोड़ी देर में फिर से 'पुष्टि करके जमा करें' दबाएँ।",
-          "Sorry, abhi submit nahi ho paya. Kuch bhi khoya nahi hai. Thodi der mein phir se 'Confirm karke submit karein' dabaiye.",
-        ));
-        yield { type: "widget", widget: reviewWidget(s, lang) };
-        return;
-      }
-    } else {
-      const today = new Date().toISOString().slice(0, 10);
-      app = {
-        id: nextAppId(), customerMobile: s.mobile!, productId: p.id, productName: p.name, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
-        premium: s.draft.premium ?? 0, status: "UNDER_REVIEW", dob: s.draft.fields.dob || s.dob || "",
-        history: [{ status: "SUBMITTED", at: today }, { status: "UNDER_REVIEW", at: today }], details: { ...s.draft.fields },
-      };
-      db.applications.set(app.id, app);
-    }
-    const id = app.id;
-    s.outcome = "applied";
-    db.drafts.delete(s.mobile!);
-    const cust = db.customers.get(s.mobile!);
-    if (cust && !cust.name) cust.name = s.draft.fields.fullName ?? "";
-    s.submittedId = id;
-    s.state = "submitted";
-    yield { type: "avatar", mood: "happy" };
-    yield* say(tr(
-      `Done! Your application ${id} is submitted. An SBI Life underwriter will review it, usually within 2 working days. You can download your proposal form below and check status here anytime.`,
-      `हो गया! आपका आवेदन ${id} जमा हो गया है। SBI Life अंडरराइटर आमतौर पर 2 कार्य-दिवसों में इसे देखेंगे। नीचे से प्रस्ताव फ़ॉर्म डाउनलोड करें और कभी भी यहाँ स्टेटस देखें।`,
-      `Ho gaya! Aapki application ${id} submit ho gayi hai. SBI Life underwriter aam taur par 2 working days mein ise dekhenge. Neeche se proposal form download kijiye aur kabhi bhi yahan status dekhiye.`,
-    ));
-    yield { type: "widget", widget: { ...trackerFor(app, lang), celebrate: true } };
+    if (!(yield* submitDraft(s, lang))) s.usedTokens.delete(tok);
     return;
   }
   yield* say(tr("Please review everything once. You can edit any section before submitting.", "कृपया सब कुछ एक बार देख लें। जमा करने से पहले कोई भी हिस्सा बदल सकते हैं।", "Ek baar sab kuch dekh lijiye. Submit karne se pehle koi bhi section badal sakte hain."));
   yield { type: "widget", widget: reviewWidget(s, lang) };
 }
 
-function reviewWidget(s: Session, lang: Lang): Widget {
+// Create the application from the reviewed draft. Used by the review card (mock agent) and by the
+// Sarvam agent's submit_application tool once consent for the current draft version is recorded.
+export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, boolean> {
+  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  yield* step("sb", T(lang, STEP.submit), 900);
+  const p = byId(s.draft.productId!)!;
+  let app: Application;
+  if (backendEnabled()) {
+    try {
+      app = await submitApplication({
+        mobile: s.mobile!, lang, sessionId: s.id, productId: p.id, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
+        premium: s.draft.premium ?? 0, riders: s.draft.riders,
+        fields: { ...s.draft.fields, dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
+        docs: s.docs,
+      }, s.toolLog);
+    } catch (e) {
+      console.error("submit failed", e);
+      yield { type: "avatar", mood: "concerned" };
+      yield* say(tr(
+        "Sorry, we couldn't submit just now. Nothing was lost. Please try Confirm and submit again in a moment.",
+        "माफ़ कीजिए, अभी जमा नहीं हो सका। कुछ भी खोया नहीं है। कृपया थोड़ी देर में फिर से 'पुष्टि करके जमा करें' दबाएँ।",
+        "Sorry, abhi submit nahi ho paya. Kuch bhi khoya nahi hai. Thodi der mein phir se 'Confirm karke submit karein' dabaiye.",
+      ));
+      yield { type: "widget", widget: reviewWidget(s, lang) };
+      return false;
+    }
+  } else {
+    const today = new Date().toISOString().slice(0, 10);
+    app = {
+      id: nextAppId(), customerMobile: s.mobile!, productId: p.id, productName: p.name, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
+      premium: s.draft.premium ?? 0, status: "UNDER_REVIEW", dob: s.draft.fields.dob || s.dob || "",
+      history: [{ status: "SUBMITTED", at: today }, { status: "UNDER_REVIEW", at: today }], details: { ...s.draft.fields },
+    };
+    db.applications.set(app.id, app);
+  }
+  const id = app.id;
+  s.outcome = "applied";
+  db.drafts.delete(s.mobile!);
+  const cust = db.customers.get(s.mobile!);
+  if (cust && !cust.name) cust.name = s.draft.fields.fullName ?? "";
+  s.submittedId = id;
+  s.state = "submitted";
+  yield { type: "avatar", mood: "happy" };
+  yield* say(tr(
+    `Done! Your application ${id} is submitted. An SBI Life underwriter will review it, usually within 2 working days. You can download your proposal form below and check status here anytime.`,
+    `हो गया! आपका आवेदन ${id} जमा हो गया है। SBI Life अंडरराइटर आमतौर पर 2 कार्य-दिवसों में इसे देखेंगे। नीचे से प्रस्ताव फ़ॉर्म डाउनलोड करें और कभी भी यहाँ स्टेटस देखें।`,
+    `Ho gaya! Aapki application ${id} submit ho gayi hai. SBI Life underwriter aam taur par 2 working days mein ise dekhenge. Neeche se proposal form download kijiye aur kabhi bhi yahan status dekhiye.`,
+  ));
+  yield { type: "widget", widget: { ...trackerFor(app, lang), celebrate: true } };
+  return true;
+}
+
+export function reviewWidget(s: Session, lang: Lang): Widget {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   const f = s.draft.fields;
   const p = byId(s.draft.productId!)!;
@@ -876,7 +915,7 @@ async function* infoReply(s: Session, lang: Lang, appId: string, fileName: strin
   }
 }
 
-function trackerChips(lang: Lang): Widget {
+export function trackerChips(lang: Lang): Widget {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   return chips([
     [tr("What is underwriting?", "अंडरराइटिंग क्या है?", "Underwriting kya hai?"), "faq:underwriting"],
@@ -885,7 +924,7 @@ function trackerChips(lang: Lang): Widget {
   ]);
 }
 
-async function* status(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
+export async function* status(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   if (!s.verified) {
     if (data.mobile || data.otp || data.lookupAppId || /\b[6-9]\d{9}\b/.test(text) || /\b\d{6}\b/.test(text)) {
@@ -977,7 +1016,7 @@ const FAQ: { re: RegExp; productId?: string; a: { en: string; hi: string; hingli
   },
 ];
 
-async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator<Out> {
+export async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
   if (!text) {
     yield* say(tr("How else can Disha help?", "और किस तरह मदद करें?", "Aur kis tarah madad karein?"));
