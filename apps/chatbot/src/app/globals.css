@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-indigo: #2a2076;
+  --color-indigo-600: #3a2f94;
+  --color-indigo-100: #dcd9f2;
+  --color-indigo-50: #eeedf8;
+  --color-sky: #00b4ee;
+  --color-sky-600: #0094c4;
+  --color-sky-50: #e6f7fd;
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #1a1a2e;
+  --color-ink-muted: #5b5f73;
+  --color-line: #e7e8f0;
+  --color-good: #1f9d63;
+  --color-warn: #e0a100;
+  --color-bad: #d14343;
+  --font-sans: var(--font-jakarta), var(--font-deva), var(--font-tamil), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --shadow-soft: 0 1px 2px rgb(26 26 46 / 0.04), 0 8px 24px -8px rgb(42 32 118 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(26 26 46 / 0.05), 0 16px 40px -12px rgb(42 32 118 / 0.22);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html, body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(hi), :lang(mr), :lang(ta) {
+  line-height: 1.7;
+}
+
+.brand-gradient {
+  background-image: linear-gradient(135deg, #2a2076 0%, #3a3fb0 45%, #00b4ee 100%);
+}
+
+.text-gradient {
+  background-image: linear-gradient(135deg, #2a2076 10%, #00b4ee 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-sky) var(--fill, 50%), var(--color-indigo-50) var(--fill, 50%));
+  outline: none;
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--color-indigo);
+  box-shadow: 0 2px 8px rgb(42 32 118 / 0.3);
+  cursor: grab; transition: transform 150ms;
+}
+input[type="range"].slider:active::-webkit-slider-thumb { transform: scale(1.15); cursor: grabbing; }
+input[type="range"].slider::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--color-indigo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

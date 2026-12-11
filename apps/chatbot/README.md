@@ -1,5 +1,49 @@
-# Chatbot (customer-facing)
+# Chatbot (customer-facing) · "Disha"
 
-Customer web chat for the SBI Life advisor: homepage with greeting and conversation starters, product enquiry and application-status journeys, guided widgets, Hindi/Hinglish and other Indian languages.
+Customer web chat for the SBI Life advisor demo. A mock SBI Life site with a chat launcher, and a full-page chat app at `/chat`. Not affiliated with SBI Life; all customer data is synthetic.
 
-Framework not chosen yet. The chatbot spec decides it.
+Spec: [Disha chatbot spec](https://claude.ai/artifact/67mp56upfNbsYLGF1aeg67)
+
+## Run it
+
+```bash
+cd apps/chatbot
+npm install
+npm run dev          # http://localhost:3000
+```
+
+`AGENT_MODE=mock` is the default. The `sarvam` adapter (`src/lib/agent/index.ts`) is a stub until the Sarvam Managed Agent and backend exist. The Sarvam service token must only ever live in the server environment, never in browser code or the repo.
+
+## Demo data
+
+| What | Value |
+|---|---|
+| OTP (any number) | `123456` (3 wrong tries lock the number for 5 minutes) |
+| Returning customer, application under review | mobile `9876500001` (Ramesh), app `SBIL-2026-004812`, DOB `1988-06-14` |
+| Returning customer, approved app + saved draft | mobile `9876500002` (Priya), app `SBIL-2026-004779`, DOB `1993-02-03` |
+
+## What is in the first cut
+
+- Landing: mock SBI Life site, category tiles, launcher with nudge. Desktop opens a 420px side panel; mobile opens `/chat`.
+- Chat home: greeting, disclosure, "continue where you left off", four starters, language switcher (English, Hindi, Hinglish, Marathi, Tamil).
+- Journey A, product enquiry to application: discovery chips → plan carousel → compare table → cover sliders with indicative premium → OTP → form steps → ID and income upload with extraction check → review card → explicit Confirm → submit → status tracker, plus a filled proposal PDF (`/api/pdf/[id]`).
+- Journey B, application status: by mobile + OTP, or by application ID + DOB.
+- Friendly thinking steps and source chips on answers; avatar moods.
+- Guards: confirmation token (submit only works after the customer taps Confirm on the latest draft), prompt-injection refusal, out-of-scope topics, "talk to a human" callback, admit-and-escalate on unknown questions.
+
+## Layout
+
+```
+src/app/            pages (/, /chat) and API routes (chat stream, confirm, session, upload, quote, pdf)
+src/lib/agent/      agent adapter + mock agent state machine and copy
+src/lib/            types, i18n, products (KB stand-in), in-memory store, formatting
+src/components/     landing, chat shell, avatar, widgets
+```
+
+## Known gaps (first cut)
+
+- Mock agent with scripted replies and a regex FAQ instead of the Sarvam agent + knowledge base.
+- Agent replies in Marathi and Tamil fall back to English; UI chrome is translated.
+- Document extraction is simulated; store is in-memory (resets on restart).
+- Premiums are synthetic indicative numbers, not SBI Life rates.
+- Custom components on Tailwind + Motion instead of shadcn/ui; SVG + Motion avatar instead of Rive.

@@ -1,0 +1,125 @@
+import { randomUUID } from "crypto";
+import type { Lang } from "./types";
+
+// In-memory demo store. Replaced by the FastAPI backend + Postgres in the next cut.
+export type AppStatus = "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
+
+export type Application = {
+  id: string;
+  customerMobile: string;
+  productId: string;
+  productName: string;
+  cover: number;
+  term: number;
+  premium: number;
+  status: AppStatus;
+  history: { status: AppStatus; at: string }[];
+  customerReason?: string;
+  details: Record<string, string>;
+  dob: string;
+};
+
+export type Customer = { mobile: string; name: string; dob: string; city?: string; lang?: Lang };
+
+export type Draft = {
+  productId?: string;
+  cover?: number;
+  term?: number;
+  riders: string[];
+  premium?: number;
+  fields: Record<string, string>;
+  version: number;
+  step: string;
+  progress: number;
+};
+
+export type Session = {
+  id: string;
+  lang: Lang;
+  state: string;
+  goal?: string;
+  dob?: string;
+  family?: string;
+  income?: string;
+  smoker?: boolean;
+  shortlisted: string[];
+  mobile?: string;
+  pendingMobile?: string;
+  otpAttempts: number;
+  verified: boolean;
+  intent?: "apply" | "status";
+  draft: Draft;
+  formStep: number;
+  uploads: string[];
+  confirmTokens: Map<string, number>;
+  usedTokens: Set<string>;
+  submittedId?: string;
+  fails: number;
+  lastActive: number;
+};
+
+type DB = {
+  sessions: Map<string, Session>;
+  customers: Map<string, Customer>;
+  applications: Map<string, Application>;
+  drafts: Map<string, Draft>;
+  seq: number;
+};
+
+const g = globalThis as unknown as { __dishaDb?: DB };
+
+function seed(): DB {
+  const db: DB = { sessions: new Map(), customers: new Map(), applications: new Map(), drafts: new Map(), seq: 4820 };
+  const ramesh: Customer = { mobile: "9876500001", name: "Ramesh Kumar", dob: "1988-06-14", city: "Lucknow" };
+  const priya: Customer = { mobile: "9876500002", name: "Priya Sharma", dob: "1993-02-03", city: "Pune" };
+  db.customers.set(ramesh.mobile, ramesh);
+  db.customers.set(priya.mobile, priya);
+  db.applications.set("SBIL-2026-004812", {
+    id: "SBIL-2026-004812", customerMobile: ramesh.mobile, productId: "smart-shield-plus", productName: "SBI Life Smart Shield Plus",
+    cover: 10000000, term: 30, premium: 14820, status: "UNDER_REVIEW", dob: ramesh.dob,
+    history: [{ status: "SUBMITTED", at: "2026-12-08" }, { status: "UNDER_REVIEW", at: "2026-12-08" }], details: {},
+  });
+  db.applications.set("SBIL-2026-004779", {
+    id: "SBIL-2026-004779", customerMobile: priya.mobile, productId: "smart-platina-plus", productName: "SBI Life Smart Platina Plus",
+    cover: 2500000, term: 15, premium: 120000, status: "APPROVED", dob: priya.dob,
+    history: [{ status: "SUBMITTED", at: "2026-12-02" }, { status: "UNDER_REVIEW", at: "2026-12-02" }, { status: "APPROVED", at: "2026-12-05" }], details: {},
+  });
+  db.drafts.set(priya.mobile, {
+    productId: "smart-scholar-plus", cover: 1500000, term: 15, riders: [], premium: 108000, fields: { fullName: "Priya Sharma" }, version: 1, step: "collect", progress: 60,
+  });
+  return db;
+}
+
+export const db: DB = g.__dishaDb ?? (g.__dishaDb = seed());
+
+export function getSession(id: string, lang: Lang): Session {
+  let s = db.sessions.get(id);
+  if (!s) {
+    s = {
+      id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
+      draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
+      confirmTokens: new Map(), usedTokens: new Set(), fails: 0, lastActive: Date.now(),
+    };
+    db.sessions.set(id, s);
+  }
+  s.lang = lang;
+  s.lastActive = Date.now();
+  return s;
+}
+
+export function issueConfirmToken(sessionId: string, version: number): string | null {
+  const s = db.sessions.get(sessionId);
+  if (!s || s.draft.version !== version) return null;
+  const tok = randomUUID();
+  s.confirmTokens.set(tok, version);
+  return tok;
+}
+
+export function nextAppId(): string {
+  db.seq += 1;
+  return `SBIL-2026-00${db.seq}`;
+}
+
+export function appsFor(mobile: string) {
+  return [...db.applications.values()].filter((a) => a.customerMobile === mobile);
+}
