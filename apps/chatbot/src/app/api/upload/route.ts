@@ -1,10 +1,13 @@
 import type { NextRequest } from "next/server";
 import { randomUUID } from "crypto";
-import { holdUpload } from "@/lib/uploads";
+import { extractAndStore } from "@/lib/agent/sarvam/extract";
+
+// Live agent turns (several tool rounds) and document extraction can take tens of seconds.
+export const maxDuration = 120;
 
 // Demo upload: accepts the file, checks type and size, and returns an id.
-// With AGENT_MODE=sarvam the bytes are held briefly in memory for the doc-extractor agent; otherwise the mock
-// agent simulates extraction.
+// With AGENT_MODE=sarvam, images are read by the doc-extractor agent right here, while the bytes are in hand,
+// and only the extracted fields are kept (the file itself is not stored). Otherwise the mock simulates it.
 export async function POST(req: NextRequest) {
   const form = await req.formData();
   const file = form.get("file");
@@ -13,7 +16,11 @@ export async function POST(req: NextRequest) {
   if (!/^(image\/(png|jpe?g|webp)|application\/pdf)$/.test(file.type)) return Response.json({ error: "bad_type" }, { status: 415 });
   const uploadId = randomUUID();
   if (process.env.AGENT_MODE === "sarvam" && file.type.startsWith("image/")) {
-    holdUpload(uploadId, new Uint8Array(await file.arrayBuffer()), file.type, file.name);
+    try {
+      await extractAndStore(uploadId, new Uint8Array(await file.arrayBuffer()), file.type, file.name);
+    } catch (e) {
+      console.error("extraction failed; the chat will fall back to the simulated reader", e);
+    }
   }
   return Response.json({ uploadId, name: file.name, size: file.size });
 }

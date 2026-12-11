@@ -1,16 +1,17 @@
 """Customer API. Called only by the chatbot's server routes (X-Service-Key), never from a browser."""
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import service_key
 from ..db import get_db
-from ..models import Application, ChatSession, Customer, CustomerMessage, ToolCall, Turn, now
+from ..models import Application, ChatSession, Customer, CustomerMessage, KVState, ToolCall, Turn, now
 from ..services import applications as svc
 from ..services import pdf
 
@@ -207,3 +208,36 @@ def session_updates(session_id: str, mobile: str | None = None, db: Session = De
                 sess.turns.append(Turn(role="staff", text=msg.text))
     db.commit()
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Chat-server state. The chatbot keeps no state between requests on its own instances; it loads and saves the
+# conversation state here (see apps/chatbot/src/lib/persist.ts).
+
+STATE_KEY = r"^(session|draft|customer|upload):[A-Za-z0-9_.:-]{1,180}$"
+
+
+class StateIn(BaseModel):
+    value: dict[str, Any]
+
+
+@router.get("/state/{key}")
+def get_state(key: str = Path(pattern=STATE_KEY), db: Session = Depends(get_db)):
+    row = db.get(KVState, key)
+    if not row:
+        raise HTTPException(404, "not found")
+    return {"key": key, "value": row.value}
+
+
+@router.put("/state/{key}")
+def put_state(body: StateIn, key: str = Path(pattern=STATE_KEY), db: Session = Depends(get_db)):
+    if len(json.dumps(body.value)) > 512_000:
+        raise HTTPException(413, "state too large")
+    row = db.get(KVState, key)
+    if row:
+        row.value = body.value
+        row.updated_at = now()
+    else:
+        db.add(KVState(key=key, value=body.value))
+    db.commit()
+    return {"key": key, "ok": True}

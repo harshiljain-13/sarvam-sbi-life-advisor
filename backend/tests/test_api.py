@@ -157,3 +157,12 @@ def test_chat_log_feeds_conversations(client, admin):
                 "assistant_text": "Zaroor", "latency_ms": 900, "tool_calls": [{"name": "get_quote", "duration_ms": 120}]})
     conv = client.get("/v1/staff/conversations/sess-log", headers=admin).json()
     assert [i["type"] for i in conv["items"]].count("tool") == 1
+
+
+def test_chat_state_round_trip_and_key_rules(client):
+    assert client.get("/v1/state/session:abc").status_code in (401, 403)
+    assert client.get("/v1/state/session:abc", headers=SVC).status_code == 404
+    assert client.put("/v1/state/session:abc", headers=SVC, json={"value": {"state": "discover"}}).status_code == 200
+    assert client.put("/v1/state/session:abc", headers=SVC, json={"value": {"state": "review"}}).status_code == 200
+    assert client.get("/v1/state/session:abc", headers=SVC).json()["value"] == {"state": "review"}
+    assert client.put("/v1/state/applications:x", headers=SVC, json={"value": {}}).status_code == 422

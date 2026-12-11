@@ -22,7 +22,7 @@ pytest           # 35 tests: rules engine, consent, state machine, round trips, 
 ruff check .
 ```
 
-Migrations: local dev uses SQLite and `create_all`. For Postgres (Supabase), set `DATABASE_URL` and run `alembic upgrade head`. The initial migration also installs the audit-log triggers that block UPDATE and DELETE.
+Migrations: local dev uses SQLite and `create_all`. For Postgres (Render, see `docs/DEPLOY.md`), set `DATABASE_URL` and run `alembic upgrade head`. The initial migration also installs the audit-log triggers that block UPDATE and DELETE.
 
 ## Environment
 
@@ -32,7 +32,7 @@ Migrations: local dev uses SQLite and `create_all`. For Postgres (Supabase), set
 | `SESSION_SECRET` | dev value | Signs staff session tokens. Set a long random value when deployed |
 | `CHATBOT_SERVICE_KEY` | `dev-service-key` | The chatbot's server routes send it as `X-Service-Key`. Never sent from a browser |
 | `CORS_ORIGINS` | `http://localhost:3001,http://localhost:3000` | Staff portal origin(s) |
-| `UW_ASSIST_MODE` | `mock` | `sarvam` calls the staff-only assistant agent (stub, falls back to mock) |
+| `UW_ASSIST_MODE` | `mock` | `sarvam` calls the staff-only `uw-assistant` agent (falls back to mock if Sarvam is unavailable) |
 | `SARVAM_API_KEY`, `SARVAM_UW_AGENT_ID` | empty | Server-side only |
 | `SLA_HOURS` | `24` | Queue SLA |
 | `SEED_ON_START` | `true` | Seed when the database is empty |

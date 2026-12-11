@@ -62,6 +62,17 @@ class ChatSession(Base):
     tool_calls: Mapped[list["ToolCall"]] = relationship(order_by="ToolCall.id", cascade="all, delete-orphan")
 
 
+class KVState(Base):
+    """Chat-server working state (conversation state, saved drafts, upload extractions), keyed by the chatbot.
+    Lets the chatbot run on stateless serverless instances. Not business data: applications live in their own
+    tables. Keys look like session:<id>, draft:<mobile>, customer:<mobile>, upload:<id>."""
+
+    __tablename__ = "kv_state"
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
 class Turn(Base):
     __tablename__ = "turns"
     id: Mapped[int] = mapped_column(primary_key=True)
