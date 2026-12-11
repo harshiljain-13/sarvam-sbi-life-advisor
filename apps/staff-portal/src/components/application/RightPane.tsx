@@ -436,7 +436,7 @@ function DecisionForm({ d, onDone }: { d: Detail; onDone: () => void }) {
             <b>{d.customer}</b> will see this in their Disha chat in <b>{LANGS[d.lang] ?? d.lang}</b>, with SMS and WhatsApp previews.
             {action === "request_info" ? " The case moves to Awaiting customer until they reply." : " This closes the case."}
           </p>
-          <blockquote className="rounded-md border-l-2 border-brand bg-slate-50 px-3 py-2 text-slate-800">{msg}</blockquote>
+          <blockquote className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-slate-800">{msg}</blockquote>
           {isOverride && (
             <p className="text-amber-800">
               <Badge tone="amber">Override</Badge> {override}
