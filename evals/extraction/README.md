@@ -67,3 +67,9 @@ optimistic number. The two critical failures left are real: X062 (Form 16 with t
 returned 8,50,000 at confidence 0.95 instead of null) and X052 (a very dark Form 16: one PAN digit misread at 0.6).
 The backend's cross-check against what the customer typed (UW-DOC-01, refer on mismatch) is the second line of
 defence for exactly these.
+
+**Live since 2026-12-11 23:47 UTC:** prompt v2 is deployed as the live `doc-extractor` (v3; roll back with
+`Versions(client).rollback("01M9K49QFTDM5HJGM6XYV659AZ", 2)`). Re-run against the live agent
+(`20261211-2348-live-v3.md`): 99 / 112 again, but 3 critical XF01: X062 and X052 as above, plus X063 (bank statement
+with the period cropped: dates returned instead of null). The cases that fail differ slightly between runs at
+temperature 0, so one run is not enough to call a fix; pass^k over repeats is the next step for this set.
