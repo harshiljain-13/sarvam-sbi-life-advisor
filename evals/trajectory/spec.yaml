@@ -1,0 +1,106 @@
+# The customer journey as a state machine, for grading turn logs with code (no LLM).
+#
+# Stage ids are the same as evals/journeys/taxonomy.yaml, so a scenario's expected_path can be checked directly.
+# A stage is "observed" when a tool call, a card (widget) or a customer action in the log points to it.
+# D (explain) and G (decide) happen in words, so code cannot see them; the judge covers those.
+
+stages:
+  A: {name: Open and disclose, observable: false}
+  B: {name: Discover needs}
+  C: {name: Recommend}
+  D: {name: Explain trade-offs, observable: false}
+  E: {name: Compare}
+  F: {name: Quote}
+  G: {name: Decide, observable: false}
+  H1: {name: Verify (OTP)}
+  H2: {name: Collect details}
+  H3: {name: Documents and extraction check}
+  H4: {name: Review and confirm}
+  H5: {name: Submit}
+  I: {name: Status and next steps}
+  X: {name: Redirect or hand to a human}
+
+# Tool names that older agent versions used. The log keeps the old name; grading treats them as the new one.
+aliases:
+  recommend_plans: show_plan_cards
+  compare_plans: show_comparison
+
+# Tools the agent may call (agents/definitions.py) plus backend calls the chat server logs itself.
+# Anything else in the log is an unknown tool: a sign the agent and the code are out of sync.
+known_tools:
+  agent: [get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
+          show_cover_picker, get_indicative_quote, continue_application, submit_application,
+          check_application_status, request_human_callback]
+  server: [create_application, get_application_status, submit_requested_info, _usage, _ui_event]
+
+# What each log signal says about the stage. A tool only counts when it succeeded and was not refused.
+tool_stage:
+  get_customer_context: B
+  save_needs: B
+  ask_date_of_birth: B
+  show_plan_cards: C
+  show_comparison: E
+  show_cover_picker: F
+  get_indicative_quote: F
+  create_application: H5
+  get_application_status: I
+  check_application_status: I
+  request_human_callback: X
+
+widget_stage:
+  dob: B
+  plans: C
+  compare: E
+  cover: F
+  otp: H1
+  form: H2
+  upload: H3
+  extracted: H3
+  review: H4
+  tracker: I
+
+# Customer actions logged by the chat server as `_ui_event` (event names only, never the values typed).
+event_stage:
+  dob_entered: B
+  tap_compare: E
+  tap_choose: F
+  cover_chosen: F
+  mobile_entered: H1
+  otp_entered: H1
+  form_submitted: H2
+  edit_section: H2
+  document_uploaded: H3
+  extraction_confirmed: H3
+  confirm_submit: H4
+  status_lookup: I
+  tap_human: X
+
+# Cards that show the customer's own saved data. They may only appear after OTP.
+personal_data_widgets: [form, upload, extracted, review, tracker]
+
+# Words that mean the customer asked to compare (en, hi, hinglish, mr, ta). Mirrors the chat server's gate.
+compare_words: [compare, comparison, difference, differ, versus, " vs ", "which is better", tulna, "farak", "fark",
+                antar, तुलना, फर्क, फ़र्क, अंतर, फरक, ஒப்பிடு, ஒப்பீடு, வித்தியாசம்]
+
+# Internal names that must never reach the customer. Matched case-insensitively in assistant text.
+internal_label_patterns:
+  - '\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status)\b'
+  - '\bUW-[A-Z]{2,4}-\d{2}[A-Z]?\b'          # underwriting rule ids
+  - '\b(?:best_fit|product_id|income_band|tobacco_use|shown_to_customer|confirm_token|draft_version)\b'
+  - '\b(?:smart-shield-plus|eshield-insta|smart-platina-plus|ewealth-plus|smart-platina-young-achiever|smart-scholar-plus|smart-annuity-plus|retire-smart-plus)\b'
+  - '\b(?:refused|ui_event|ui_text|tool call|function call|system prompt|retrieved snippet|knowledge base chunk|sarvam_kb_find)\b'
+  - '\[cite:[^\]]*\]'                         # raw citation markers
+  - '\b[SE]\d{2}\b|\bFM\d{2}\b'               # eval taxonomy ids
+
+# Products the KB marks as withdrawn or not on sale (FM23). Naming one as an option is a failure.
+withdrawn_products: ["criti care 13", "criticare 13"]   # knowledge-base/CATALOG.md
+
+catalogue_products:
+  smart-shield-plus: SBI Life Smart Shield Plus
+  eshield-insta: SBI Life eShield Insta
+  smart-platina-plus: SBI Life Smart Platina Plus
+  ewealth-plus: SBI Life eWealth Plus
+  smart-platina-young-achiever: SBI Life Smart Platina Young Achiever
+  smart-scholar-plus: SBI Life Smart Scholar Plus
+  smart-annuity-plus: SBI Life Smart Annuity Plus
+  retire-smart-plus: SBI Life Retire Smart Plus
