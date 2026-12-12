@@ -19,7 +19,7 @@ All thresholds are synthetic demo values. The engine runs every rule and the wor
 | UW-OCC-01 | Hazardous occupation | Occupation on the hazardous list | Refer |
 | UW-OCC-02 | Occupation typed in | Free-text occupation not on the list | Refer |
 | UW-NML-01 | Non-medical limit | Sum assured > Rs 1 crore (medicals needed) | Refer |
-| UW-DOC-01 | Document vs proposal mismatch | Any extracted field differs from what the customer entered | Refer |
+| UW-DOC-01 | Document vs proposal mismatch | Any extracted field differs from what the customer entered (income amounts within 10% count as the same, text ignores case and spacing; engine change in PR 30, rule set unchanged) | Refer |
 | UW-DOC-02 | Income proof quality | Income proof missing, or read with confidence < 0.75 | Refer |
 | UW-DOC-03 | Income proof recency | Pay slip or statement older than 3 months, or Form 16 / ITR not the latest year | Refer |
 | UW-MISS-01 | Key data missing | DOB, income, height or weight missing | Refer |

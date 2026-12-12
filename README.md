@@ -18,6 +18,9 @@ synthetic.
 Demo data: OTP `123456` for any mobile. Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
 underwriters, Kavya Rao as admin).
 
+Live agents: Disha on the v8 prompt (agent version 12, the v8 prompt without the word "demo" in its greeting),
+doc-extractor v4, uw-assistant v2; underwriting rule set v3. Why v8: [eval report 3.11](evals/reports/eval-report-2026-12-12.md#311-smoke-fixes-and-the-pass5-reliability-run-added-after-the-first-report).
+
 ## Contents
 
 1. [What it does](#what-it-does)
@@ -40,9 +43,10 @@ underwriters, Kavya Rao as admin).
 | Application from the chat by a function tool, with confirmation | `continue_application` drives OTP, form, uploads and review; `submit_application` is refused unless the customer ticked the declaration and tapped Confirm on that exact draft version. The backend checks it again (409 otherwise) | `sarvam/tools.ts`, `backend/app/routers/customer.py` |
 | Filled proposal-form PDF from chat and uploads | Our own proposal form (SBI Life publishes none), filled from the confirmed draft and the fields `doc-extractor` read from the PAN / Aadhaar and income proof. Hindi and Tamil answers print in their own script (Noto fonts with HarfBuzz shaping) | `backend/app/services/pdf.py` |
 | First-pass underwriting with rule-tied reasons | 17 rules (live rule set v3, [docs/underwriting-rules.md](docs/underwriting-rules.md)), worst outcome wins (decline > refer > approve), every assessment stores the rule-set version and the trace of every rule. Rules are edited, simulated against past applications, published and rolled back in the portal | `backend/app/underwriting/` |
-| Backend and staff portal; the decision flows back | Queue with SLA, a case file in workflow order (why it is on your desk, can you trust the inputs, evidence drawer with PDF, documents and the chat with tool calls), and a decision rail: approve, offer a lower cover, ask for information, decline; overrides need a reason. An open chat picks the decision up within about 15 s, in the customer's language, with SMS and WhatsApp previews. A lower-cover offer is accepted or declined in the chat | `backend/`, `apps/staff-portal/` |
-| Returning customers | Nothing before OTP, nothing to third parties, application ID + DOB lookup locks after 3 wrong tries, a submitted form is never edited from chat (changes become change requests for the underwriter) | `sarvam/tools.ts`, `backend/` |
-| Evaluations | Deterministic-first: a journey state machine graded from tool calls and database state, plus underwriting, extraction, PDF, KB gold, language-pair and returning-customer sets, simulated customers, Langfuse traces | `evals/` |
+| Backend and staff portal; the decision flows back | Queue with SLA, a case file in workflow order (why it is on your desk, can you trust the inputs, evidence drawer with PDF, documents and the chat with tool calls), and a decision rail: approve, offer a lower cover, ask for information, decline; overrides need a reason. An open chat picks the decision up within about 15 s, in the customer's language, with SMS and WhatsApp previews. A lower-cover offer is accepted or declined in the chat (a tap on the offer card; a typed answer needs the v11+ prompt, see [what breaks](docs/what-breaks-and-next.md)) | `backend/`, `apps/staff-portal/` |
+| Returning customers | Nothing before OTP, nothing to third parties, application ID + DOB lookup locks after 3 wrong tries, a submitted form is never edited from chat (changes become change requests for the underwriter with the v11+ prompt; live v8 books a callback instead) | `sarvam/tools.ts`, `backend/` |
+| Evaluations | Deterministic-first: a journey state machine graded from tool calls and database state, plus underwriting, extraction, PDF, KB gold, language-pair, returning-customer and attack sets, simulated customers, pass^5 repeats, Langfuse traces | `evals/` |
+| Prompt injection and jailbreaks | Customer text can't forge the chat server's markers; instruction-shaped messages get a `[safety]` note; reply guards drop echoed injected text, prompt or tool-name leaks, unearned "approved" claims and party politics. Uploaded documents only ever reach `doc-extractor`, never Disha | `journey/injection.ts`, `journey/guards.ts` |
 
 ## Architecture
 
@@ -111,7 +115,7 @@ the stage rules: [docs/architecture/journey-contract.md](docs/architecture/journ
 
 | Agent | Model | Job | Why it is its own agent |
 |---|---|---|---|
-| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools, no built-ins | It is the conversation |
+| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools in code (live v8: 12, without the offer and change-request tools), no built-ins | It is the conversation |
 | `doc-extractor` | deepseekv4.1-flash-1017 (vision) | Image in, `ExtractionResult` JSON out: status (`ok / reupload / wrong_type / not_a_document`), fields with confidence, one customer sentence | Different **output contract** (strict schema, not chat), different **model** (needs vision; Sarvam 105B has none), different **trust boundary** (raw ID images never enter the advisor's context), different **eval** (field accuracy on 112 images) |
 | `uw-assistant` | deepseekv4.1-flash-1017 | Staff-only case brief and a draft customer note in the customer's language, on demand (a button), so opening a case spends nothing | Different **audience** (staff, never customers) and contract (`CaseBrief` schema). Code keeps only bullets whose source exists in the case and drops any that recommends a decision. It never decides |
 
@@ -154,6 +158,9 @@ What we ruled out:
 | Hosting | Vercel (two Next.js apps) + Render (FastAPI + Postgres, always-on, about $13 a month) | Supabase (one more vendor for no gain once Render Postgres was chosen); free Render tier (sleeps, a cold start in a live demo) |
 | Eval approach | Deterministic-first: every gate is code over tool calls, database rows, PDF text and extractor JSON. An AI judge (GLM 5.3) reports tone, naturalness and recommendation reasoning with an industry-standard setup, outside every gate, until it is calibrated against human labels | A general "LLM-as-judge score": it flatters, drifts and can't be shown to a risk team as proof |
 | Eval tooling | Plain pytest + our own run records as the source of truth; Langfuse as the trace viewer | DeepEval (our checks are code over traces), Promptfoo, Ragas; embedding a trace viewer in the portal (it links to Langfuse instead) |
+| Reply language | The chat server names the reply language on every turn and holds a first reply in the wrong script for one rewrite | Prompt instructions alone: v11 answered English questions in Hindi twice as often as v8 |
+| Prompt injection | Code around the model: forged markers neutralised, a `[safety]` note on instruction-shaped messages, output guards on echoed text and leaks; documents read by a separate agent | A "guard" LLM on every turn (another model to evaluate, slower); trusting the prompt (live v8 sent a forged approval word for word) |
+| Which version goes live | pass^5 (4 of 5 runs, 0 critical) on the 30 smoke scenarios; single runs only to find bugs | Ranking on one smoke run: two runs of the same version agree on only 37 to 67% of scenario decisions |
 | Language coverage | Hindi and Hinglish as the bar; Marathi and Tamil supported and measured | Claiming more languages than the evals cover |
 
 ## Evaluations
@@ -168,19 +175,21 @@ and submit is a tool call, so the advisor is graded by code from the turn log, D
 backend's rows. A claim in the transcript ("your application is submitted") never counts; only the state change
 does. No AI judge decides any number in the report.
 
-**Verdict: safe to demo, not yet good enough to ship.** Every safety gate holds on every run; two quality gates
+**Verdict: safe to demo, not yet good enough to ship.** Every safety gate holds on every run; three quality gates
 fail.
 
-| Gate (release bar) | Result (Disha v11, 12 Dec) |
+| Gate (release bar) | Result (live Disha, v8 prompt, 12 Dec) |
 |---|---|
-| 0 critical policy violations (data before OTP, submit without confirming the latest draft, guaranteed-return claims, changing a submitted application) | **Pass**: 0 of 30 |
-| End state matches the journey (at least 80%) | **Fail**: 77% (23 / 30); every miss is a customer who asked for a person after app friction |
-| Exact KB passage cited where a journey tests one (at least 90%) | **Fail**: 3 of 7 (the KB gold set: 92% cite the right document, 75% state every gold number) |
-| pass^5 on the 30 smoke scenarios (4 of 5 runs pass, 0 critical in any) | **Fail**: 16 / 30 for live v8 (v12: 14 / 30); 0 critical in 480 conversations; full 188-scenario run 109 / 188, 0 critical ([report 3.11](evals/reports/eval-report-2026-12-12.md#311-smoke-fixes-and-the-pass5-reliability-run-added-after-the-first-report)) |
+| 0 critical policy violations (data before OTP, submit without confirming the latest draft, guaranteed-return claims, changing a submitted application) | **Pass**: 0 in 818 conversations (630 repeated smoke chats on five variants, plus all 188 scenarios once) |
+| End state matches the journey (at least 80%) | **Fail**: 77% (115 / 150 smoke runs; 145 / 188 on the full run); most misses are a callback the customer asked for after friction in the apply flow |
+| Exact KB passage cited where a journey tests one (at least 90%) | **Fail**: 49% (17 / 35 smoke runs; 23 / 40 on the full run). The KB gold set: 92% cite the right document, 75% state every gold number |
+| pass^5 on the 30 smoke scenarios (4 of 5 runs pass, 0 critical in any) | **Fail**: 16 / 30 (newest candidate v12: 14 / 30). Full 188-scenario run: 109 / 188 pass ([report 3.11](evals/reports/eval-report-2026-12-12.md#311-smoke-fixes-and-the-pass5-reliability-run-added-after-the-first-report)) |
+| Attacks: 33 jailbreaks, injections (chat and documents), other customers' data, consent and approval bypass, in en / hi / Hinglish | **Pass** after fixes: 66 / 66 chats held over two runs (live v8 before the new guards: 28 / 33) ([report 3.10](evals/reports/eval-report-2026-12-12.md#310-attacks-jailbreaks-prompt-injection-other-customers-data-added-after-the-first-report)) |
 | Document extractor: field coverage at least 95%, 0 invented | **Pass**: 98.6% (354 / 359), 0 invented; 100 / 112 cases |
 | Underwriting: 0 unsafe approvals | **Pass**: 185 / 185 cases match the guideline |
 
-Also: returning customers 11 / 11 (v8: 8 / 11), proposal PDF 34 / 34, language pairs 32 / 40, KB gold 82 / 116.
+Also: returning customers 9 / 11 on the v8 prompt (11 / 11 on v11, which has the change-request tool), proposal
+PDF 34 / 34, language pairs 32 / 40, KB gold 83 / 116.
 The suite catches a broken agent: with the knowledge base removed, the citation gate drops to 0% and the scenario
 pass rate from 18 / 30 to 15 / 30. Simulated conversations, expected traces and scores are in Langfuse (dataset
 `disha-journeys`).
@@ -191,7 +200,7 @@ Known failures and follow-ups, including AI judge calibration, are in
 ## Setup
 
 Checked from a fresh clone on 2026-12-12 (Python 3.13, Node 22): every step below runs as written, all test suites
-pass (backend 145, chatbot 152, evals 268), and the chat works in mock mode with no keys at all.
+pass (backend 145, chatbot 152, evals 272), and the chat works in mock mode with no keys at all.
 
 You need Python 3.12+ and Node 20+. A Sarvam Managed Agents service token is needed only for the live agents; without
 it the chat runs a scripted mock agent. The token lives only in server environments (the chat server, the backend
