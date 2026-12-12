@@ -18,6 +18,8 @@ export type Application = {
   history: { status: AppStatus; at: string }[];
   customerReason?: string;
   infoRequest?: InfoRequest | null;
+  // The language the customer applied in. Staff messages are written in it, so its cards use it too.
+  lang?: string;
   changeRequests?: { kind: string; status: string }[];
   lastMessage?: string | null;
   details: Record<string, string>;

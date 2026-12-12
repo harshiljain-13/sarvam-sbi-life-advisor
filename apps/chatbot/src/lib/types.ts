@@ -43,10 +43,12 @@ export type Widget =
   | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string }[] }
   | { kind: "review"; id: string; draftVersion: number; sections: { id: string; title: string; rows: { label: string; value: string }[] }[]; declaration: string }
   // A lower cover the underwriter can approve. Numbers come from the backend's offer, never from the model.
-  | { kind: "offer"; id: string; applicationId: string; product: string; previousCover: number; offeredCover: number; premium: number }
+  | { kind: "offer"; id: string; applicationId: string; product: string; previousCover: number; offeredCover: number; premium: number; lang?: Lang }
   | {
       kind: "tracker";
       id: string;
+      // The application's language; the card's own labels use it (else the UI language).
+      lang?: Lang;
       applicationId: string;
       product: string;
       stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[];

@@ -58,13 +58,15 @@ export function VerdictBadge({ verdict }: { verdict: string | null | undefined; 
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const tone = ({ approved: "green", rejected: "red", awaiting_customer: "blue", in_review: "indigo", underwriting_done: "slate" } as const)[status as "approved"] ?? "slate";
+// `returned`: the customer answered a request or an offer and the case is back in the queue. It is not "New".
+export function StatusBadge({ status, returned }: { status: string; returned?: boolean }) {
+  const back = returned && status === "underwriting_done";
+  const tone = back ? "blue" : ({ approved: "green", rejected: "red", awaiting_customer: "blue", in_review: "indigo", underwriting_done: "slate" } as const)[status as "approved"] ?? "slate";
   const Icon = status === "awaiting_customer" ? Hourglass : status === "in_review" ? Clock : null;
   return (
     <Badge tone={tone}>
       {Icon && <Icon aria-hidden />}
-      {STATUS_LABEL[status] ?? status}
+      {back ? "Back from customer" : STATUS_LABEL[status] ?? status}
     </Badge>
   );
 }

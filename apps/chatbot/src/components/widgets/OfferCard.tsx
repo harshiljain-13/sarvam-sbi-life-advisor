@@ -9,7 +9,9 @@ import { inr, inrExact } from "@/lib/format";
 
 // A lower cover the underwriter can approve. The numbers come from the backend's offer for this application.
 // A tap sends the answer straight to the server's deterministic offer step (no model in between).
-export function OfferCard({ widget, lang, active, onAnswer }: WidgetProps<"offer">) {
+export function OfferCard({ widget, lang: uiLang, active, onAnswer }: WidgetProps<"offer">) {
+  // Labels in the application's language (the underwriter's message above it is in that language too).
+  const lang = widget.lang ?? uiLang;
   const [sent, setSent] = useState<"accept" | "decline" | null>(null);
   const answer = (choice: "accept" | "decline") => {
     if (!active || sent) return;
