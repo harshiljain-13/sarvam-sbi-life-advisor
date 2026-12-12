@@ -53,7 +53,6 @@ function summarise(r: unknown): Record<string, unknown> {
 }
 
 export type BackendApp = Application & {
-  lang?: string;
   infoRequest: InfoRequest | null;
   lastMessage: string | null;
 };

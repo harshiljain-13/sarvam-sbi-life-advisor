@@ -5,6 +5,7 @@ import { byId } from "../../products";
 import { T, STEP } from "../copy";
 import { agentHooks, runMockAgent } from "../mock-agent";
 import { readExtraction } from "./extract";
+import { asksForStatus } from "./intents";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool, type TurnCtx } from "./tools";
 import { CITED, collectNumbers, guardText } from "../journey/guards";
@@ -171,6 +172,13 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   const s = getSession(req.sessionId, req.lang);
   if (!DISHA() || isDeterministic(data)) {
     yield* deterministic(req, s);
+    return;
+  }
+  // An unverified customer asking for their status, not mid-application, always gets the status step (OTP or
+  // application id + DOB) in code. The model sometimes answered "no application saved" from an empty session.
+  if (!s.verified && !["verify", "collect", "documents", "review"].includes(s.state) && !tapOf(data) && asksForStatus((req.turn.text ?? "").trim())) {
+    (s.turnGuards ??= []).push({ guard: "status", detail: "unverified status ask: ran the status step in code" });
+    yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, action: "status" } } }, s);
     return;
   }
   const lang: Lang = req.lang;

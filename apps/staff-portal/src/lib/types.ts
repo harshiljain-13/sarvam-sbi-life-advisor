@@ -19,6 +19,7 @@ export type QueueRow = {
   status: Status;
   assignee: { id: number; name: string } | null;
   info_answered: boolean;
+  offer_response?: "accepted" | "declined" | null;
   open_change_requests: number;
 };
 

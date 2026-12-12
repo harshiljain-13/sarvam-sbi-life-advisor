@@ -128,7 +128,7 @@ function CaseView({ d, reload }: { d: Detail; reload: () => void }) {
           </div>
         </div>
         <div className="cstat">
-          <StatusBadge status={d.status} />
+          <StatusBadge status={d.status} returned={!!d.info_request?.answered_at} />
           {open && d.sla_due && (
             <span className={`tag ${sla.breached ? "r" : sla.soon ? "a" : ""}`}>
               <Clock aria-hidden />
@@ -715,9 +715,6 @@ const EVENT: Record<string, string> = {
   "decision.override": "Went against the engine",
   "application.terms_changed": "Cover changed to the accepted offer",
   "application.info_answered": "Customer replied",
-  "customer.info_provided": "Customer replied",
-  "customer.offer_accepted": "Customer accepted the lower cover",
-  "customer.offer_declined": "Customer declined the lower cover",
   "customer.change_requested": "Customer asked for a change",
   "change_request.resolved": "Change request resolved",
 };
