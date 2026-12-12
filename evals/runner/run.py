@@ -38,7 +38,7 @@ from typing import Any
 import requests
 
 from . import sarvam_http as sv
-from .personas import DOCS, all_personas
+from .personas import DOCS, all_personas, income_doc
 from .sim_agent import SIM_MODEL, SimTurn
 
 REPO = Path(__file__).resolve().parents[2]
@@ -354,7 +354,7 @@ class Session:
         return out
 
     def upload(self, w: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
-        kind = "pan" if w["docType"] == "id" else "salary_slip"
+        kind = "pan" if w["docType"] == "id" else income_doc(self.persona)
         path = DOCS / f"{self.persona['id']}-{kind}.jpg"
         r = self.http.post(f"{self.chat}/api/upload", files={"file": (path.name, path.read_bytes(), "image/jpeg")},
                            data={"slot": "id" if w["docType"] == "id" else "income"}, timeout=180)

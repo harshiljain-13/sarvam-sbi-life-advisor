@@ -877,6 +877,20 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
     yield* review(s, lang, {});
     return;
   }
+  // Shown again without an upload (the customer typed instead of using the card): resume where they are, never
+  // from the PAN again. Seen in smoke runs: a correction typed on the income check restarted both uploads.
+  const pending = s.draft.step === "doc-id" ? "id" : s.draft.step === "doc-income" ? "income" : undefined;
+  const read = pending ? s.docs.find((d) => d.doc_type === pending) : undefined;
+  if (read) {
+    yield* say(tr("Here's what we read. You can correct any value right on the card, then confirm.", "यह पढ़ा गया है। कोई भी जानकारी कार्ड पर ही ठीक करके पुष्टि करें।", "Yeh padha gaya hai. Koi bhi value card par hi theek karke confirm kijiye.", "हे वाचले आहे. कोणतीही माहिती कार्डवरच दुरुस्त करून पुष्टी करा.", "இதைப் படித்தோம். எந்த மதிப்பையும் அட்டையிலேயே திருத்தி உறுதிப்படுத்துங்கள்."));
+    yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: read.label, fields: read.extracted.map((x) => ({ key: x.key, label: x.label, value: x.value, confidence: x.confidence })) } };
+    return;
+  }
+  if (s.docs.some((d) => d.doc_type === "id")) {
+    yield* say(tr("Now your income proof, such as a salary slip or ITR.", "अब आय प्रमाण, जैसे वेतन पर्ची या ITR।", "Ab income proof, jaise salary slip ya ITR.", "आता उत्पन्नाचा पुरावा, जसे पगार स्लिप किंवा ITR.", "இப்போது வருமானச் சான்று, சம்பளச் சீட்டு அல்லது ITR போல."));
+    yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "income", title: tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று") } };
+    return;
+  }
   yield* say(tr("Almost there. Please upload a photo ID, like a PAN card. Use a synthetic sample, not a real document.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें। असली नहीं, सिंथेटिक नमूना इस्तेमाल करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye. Asli nahi, synthetic sample use kijiye.", "जवळजवळ झाले. कृपया PAN कार्डसारखे फोटो ID अपलोड करा. खरे नाही, सिंथेटिक नमुना वापरा.", "கிட்டத்தட்ட முடிந்தது. PAN அட்டை போன்ற புகைப்பட ID பதிவேற்றவும். உண்மையானது அல்ல, செயற்கை மாதிரியைப் பயன்படுத்தவும்."));
   yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "id", title: tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") } };
 }

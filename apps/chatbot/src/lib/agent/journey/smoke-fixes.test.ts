@@ -86,3 +86,26 @@ describe("existing application facts for Disha", () => {
     expect(c?.[0]).toMatchObject({ application_id: "SBIL-2026-004779", indicative_premium_yearly: 250_000, term_years: 15 });
   });
 });
+
+describe("documents step shown again", () => {
+  it("resumes at the income check instead of restarting at the PAN upload (J04-04)", async () => {
+    const s = atReview();
+    s.state = "documents";
+    s.draft.step = "doc-income";
+    s.docs = [
+      { doc_type: "id", label: "PAN card", extracted: [{ key: "fullName", label: "Name", value: "THOMAS GEORGE", confidence: 0.97 }] },
+      { doc_type: "income", label: "ITR-V", extracted: [{ key: "annualIncome", label: "Annual income", value: "600000", confidence: 0.9 }] },
+    ];
+    const r = await run(s, "continue_application", {}, turn("this is wrong, I am retired"));
+    expect(r.result.shown_to_customer).toEqual(["extracted"]);
+  });
+  it("asks for the income proof once the ID is read", async () => {
+    const s = atReview();
+    s.state = "documents";
+    s.draft.step = "docs-id-done";
+    s.docs = [{ doc_type: "id", label: "PAN card", extracted: [] }];
+    const r = await run(s, "continue_application", {}, turn("next"));
+    const w = r.events.find((e) => e.type === "widget");
+    expect(w && w.type === "widget" && w.widget.kind === "upload" && w.widget.docType).toBe("income");
+  });
+});

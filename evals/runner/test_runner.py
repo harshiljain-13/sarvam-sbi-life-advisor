@@ -7,7 +7,7 @@ from pathlib import Path
 
 from evals.runner import langfuse_export as lf
 from evals.runner import splits
-from evals.runner.personas import DOCS, all_personas
+from evals.runner.personas import DOCS, all_personas, income_doc
 from evals.runner.run import Session, describe, ui_event
 from evals.runner.sim_agent import SimTurn
 
@@ -30,7 +30,7 @@ def test_every_persona_has_facts_and_documents():
     assert len(ps) == 28
     for pid, p in ps.items():
         assert re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", p["pan"]) and re.fullmatch(r"\d{10}", p["mobile"])
-        assert (DOCS / f"{pid}-pan.jpg").exists() and (DOCS / f"{pid}-salary_slip.jpg").exists()
+        assert (DOCS / f"{pid}-pan.jpg").exists() and (DOCS / f"{pid}-{income_doc(all_personas()[pid])}.jpg").exists()
     assert ps["P21"]["mobile"] == "9876500001" and ps["P21"]["dob"] == "1988-06-14"  # seeded demo customer
 
 
