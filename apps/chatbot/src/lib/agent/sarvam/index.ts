@@ -7,6 +7,8 @@ import { agentHooks, runMockAgent } from "../mock-agent";
 import { readExtraction } from "./extract";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool, type TurnCtx } from "./tools";
+import { collectNumbers, guardText } from "../journey/guards";
+import { personalCardAllowed } from "../journey/stage";
 
 // Live agent (AGENT_MODE=sarvam). Three kinds of turn:
 //  - Secure form steps (OTP, proposal form, uploads, submitting the cover picker, review edits) run the
@@ -113,13 +115,46 @@ function recordConsent(s: Session, data: Record<string, unknown>): boolean {
   return true;
 }
 
+// The secure flow steps run the deterministic agent; this keeps the session's view of the screen and the amounts
+// on its cards up to date, as the function tools do for Disha's own cards.
+async function* deterministic(req: ChatRequest, s: Session): AsyncGenerator<AgentEvent> {
+  const amounts = new Set(s.knownAmounts ?? []);
+  for await (const ev of runMockAgent(req)) {
+    if (ev.type === "widget") {
+      // Tracker cards for a status lookup by application id and date of birth are the one exception: that pair
+      // is the verification there.
+      if (!personalCardAllowed(s, ev.widget.kind) && !(ev.widget.kind === "tracker" && req.turn.data?.lookupAppId)) {
+        (s.turnGuards ??= []).push({ guard: "otp", detail: `${ev.widget.kind} card held back: mobile not verified` });
+        continue;
+      }
+      collectNumbers(ev.widget, amounts);
+      if (ev.widget.kind !== "chips") s.screen = { kind: ev.widget.kind, active: true };
+    } else if (ev.type === "text") collectNumbers(ev.delta, amounts);
+    yield ev;
+  }
+  s.knownAmounts = [...amounts].slice(-400);
+}
+
+// Cards a reply may point at, and the tool that shows each again.
+const RESHOW: Record<string, (s: Session) => [string, Record<string, unknown>] | null> = {
+  cover: (s) => (s.screen?.ids?.[0] ?? s.draft.productId) ? ["show_cover_picker", { product_id: s.screen?.ids?.[0] ?? s.draft.productId }] : null,
+  dob: (s) => (s.dob ? null : ["ask_date_of_birth", {}]),
+  otp: () => ["continue_application", {}],
+  form: () => ["continue_application", {}],
+  upload: () => ["continue_application", {}],
+  extracted: () => ["continue_application", {}],
+  review: () => ["continue_application", {}],
+};
+
+const HEAVY_TURN_TOKENS = 200_000;
+
 export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEvent> {
   const data = (req.turn.data ?? {}) as Record<string, unknown>;
+  const s = getSession(req.sessionId, req.lang);
   if (!DISHA() || isDeterministic(data)) {
-    yield* runMockAgent(req);
+    yield* deterministic(req, s);
     return;
   }
-  const s = getSession(req.sessionId, req.lang);
   const lang: Lang = req.lang;
   if (typeof data.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.dob)) s.dob = data.dob;
   if (typeof data.starter === "string" && STARTER[data.starter]) {
@@ -132,8 +167,13 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   const turn: TurnCtx = { text: (req.turn.text ?? "").trim(), cards: [] };
   if (data.confirmToken && !recordConsent(s, data)) {
     // Stale or reused token: the deterministic flow explains and shows the review card again.
-    yield* runMockAgent(req);
+    yield* deterministic(req, s);
     return;
+  }
+  {
+    const amounts = new Set(s.knownAmounts ?? []);
+    collectNumbers(turn.text, amounts);
+    s.knownAmounts = [...amounts].slice(-400);
   }
 
   yield { type: "avatar", mood: "thinking" };
@@ -163,7 +203,10 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     if (!s.sarvamConversationId) {
       s.sarvamConversationId = await createConversation(DISHA(), `chat-${s.id}`.slice(0, 200), `Disha ${s.id.slice(0, 8)}`);
     }
-    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
+    // A fresh conversation (after a heavy turn) starts with a short recap; the context block carries the facts.
+    const recap = s.freshConversation && s.lastReply ? `[recap] This chat continues an earlier conversation. Your last reply was: ${JSON.stringify(s.lastReply.slice(-400))}\n\n` : "";
+    s.freshConversation = false;
+    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);
@@ -181,12 +224,19 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   // Text is held per block and shown only if no tool call follows it: a block written before a tool call is the
   // model narrating ("searching the documents..."), which the thinking steps already show.
   let block = "";
+  let pointed = false;
+  let turnInputTokens = 0;
   const say = function* (): Generator<AgentEvent> {
     const t = block.trim();
     block = "";
     // The model sometimes writes its answer twice in one turn; keep the first.
     const head = (x: string) => x.replace(/\s+/g, " ").slice(0, 60);
     if (!t || spoken.some((x) => head(x) === head(t))) return;
+    const g = guardText(t, lang, new Set(s.knownAmounts ?? []));
+    for (const h of g.hits) (s.turnGuards ??= []).push(h);
+    if (g.pointsAtCard) pointed = true;
+    const safe = g.text;
+    if (!safe) return;
     if (!anySpoken) {
       yield* closeStep();
       yield { type: "avatar", mood: "speaking" };
@@ -194,8 +244,8 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     }
     if (wroteText) yield { type: "text", delta: "\n\n" };
     wroteText = true;
-    spoken.push(t);
-    yield { type: "text", delta: t };
+    spoken.push(safe);
+    yield { type: "text", delta: safe };
   };
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
@@ -238,7 +288,10 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
           break;
         case "finish": {
           const usage = (ev.messageMetadata as { usage?: unknown })?.usage;
-          if (usage) s.toolLog.push({ name: "_usage", args: {}, result: usage as Record<string, unknown>, ok: true, duration_ms: 0 });
+          if (usage) {
+            s.toolLog.push({ name: "_usage", args: {}, result: usage as Record<string, unknown>, ok: true, duration_ms: 0 });
+            turnInputTokens += Number((usage as { inputTokens?: number }).inputTokens ?? 0) || 0;
+          }
           break;
         }
       }
@@ -268,6 +321,20 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     }
   }
 
+  // The reply pointed at a card that is no longer active: show that card again instead.
+  if (pointed && !turn.cards.length && s.screen && s.screen.active === false) {
+    const next = RESHOW[s.screen.kind]?.(s);
+    if (next) {
+      (s.turnGuards ??= []).push({ guard: "pointer", detail: `showed the ${s.screen.kind} card again` });
+      yield* runTool(s, lang, turn, next[0], next[1]);
+    }
+  }
+  // Cut heavy conversations: the next turn starts a fresh Sarvam conversation, seeded by the context block.
+  if (turnInputTokens > HEAVY_TURN_TOKENS) {
+    (s.turnGuards ??= []).push({ guard: "heavy_turn", detail: `${turnInputTokens} input tokens; next turn starts a fresh conversation` });
+    s.sarvamConversationId = undefined;
+    s.freshConversation = true;
+  }
   yield* closeStep();
   if (spoken.length) s.lastReply = spoken.join("\n\n").slice(-600);
   const used = [...cites.used].map((id) => citeMeta.get(id)).filter(Boolean) as Cite[];

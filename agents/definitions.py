@@ -52,8 +52,12 @@ def get_customer_context() -> dict:
 def save_needs(goal: Optional[Goal] = None, date_of_birth: Optional[str] = None,
                dependants: Optional[Literal["spouse", "spouse_kids", "parents", "none"]] = None,
                income_band: Optional[Literal["lt5", "5to10", "10to25", "gt25"]] = None,
-               tobacco_use: Optional[bool] = None) -> dict:
-    """Save what the customer told you about their needs. Send only the fields you learned.
+               tobacco_use: Optional[bool] = None,
+               risk_appetite: Optional[Literal["low", "medium", "high"]] = None,
+               horizon_years: Optional[int] = None,
+               existing_cover: Optional[int] = None) -> dict:
+    """Save what the customer told you about their needs, as soon as you learn it, even from free text. Send only
+    the fields you learned. A changed answer (for example tobacco) is saved the same way and re-prices the draft.
 
     Args:
         goal: What they want the plan to do.
@@ -61,6 +65,9 @@ def save_needs(goal: Optional[Goal] = None, date_of_birth: Optional[str] = None,
         dependants: Who depends on them financially.
         income_band: Annual income band in rupees: lt5 = under 5 lakh, 5to10, 10to25, gt25 = over 25 lakh.
         tobacco_use: Smoked or used tobacco in the last 12 months.
+        risk_appetite: How much market ups and downs they accept: low = wants guarantees, high = fine with swings.
+        horizon_years: Years until they need the money (for savings, child, retirement goals).
+        existing_cover: Life cover they already have, in rupees (0 if none).
     """
 
 
@@ -89,9 +96,11 @@ def ask_date_of_birth() -> dict:
 
 @function_tool
 def show_plan_cards(goal: Goal) -> dict:
-    """CARD: the best-fit plan and one alternative for this goal, as plan cards with indicative premiums. Use once
-    you have the goal and date of birth (dependants and income make the numbers better), or when the customer asks
-    to see plans or options. Returns the plans and premiums so you can explain the trade-off in two sentences.
+    """CARD: the best-fit plan and one alternative for this goal, as plan cards with indicative premiums. The app
+    ranks them from the saved needs (risk appetite, horizon, age limits, existing cover), so lead with `best_fit`.
+    Use once context.missing_facts is empty, or when the customer asks to see plans or options. Refused with the
+    missing fact otherwise: then ask for that fact. Returns the plans, premiums and a cover guide so you can explain
+    the trade-off in two sentences.
 
     Args:
         goal: The customer's goal.
