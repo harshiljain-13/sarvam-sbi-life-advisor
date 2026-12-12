@@ -44,7 +44,8 @@ export async function extractAndStore(uploadId: string, bytes: Uint8Array<ArrayB
 }
 
 const ID_KEYS = new Set(["fullName", "pan", "dob"]);
-const INCOME_KEYS = new Set(["employer", "annualIncome"]);
+// documentPeriod / assessmentYear carry the document's own date to the underwriting rule UW-DOC-03 (policy G-DOC-3).
+const INCOME_KEYS = new Set(["employer", "annualIncome", "documentPeriod", "assessmentYear"]);
 const KIND_LABEL: Record<string, string> = {
   pan_card: "PAN card", aadhaar_card: "Aadhaar card", salary_slip: "Salary slip", itr: "Income tax return",
   form16: "Form 16", bank_statement: "Bank statement", other: "Document", pan: "PAN card", aadhaar: "Aadhaar card", none: "Image",
@@ -70,6 +71,10 @@ function fromContract(o: Raw): { key: string; label: string; value: string; conf
   else if (monthly && Number(String(monthly.value).replace(/\D/g, ""))) {
     out.push({ key: "annualIncome", label: "Annual income (12 x monthly)", value: String(Number(String(monthly.value).replace(/\D/g, "")) * 12), confidence: Math.min(monthly.confidence, 0.85) });
   }
+  const period = got.get("pay_period") ?? got.get("period_to");
+  if (period) out.push({ key: "documentPeriod", label: got.has("pay_period") ? "Pay period" : "Statement up to", value: String(period.value), confidence: period.confidence });
+  const ay = got.get("assessment_year");
+  if (ay) out.push({ key: "assessmentYear", label: "Assessment year", value: String(ay.value), confidence: ay.confidence });
   return out;
 }
 
