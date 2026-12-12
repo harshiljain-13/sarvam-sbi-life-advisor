@@ -7,7 +7,8 @@
   "dataset_hash": "a5337ab86f882cd9",
   "sim_model": "deepseekv4.1-flash",
   "agents": {
-    "error": "No module named 'sarvam_agents'"
+    "disha-advisor": "candidate 01M9KTMTJDS86J26PQH5C2KQH8 v2",
+    "doc-extractor": "candidate 01M9KNXHMSZEKVBJVZBK1EZB4P v4"
   },
   "max_turns": 28,
   "started_at": "2026-12-12T00:38:38.932608+00:00",
@@ -21,5 +22,6 @@
   },
   "end_reasons": {
     "customer_left": 30
-  }
+  },
+  "code": "branch claude/project-thread-wzwvst at 1b16f5d (before the tobacco-string and cited-figure fixes)"
 }
