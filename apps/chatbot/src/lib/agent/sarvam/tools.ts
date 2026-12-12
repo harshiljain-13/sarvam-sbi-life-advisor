@@ -321,10 +321,11 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const term = Number(a.term_years);
     if (!Number.isFinite(cover) || cover < p.minCover || cover > p.maxCover) return { error: `cover must be between ${p.minCover} and ${p.maxCover}` };
     if (!Number.isInteger(term) || term < p.minTerm || term > p.maxTerm) return { error: `term_years must be between ${p.minTerm} and ${p.maxTerm}` };
-    if (!s.dob) return { error: "need date_of_birth first: call ask_date_of_birth" };
+    // An annuity quote uses the sales guide's published age-60 rates, so it needs no date of birth.
+    if (!s.dob && p.kind !== "annuity") return { error: "need date_of_birth first: call ask_date_of_birth" };
     const riders = (Array.isArray(a.riders) ? a.riders : []).map(String).filter((r) => RIDER_IDS.has(r));
-    const age = ageFrom(s.dob);
-    const yearly = indicativePremium({ productId: p.id, age, cover, term, smoker: !!s.smoker, riders });
+    const age = s.dob ? ageFrom(s.dob) : null;
+    const yearly = indicativePremium({ productId: p.id, age: age ?? 30, cover, term, smoker: !!s.smoker, riders });
     if (p.kind === "annuity") {
       return {
         product: p.name, age, purchase_price_single_premium: cover, annuity_payouts_at_age_60_rates: annuityPayouts(cover),

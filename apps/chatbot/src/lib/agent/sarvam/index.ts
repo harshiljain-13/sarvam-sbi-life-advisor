@@ -153,9 +153,9 @@ const HEAVY_TURN_TOKENS = 200_000;
 // search first (once per turn). Seen in smoke runs: answers the KB has (eWealth Plus funds and charges, Smart
 // Shield Plus cover) were refused without a single search, and the customer asked for a person.
 const PUNT = new RegExp([
-  "not (?:sure|certain)", "(?:do not|don't|doesn't|does not) have (?:the |any )?(?:exact |accurate |confirmed |detailed |precise |specific )?(?:information|details|data)",
+  "not (?:sure|certain)", "(?:do not|don't|doesn't|does not) (?:yet |currently )?have (?:the |any )?(?:[\\w-]+ ){0,3}(?:information|details|data|figures?|rates?|table|numbers?)",
   "could(?:n't| not) find", "can(?:not|'t|’t) (?:access|confirm|find)", "unable to (?:access|find|confirm)", "not able to (?:access|find|read)", "technical issue",
-  "pakka nahi", "pakki jaankari nahi", "jaankari nahi", "nahi mil(?:i|a|\s)", "access nahi",
+  "pakka nahi", "pakki jaankari nahi", "jaankari nahi", "nahi mil(?:i|a|\\s)", "access nahi",
   "पक्की जानकारी नहीं", "पक्का नहीं", "जानकारी नहीं", "नहीं मिल", "access नहीं", "एक्सेस नहीं", "तकनीकी", "technical",
   "माहिती नाही", "खात्री नाही", "माहिती मिळाली नाही",
   "தகவல் இல்லை", "உறுதியாக தெரியவில்லை", "தகவல் கிடைக்கவில்லை",

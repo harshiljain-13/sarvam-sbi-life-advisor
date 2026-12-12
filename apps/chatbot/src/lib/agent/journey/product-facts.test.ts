@@ -71,3 +71,10 @@ describe("search before giving up", () => {
     expect(isPunt("Smart Shield Plus pays the sum assured to your family if you pass away during the term.")).toBe(false);
   });
 });
+
+describe("search before giving up, more phrasings", () => {
+  it("catches 'I do not yet have the exact rate table'", async () => {
+    const { isPunt } = await import("../sarvam/index");
+    expect(isPunt("I do not yet have the exact rate table from the sales guide to give you a precise figure.")).toBe(true);
+  });
+});

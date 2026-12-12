@@ -32,7 +32,7 @@ python -m agents.deploy disha-advisor`.
 SARVAM_DISHA_AGENT_ID=01M9K49M96Q56EQCX7GB8KCFFC      # disha-advisor
 SARVAM_EXTRACTOR_AGENT_ID=01M9K49QFTDM5HJGM6XYV659AZ  # doc-extractor
 SARVAM_UW_AGENT_ID=01M9K49S5SD49QW2WT0Q5XB7MC         # uw-assistant
-SARVAM_KB_ID=01M9K3SHGEFRPE8WYEMKGEXAWD               # sbi-life-products, 70/71 docs ready
+SARVAM_KB_ID=01M9K3SHGEFRPE8WYEMKGEXAWD               # sbi-life-products, 71/71 docs ready
 ```
 
 Eval-only agents (same account): `eval-sim-customer` 01M9KNJ56WSJ8325K0F355E7ZR (simulated customer,
@@ -46,7 +46,9 @@ new prompts for local eval runs before the real agents get a new live version (`
 
 - The KB tool is `sarvam_kb_find`; answers carry `[cite:<id>]` markers plus a `data-citations` event. The chatbot
   strips the markers and shows the cited documents as source chips.
-- `policyholder-handbook-en` failed ingestion (`stage extract/vlm failed`). The Hindi handbook is in.
+- `policyholder-handbook-en` failed ingestion twice (`stage extract/vlm failed: too many visual blocks`): the table of
+  contents' dot leaders (`.......`) were read as a visual block. With them removed from the processed markdown it
+  ingested (2026-12-12, file_ebc156cb8bd64b948c9db3d20c9fecc0); the KB is 71/71 ready. Avoid long dot runs in KB files.
 - Artifact upload into a conversation created with `endUserId` fails with `CHAT_NOT_FOUND`, so doc-extractor
   conversations are created without one.
 - A KB must be published to the agent's audience before binding; `deploy.py` passes `publish_bindings=True`
