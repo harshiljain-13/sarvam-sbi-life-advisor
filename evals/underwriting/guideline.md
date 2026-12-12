@@ -21,6 +21,7 @@ The final outcome is the most severe one triggered: decline over refer over appr
 | G-NML | Sum assured above Rs 1 crore (non-medical limit) | refer | UW-NML-01 |
 | G-DOC-1 | A document says something different from what the customer entered | refer | UW-DOC-01 |
 | G-DOC-2 | No income proof, or it was read with confidence below 0.75 | refer | UW-DOC-02 |
+| G-DOC-3 | Income proof out of date: a salary slip for a month, or a bank statement ending in a month, more than 3 calendar months before the assessment month; or a Form 16 / ITR for an assessment year older than the latest one out on the assessment date | refer | UW-DOC-03 |
 | G-MISS | Date of birth, income, height or weight missing: never approve on a gap | refer | UW-MISS-01 |
 
 How the thresholds are read:
@@ -29,9 +30,14 @@ How the thresholds are read:
 - BMI is read to one decimal, as clinics report it. 35.0 is in the refer band; 35.1 is a decline.
 - Income on a document wins over income typed in the chat.
 - Age is completed years on the day of assessment.
+- Document age (G-DOC-3) counts calendar months: on any day of December 2026, a November slip is 1 month old and an
+  August slip is 4. The date is the one printed on the document (pay month, statement end, assessment year), never
+  one the customer typed. Employers issue Form 16 by 15 June, so from 15 June 2026 the latest is AY 2026-27 (income
+  of FY 2025-26) and before that it is AY 2025-26. A document whose date cannot be read is not called stale; the
+  low-confidence and missing-proof clauses cover it.
 
 - The engine never approves on free text it cannot classify. The form asks medical history and occupation as lists;
   only "Other" leads to typed text, and typed text that matches no rule is referred to a person (G-MED-3, G-OCC-2).
 
 Things the guideline deliberately leaves out: tobacco changes the premium, not acceptance. A real insurer would have
-many more rules; these 16 exist to show the mechanism, the trace and the live-change demo.
+many more rules; these 17 exist to show the mechanism, the trace and the live-change demo.

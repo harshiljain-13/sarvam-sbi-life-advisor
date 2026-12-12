@@ -144,3 +144,12 @@ rules:
       - {field: occupation_text_unread, op: "==", value: true}
     reason: Occupation "{occupation}" was typed in and is not on the hazardous list; an underwriter needs to read it.
     reason_hi: व्यवसाय "{occupation}" लिखा गया है और जोखिम सूची में नहीं है; अंडरराइटर को देखना होगा।
+  - id: UW-DOC-03
+    name: Income proof out of date
+    outcome: refer
+    match: any
+    conditions:
+      - {field: income_proof_age_months, op: ">", value: 3}
+      - {field: tax_proof_years_behind, op: ">", value: 0}
+    reason: "Income proof is out of date ({income_proof_dates}); policy needs a pay slip or statement from the last 3 months, or the latest Form 16 or ITR."
+    reason_hi: "आय प्रमाण पुराना है ({income_proof_dates_hi}); पिछले 3 महीने की वेतन पर्ची या स्टेटमेंट, या नया फ़ॉर्म 16 या ITR चाहिए।"

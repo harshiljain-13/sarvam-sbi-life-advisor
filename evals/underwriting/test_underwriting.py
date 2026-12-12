@@ -55,6 +55,9 @@ def test_dataset_shape(dataset):
     (C.Facts(income_doc=None), "refer", "G-DOC-2"),
     (C.Facts(age=None), "refer", "G-MISS"),
     (C.Facts(conditions=["diabetes", "heart"]), "decline", "G-MED-2"),
+    (C.Facts(income_doc_date="2026-09"), "approve", None),
+    (C.Facts(income_doc_date="2026-08"), "refer", "G-DOC-3"),
+    (C.Facts(income_doc_kind="form16", income_doc_date="2025-26"), "refer", "G-DOC-3"),
 ])
 def test_guideline_oracle(facts, outcome, clause):
     got, clauses, _ = C.expected(facts)
@@ -106,6 +109,8 @@ def _mutate(rules, rule_id, fn):
     ("age band upper edge off by one", "UW-FIN-01B", lambda r: r["conditions"][1].update(value=46)),
     ("missing-data rule switched off", "UW-MISS-01", lambda r: r.update(enabled=False)),
     ("typed-condition rule switched off", "UW-MED-03", lambda r: r.update(enabled=False)),
+    ("recency limit loosened from 3 to 4 months", "UW-DOC-03", lambda r: r["conditions"][0].update(value=4)),
+    ("recency rule switched off", "UW-DOC-03", lambda r: r.update(enabled=False)),
     ("refer rule downgraded to approve by deleting its condition", "UW-DOC-02",
      lambda r: r.update(conditions=[{"field": "income_proof_missing", "op": "==", "value": "never"}])),
 ])

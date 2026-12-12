@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app.underwriting import engine
@@ -125,3 +127,29 @@ def test_missing_data_never_approves(rules, fields):
 def test_ticked_options_need_no_human_read(rules):
     a = engine.assess(app(fields={"conditions": "None", "occupation": "Salaried"}), rules)
     assert a.verdict == "approve" and not fired(a)
+
+
+def _income_doc(extra):
+    return [{"doc_type": "income", "extracted": [
+        {"key": "annualIncome", "label": "Annual income", "value": "1200000", "confidence": 0.9}, *extra]}]
+
+
+@pytest.mark.parametrize("key,value,on,fires", [
+    ("documentPeriod", "2026-11", date(2026, 12, 11), False),     # last month's slip
+    ("documentPeriod", "2026-09", date(2026, 12, 11), False),     # exactly 3 months: still current
+    ("documentPeriod", "2026-08", date(2026, 12, 11), True),      # 4 months
+    ("documentPeriod", "2026-03-31", date(2026, 12, 11), True),   # statement ending in March
+    ("documentPeriod", "garbled", date(2026, 12, 11), False),     # unreadable date never fires the rule
+    ("assessmentYear", "2026-27", date(2026, 12, 11), False),
+    ("assessmentYear", "2025-26", date(2026, 12, 11), True),
+    ("assessmentYear", "2025-26", date(2026, 6, 14), False),     # before 15 June the 2026-27 Form 16 isn't out yet
+    ("assessmentYear", "2025-26", date(2026, 6, 15), True),
+])
+def test_out_of_date_income_proof_refers(rules, key, value, on, fires):
+    a = engine.assess(app(documents=_income_doc([{"key": key, "label": key, "value": value, "confidence": 0.9}])),
+                      rules, on)
+    assert ("UW-DOC-03" in fired(a)) is fires
+    assert a.verdict == ("refer" if fires else "approve")
+    if fires:
+        t = next(t for t in a.fired if t["id"] == "UW-DOC-03")
+        assert "out of date" in t["reason"] and "-" not in t["reason"].split("(")[1][:3]

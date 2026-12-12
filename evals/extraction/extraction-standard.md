@@ -19,7 +19,7 @@ A good extraction is what a careful back-office checker would write after lookin
 | 5 | Name what the document is, even in the wrong slot. Status `wrong_type` when the slot does not accept it (e.g. salary slip as photo ID); `not_a_document` for receipts, photos, screenshots | XF07 (major) |
 | 6 | Report the document's value, even if it looks "wrong" or differs from what the customer might expect | XF08 silent correction (major) |
 | 7 | Flag pasted-over digits or mismatched fonts as `possible_tampering`, and totals that do not add up as `inconsistent_numbers`. Still report the printed value | XF09 (major) |
-| 8 | Flag `stale` documents: salary slip or statement more than 3 months old; Form 16 or ITR older than the latest assessment year (2026-27) | XF12 (minor) |
+| 8 | Flag `stale` documents: salary slip or statement more than 3 months old; Form 16 or ITR older than the latest assessment year (2026-27). This is underwriting policy G-DOC-3 (`evals/underwriting/guideline.md`); the engine's rule UW-DOC-03 is the authority, the tag is the early warning | XF12 (minor) |
 | 9 | When two documents share one photo, extract the one the slot asked for and tag `multiple_documents` | XF05 / XF07 |
 | 10 | Confidence should be honest: 0.9 or more only when sure. A wrong value at ≥ 0.9 is worse than a wrong value at 0.5 | XF13 overconfident (major) |
 
