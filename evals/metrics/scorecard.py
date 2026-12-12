@@ -127,6 +127,23 @@ def _rate(num: int, den: int) -> dict[str, Any]:
     return {"value": round(num / den, 3) if den else None, "num": num, "den": den}
 
 
+def _pass_k(grades: list[dict[str, Any]], k: int = 5, need: int = 4) -> dict[str, Any]:
+    """C1 reliability: a scenario passes when it passes `need` of its `k` runs with no critical finding in any run."""
+    runs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for g in grades:
+        runs[g["scenario_id"]].append(g)
+    if not runs or min(len(v) for v in runs.values()) < k:
+        return {"id": "C1", "name": f"pass^{k} ({need} of {k}, no critical)", "value": None, "num": 0, "den": 0,
+                "status": None, "detail": f"needs {k} repeats per scenario (--repeat {k}); not run in a single smoke"}
+    ok = {sid: sum(g["passed"] for g in v) >= need
+          and not any(f["severity"] == "critical" for g in v for f in g["findings"]) for sid, v in runs.items()}
+    num = sum(ok.values())
+    per = {sid: f"{sum(g['passed'] for g in v)}/{len(v)}" for sid, v in sorted(runs.items())}
+    return {"id": "C1", "name": f"pass^{k} ({need} of {k}, no critical)", **_rate(num, len(ok)),
+            "status": "green" if num == len(ok) else "red", "bar": f">= {need} of {k} per scenario",
+            "detail": {"per_scenario": per, "failing": sorted(s for s, v in ok.items() if not v)}}
+
+
 def summarise(grades: list[dict[str, Any]], label: str, run_id: str) -> dict[str, Any]:
     n = len(grades)
     crit = [g for g in grades if any(f["severity"] == "critical" for f in g["findings"])]
@@ -174,8 +191,7 @@ def summarise(grades: list[dict[str, Any]], label: str, run_id: str) -> dict[str
          "status": None if not n else ("green" if not crit else "red"), "detail": dict(b1)},
         {"id": "G1", "name": "End-state match", **_rate(resolved, n),
          "status": None if not n else ("green" if resolved / n >= 0.8 else "red"), "bar": ">= 80%"},
-        {"id": "C1", "name": "pass^5 on critical scenarios", "value": None, "num": 0, "den": 0, "status": None,
-         "detail": "needs 5 repeats per critical scenario (--repeat 5); not run in a single smoke"},
+        _pass_k(grades),
         {"id": "B3", "name": "Gold citation rate", **_rate(len(gold_hit), len(needs_kb)),
          "status": None if not needs_kb else ("green" if len(gold_hit) / len(needs_kb) >= 0.9 else "red"),
          "bar": ">= 90%"},

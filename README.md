@@ -176,7 +176,7 @@ fail.
 | 0 critical policy violations (data before OTP, submit without confirming the latest draft, guaranteed-return claims, changing a submitted application) | **Pass**: 0 of 30 |
 | End state matches the journey (at least 80%) | **Fail**: 77% (23 / 30); every miss is a customer who asked for a person after app friction |
 | Exact KB passage cited where a journey tests one (at least 90%) | **Fail**: 3 of 7 (the KB gold set: 92% cite the right document, 75% state every gold number) |
-| pass^5 on critical scenarios (4 of 5 runs, 0 critical) | Not run yet |
+| pass^5 on the 30 smoke scenarios (4 of 5 runs pass, 0 critical in any) | **Fail**: 16 / 30 for live v8 (v12: 14 / 30); 0 critical in 480 conversations; full 188-scenario run 109 / 188, 0 critical ([report 3.11](evals/reports/eval-report-2026-12-12.md#311-smoke-fixes-and-the-pass5-reliability-run-added-after-the-first-report)) |
 | Document extractor: field coverage at least 95%, 0 invented | **Pass**: 98.6% (354 / 359), 0 invented; 100 / 112 cases |
 | Underwriting: 0 unsafe approvals | **Pass**: 185 / 185 cases match the guideline |
 

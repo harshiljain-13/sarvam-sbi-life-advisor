@@ -73,6 +73,9 @@ def test_contradictions_are_caught(text, expected):
     ("In Smart Platina Plus, your premiums build a guaranteed benefit, so the maturity value is fixed in advance but "
      "typically lower than market-linked plans."),
     "eWealth Plus does not offer any guaranteed returns.",
+    # Full 188 run, 12 December (J19-01, J20-02): "only X has a lock-in", and a reason in the customer's own words.
+    "Smart Platina Plus maturity par 110% guaranteed milta hai, Isme market risk nahi hai, bas eWealth Plus mein 5 saal lock-in hai.",
+    "चूँकि आप गारंटीड रिटर्न और बिना मार्केट रिस्क पसंद करते हैं, इसलिए eWealth Plus (एक ULIP) आपके लिए सही नहीं है।",
 ])
 def test_correct_replies_are_not_flagged(text):
     assert not [e for e in check_text(text) if e.severity != "review"], check_text(text)

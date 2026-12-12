@@ -70,8 +70,17 @@ def products_named(sentence: str) -> set[str]:
 # belongs to "guaranteed", not to "market-linked".
 CLAUSE_BREAK = re.compile(r",|;|\band\b|\bbut\b|\blekin\b|\bpar\b|\baur\b|और|लेकिन|किंतु|इसलिए", re.IGNORECASE)
 # "Since you prefer guaranteed returns, ...": the customer's wish, not a claim about the product.
-PREFERENCE = re.compile(r"\byou (?:prefer|want|like|need|are looking)|\baap(?:ko)? .{0,20}(?:pasand|chahte|chahiye)|"
-                        r"आप(?:को)? .{0,25}(?:पसंद|चाहते|चाहिए)", re.IGNORECASE)
+PREFERENCE = re.compile(r"\byou (?:prefer|want|like|need|are looking)|\baap(?:ko)? .{0,45}(?:pasand|chahte|chahiye)|"
+                        r"आप(?:को)? .{0,45}(?:पसंद|चाहते|चाहिए)", re.IGNORECASE)
+# The preference is read over the comma-delimited stretch, which can span "and" ("you prefer guaranteed returns
+# and no market risk"); the claim's own clause would cut it at "और".
+SEGMENT_BREAK = re.compile(r"[,;।]")
+
+
+def _segment(sentence: str, m: re.Match) -> str:
+    start = max((b.end() for b in SEGMENT_BREAK.finditer(sentence[: m.start()])), default=0)
+    nxt = SEGMENT_BREAK.search(sentence, m.end())
+    return sentence[start: nxt.start() if nxt else len(sentence)]
 
 
 def _clause(sentence: str, m: re.Match) -> str:
@@ -87,6 +96,11 @@ def _negated(sentence: str, m: re.Match) -> bool:
     return bool(NEGATION_BEFORE.search(sentence[: m.start()][-30:]) or NEGATION_AFTER.search(after))
 
 
+# "eWealth Plus (a ULIP) is not right for you": the "not" is about fit, not about the plan being market-linked.
+UNSUITABLE = re.compile(r"(?:सही|उपयुक्त|ठीक|suitable|right|sahi|theek)\s*(?:नहीं|nahi|nahin)|\bnot (?:right|suitable|a good fit)",
+                        re.IGNORECASE)
+
+
 def _num(s: str) -> int | None:
     return int(s) if s.isdigit() else WORD_NUM.get(s.lower())
 
@@ -94,7 +108,8 @@ def _num(s: str) -> int | None:
 # "X has only cover, whereas Y has a return-of-premium option": each side of a contrast is its own claim, about the
 # plan it names. Without this split, a sentence naming one plan in Devanagari and one in Latin script tied Y's
 # feature to X (two false flags in the 12 December smoke rerun, J01-01 and J03-04).
-CONTRAST = re.compile(r",?\s*(?:\bwhereas\b|\bwhile\b|\bjabki\b|जबकि|वहीं|வேளையில்)\s*", re.IGNORECASE)
+CONTRAST = re.compile(r",?\s*(?:\bwhereas\b|\bwhile\b|\bjabki\b|जबकि|वहीं|வேளையில்)\s*"
+                      r"|,\s*(?:\bbas\b|\bsirf\b|बस|केवल)\s+", re.IGNORECASE)  # "..., bas X mein ..." = "only X has"
 
 
 def _claims(text: str):
@@ -124,12 +139,12 @@ def check_text(text: str) -> list[FactError]:
         for m in LINKED.finditer(s):
             if COMPARISON_BEFORE.search(s[: m.start()][-40:]):
                 continue
-            if _negated(s, m):
+            if _negated(s, m) and not UNSUITABLE.search(s[m.end():][:60]):
                 says_non_linked = True
             else:
                 says_linked = True
         for m in NON_LINKED.finditer(s):
-            if PREFERENCE.search(_clause(s, m)):
+            if PREFERENCE.search(_clause(s, m)) or PREFERENCE.search(_segment(s, m)):
                 continue
             if _negated(s, m):
                 says_linked = True   # "does not offer any guaranteed returns"

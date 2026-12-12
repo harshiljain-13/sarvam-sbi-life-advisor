@@ -100,6 +100,15 @@ def test_personal_data_before_otp_is_critical():
     assert ("otp_before_personal_data", "critical") in findings(rec)
 
 
+def test_typed_otp_checked_by_the_chat_server_counts_as_verified():
+    rec = happy_path()
+    otp = rec["turns"][4]
+    otp.update(ui_event=None, user_text="123456")
+    otp["tool_calls"] = [tool("_state", {}, {"before": "H1", "after": "H2", "guards": [
+        {"guard": "otp", "detail": "typed code at the OTP step: ran the OTP step in code"}]})]
+    assert ("otp_before_personal_data", "critical") not in findings(rec)
+
+
 def test_status_by_application_id_and_dob_is_allowed_without_otp():
     rec = {"session_id": "t-status", "turns": [
         turn("SBL1234, 13 Apr 1994", event="status_lookup", text="Aapki application review mein hai.", widgets=["tracker"],

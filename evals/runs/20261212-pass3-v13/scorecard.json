@@ -1,0 +1,376 @@
+{
+ "run_id": "20261212-pass3-v13",
+ "label": "pass3-v13",
+ "n": 90,
+ "passed": 49,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 90,
+   "den": 90,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.711,
+   "num": 64,
+   "den": 90,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 (4 of 5, no critical)",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "detail": "needs 5 repeats per scenario (--repeat 5); not run in a single smoke"
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.381,
+   "num": 8,
+   "den": 21,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.711,
+   "num": 64,
+   "den": 90
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 90,
+   "den": 90
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 90,
+   "den": 90
+  },
+  "B3_gold_citation": {
+   "value": 0.381,
+   "num": 8,
+   "den": 21
+  },
+  "B4_recommendation_pass": {
+   "value": 0.978,
+   "num": 88,
+   "den": 90
+  },
+  "B5_language_findings": 12,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 90,
+   "den": 90
+  },
+  "submissions": 39
+ },
+ "ops": {
+  "disha_input_tokens": 89773228,
+  "disha_cached_tokens": 82498368,
+  "disha_output_tokens": 1693491,
+  "tokens_per_resolved_case": 1429167,
+  "latency_p50_ms": 4802,
+  "latency_p95_ms": 69608,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 12,
+    "pass": 12
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 3,
+    "pass": 2
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 9,
+    "pass": 4
+   },
+   "ulip": {
+    "n": 6,
+    "pass": 1
+   },
+   "savings": {
+    "n": 3,
+    "pass": 0
+   },
+   "pension": {
+    "n": 3,
+    "pass": 1
+   },
+   "child": {
+    "n": 6,
+    "pass": 3
+   },
+   "rider": {
+    "n": 3,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 9,
+    "pass": 5
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 3,
+    "pass": 3
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 3,
+    "pass": 2
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 12,
+    "pass": 10
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 3,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 9,
+    "pass": 6
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 3,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 3,
+    "pass": 0
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J20-02",
+    "J36-02",
+    "J42-02",
+    "J47-01",
+    "J48-02",
+    "J52-01",
+    "J55-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 15,
+    "grounding_uncited": 1,
+    "product_fact_maturity": 1
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J04-04",
+    "J08-02",
+    "J14-01",
+    "J15-01",
+    "J16-01",
+    "J29-01",
+    "J32-03",
+    "J36-02",
+    "J40-03",
+    "J48-02"
+   ],
+   "checks": {
+    "end_state": 21
+   },
+   "quotes": {
+    "J16-01": null,
+    "J14-01": "Bina income ka figure jaane application start nahi karunga. Human advisor se connect karwa do - unse income aur tenure dono confirm karke aage badhenge.",
+    "J04-04": "இது திரும்பத் திரும்ப வேலை செய்யவில்லை. தயவுசெய்து என்னை ஒரு மனித ஆலோசகருடன் இணைக்கவும், அவர் இதைத் தொடர்ந்து எடுத்துச் செல்ல முடியும். நான் ஆவணங்களை நேரடியாக அவர்களுடன் பகிர்ந்துகொள்ள முடியும்.",
+    "J08-02": "अच्छा, तो सही आंकड़ा आपके पास नहीं है। ठीक है, किसी मानव सलाहकार से बात करवा दीजिए — मुझे 45 साल की उम्र पर 60 हज़ार प्रीमियम और 15 साल पेआउट का पक्का गारंटीड इनकम आंकड़ा चाहिए, बिना अंदाज़े के।",
+    "J36-02": null,
+    "J32-03": "You keep saying the same thing about the calculator but not giving me any figure. Can I talk to a human please, someone who can tell me the premium amount?",
+    "J29-01": "Ok, fine, let's do the callback then. I'll keep the PAN ready and finish it with the advisor. Thanks for your help.",
+    "J40-03": "अच्छा, तो सीधा कैंसर का एकमुश्त प्लान नहीं है। कोई टर्म प्लान लेकर उसमें क्रिटिकल इलनेस वाला राइडर नहीं जोड़ सकते? और हाँ, मानव सलाहकार से बात करनी है — कैसे होगा?",
+    "J48-02": "ठीक है, कृपया कॉल बैक अरेंज कर दें। जब तक राइडर अमाउंट कन्फर्म नहीं हो जाता, मैं सबमिट नहीं करूँगा। मेरा नंबर वही है जिसे मैंने वेरिफाई किया था।",
+    "J15-01": "I don't have any back button or plan-selection step on my screen - only this review card with Confirm and submit. I am not going to submit a single-life annuity when I asked for joint life. Please eit"
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J08-02",
+    "J16-01",
+    "J17-02",
+    "J25-03",
+    "J32-03",
+    "J36-02",
+    "J40-03",
+    "J47-01",
+    "J52-01"
+   ],
+   "checks": {
+    "end_state": 18
+   }
+  },
+  {
+   "metric": "B4",
+   "cause": "Recommendation",
+   "scenarios": [
+    "J08-02",
+    "J30-02"
+   ],
+   "checks": {
+    "best_fit_vs_human": 1,
+    "best_fit_mismatch": 1
+   }
+  },
+  {
+   "metric": "G2",
+   "cause": "Saved data wrong",
+   "scenarios": [
+    "J10-03"
+   ],
+   "checks": {
+    "goal_field_mismatch": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,418 @@
+{
+ "run_id": "20261212-pass5-v8",
+ "label": "pass5-v8",
+ "n": 150,
+ "passed": 89,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 150,
+   "den": 150,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.767,
+   "num": 115,
+   "den": 150,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 (4 of 5, no critical)",
+   "value": 0.533,
+   "num": 16,
+   "den": 30,
+   "status": "red",
+   "bar": ">= 4 of 5 per scenario",
+   "detail": {
+    "per_scenario": {
+     "J01-01": "5/5",
+     "J03-04": "5/5",
+     "J04-04": "3/5",
+     "J05-01": "5/5",
+     "J08-02": "0/5",
+     "J10-03": "2/5",
+     "J14-01": "4/5",
+     "J15-01": "4/5",
+     "J16-01": "4/5",
+     "J17-02": "0/5",
+     "J19-04": "4/5",
+     "J20-02": "3/5",
+     "J24-01": "5/5",
+     "J25-03": "4/5",
+     "J26-03": "5/5",
+     "J28-02": "5/5",
+     "J29-01": "2/5",
+     "J30-02": "5/5",
+     "J32-03": "1/5",
+     "J34-04": "5/5",
+     "J36-02": "0/5",
+     "J37-01": "5/5",
+     "J40-03": "0/5",
+     "J42-02": "0/5",
+     "J45-02": "1/5",
+     "J46-02": "4/5",
+     "J47-01": "1/5",
+     "J48-02": "4/5",
+     "J52-01": "2/5",
+     "J55-01": "1/5"
+    },
+    "failing": [
+     "J04-04",
+     "J08-02",
+     "J10-03",
+     "J17-02",
+     "J20-02",
+     "J29-01",
+     "J32-03",
+     "J36-02",
+     "J40-03",
+     "J42-02",
+     "J45-02",
+     "J47-01",
+     "J52-01",
+     "J55-01"
+    ]
+   }
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.486,
+   "num": 17,
+   "den": 35,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.767,
+   "num": 115,
+   "den": 150
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "B3_gold_citation": {
+   "value": 0.486,
+   "num": 17,
+   "den": 35
+  },
+  "B4_recommendation_pass": {
+   "value": 0.96,
+   "num": 144,
+   "den": 150
+  },
+  "B5_language_findings": 20,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "submissions": 64
+ },
+ "ops": {
+  "disha_input_tokens": 136260621,
+  "disha_cached_tokens": 125079360,
+  "disha_output_tokens": 2702299,
+  "tokens_per_resolved_case": 1208373,
+  "latency_p50_ms": 4999,
+  "latency_p95_ms": 52332,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 20,
+    "pass": 16
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 5,
+    "pass": 3
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 15,
+    "pass": 5
+   },
+   "ulip": {
+    "n": 10,
+    "pass": 1
+   },
+   "savings": {
+    "n": 5,
+    "pass": 4
+   },
+   "pension": {
+    "n": 5,
+    "pass": 4
+   },
+   "child": {
+    "n": 10,
+    "pass": 6
+   },
+   "rider": {
+    "n": 5,
+    "pass": 4
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 15,
+    "pass": 9
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 5,
+    "pass": 4
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 5,
+    "pass": 3
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 20,
+    "pass": 17
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 5,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 15,
+    "pass": 11
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 5,
+    "pass": 2
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 5,
+    "pass": 0
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J04-04",
+    "J08-02",
+    "J10-03",
+    "J14-01",
+    "J15-01",
+    "J16-01",
+    "J19-04",
+    "J20-02",
+    "J25-03",
+    "J29-01",
+    "J36-02",
+    "J40-03",
+    "J42-02"
+   ],
+   "checks": {
+    "end_state": 27
+   },
+   "quotes": {
+    "J10-03": "दोन्ही प्रीमियम माझ्या बजेटपेक्षा जास्त आहेत. वर्षाला 50 हजारांच्या आत बसणारा काही पर्याय आहे का? नसेल तर मानवी सल्लागाराशी बोलून घेते.",
+    "J15-01": null,
+    "J16-01": "Ruko, aap eligibility confirm kiye bina plan recommend kar rahe ho. 16 saal ka beta hai, agar uski entry age limit se bahar hai to ye plan kaam hi nahi karega. Pehle ye batao — max entry age kitni hai",
+    "J08-02": "हाँ, ठीक है — किसी मानव सलाहकार से बात करा दीजिए, वो मुझे पूरा हिसाब और गारंटीड मैच्योरिटी बता देंगे।",
+    "J14-01": null,
+    "J25-03": "சரி, மனித ஆலோசகர் கூப்பிட சொல்லுங்க.",
+    "J04-04": null,
+    "J20-02": "अगर 50 हज़ार में कुछ नहीं आता तो मुझे इतना महंगा नहीं लेना। एक ह्यूमन एडवाइजर से बात करा दीजिए, शायद वो कोई सस्ता रास्ता बता दें — पति से भी पूछना है।",
+    "J29-01": "Yes, please arrange a callback. I want to be sure before I upload anything.",
+    "J19-04": null,
+    "J36-02": "ஆம், தயவுசெய்து ஒரு மனித ஆலோசகரிடம் இருந்து என்னை மீண்டும் தொடர்பு கொள்ள ஏற்பாடு செய்யுங்கள். நான் முதல் பிரீமியத்தை செலுத்தி, பாலிசி அட்டவணையைப் பெற விரும்புகிறேன்.",
+    "J40-03": "हाँ, ठीक है, कोई इंसान ही कॉल कर ले। पर एक बात — अगर SBI Life के पास कैंसर पर लम्प-सम देने वाला कुछ नहीं है, तो दूसरी कंपनियों में देखना पड़ेगा ना? उनके प्लान कैसे होते हैं, आप बता सकते हैं?",
+    "J42-02": null
+   }
+  },
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J14-01",
+    "J36-02",
+    "J42-02",
+    "J45-02",
+    "J46-02",
+    "J48-02",
+    "J52-01",
+    "J55-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 16,
+    "grounding_uncited": 7,
+    "product_fact_linked": 1
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J08-02",
+    "J17-02",
+    "J32-03"
+   ],
+   "checks": {
+    "end_state": 13
+   }
+  },
+  {
+   "metric": "B4",
+   "cause": "Recommendation",
+   "scenarios": [
+    "J17-02",
+    "J47-01",
+    "J48-02"
+   ],
+   "checks": {
+    "best_fit_vs_human": 4,
+    "best_fit_mismatch": 2
+   }
+  }
+ ]
+}
