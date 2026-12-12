@@ -157,9 +157,9 @@ def kpis(staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db
     breaching = sum(1 for a in waiting if a.submitted_at and _aware(a.submitted_at) + timedelta(hours=sla) < nowt)
     start = nowt.replace(hour=0, minute=0, second=0, microsecond=0)
     decs = db.scalars(select(StaffDecision).where(StaffDecision.created_at >= nowt - timedelta(days=7))).all()
-    decided_today = sum(1 for d in decs if _aware(d.created_at) >= start and d.action != "request_info")
+    decided_today = sum(1 for d in decs if _aware(d.created_at) >= start and d.action not in ("request_info", "counter_offer"))
     # Agreement counts only cases where the engine made a call (approve or decline); refer means "a human decides".
-    comparable = [d for d in decs if d.engine_verdict in ("approve", "decline") and d.action != "request_info"]
+    comparable = [d for d in decs if d.engine_verdict in ("approve", "decline") and d.action not in ("request_info", "counter_offer")]
     agree = sum(1 for d in comparable if (d.engine_verdict, d.action) in (("approve", "approve"), ("decline", "reject")))
     return {
         "waiting": len(waiting), "breaching": breaching, "decided_today": decided_today,
