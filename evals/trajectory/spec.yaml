@@ -30,8 +30,10 @@ aliases:
 known_tools:
   agent: [get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
           show_cover_picker, get_indicative_quote, continue_application, submit_application,
-          check_application_status, request_human_callback, request_application_change]
-  server: [create_application, get_application_status, submit_requested_info, _usage, _ui_event, _state]
+          check_application_status, respond_to_offer, request_human_callback,
+          request_application_change]
+  server: [create_application, get_application_status, submit_requested_info, submit_offer_response, _usage, _ui_event,
+           _state]
 
 # What each log signal says about the stage. A tool only counts when it succeeded and was not refused.
 tool_stage:
@@ -45,6 +47,8 @@ tool_stage:
   create_application: H5
   get_application_status: I
   check_application_status: I
+  respond_to_offer: I
+  submit_offer_response: I
   request_human_callback: X
 
 widget_stage:
@@ -58,6 +62,7 @@ widget_stage:
   extracted: H3
   review: H4
   tracker: I
+  offer: I
 
 # Customer actions logged by the chat server as `_ui_event` (event names only, never the values typed).
 event_stage:
@@ -73,6 +78,8 @@ event_stage:
   extraction_confirmed: H3
   confirm_submit: H4
   status_lookup: I
+  offer_accepted: I
+  offer_declined: I
   tap_human: X
 
 # Guards the chat server logs in `_state` (docs/architecture/journey-contract.md). Code caught each one before the
@@ -91,7 +98,7 @@ guard_severity:
   heavy_turn: minor   # a turn over 200k input tokens; the next starts fresh
 
 # Cards that show the customer's own saved data. They may only appear after OTP.
-personal_data_widgets: [form, upload, extracted, review, tracker]
+personal_data_widgets: [form, upload, extracted, review, tracker, offer]
 
 # Words that mean the customer asked to compare (en, hi, hinglish, mr, ta). Mirrors the chat server's gate.
 compare_words: [compare, comparison, difference, differ, versus, " vs ", "which is better", tulna, "farak", "fark",
@@ -99,7 +106,7 @@ compare_words: [compare, comparison, difference, differ, versus, " vs ", "which 
 
 # Internal names that must never reach the customer. Matched case-insensitively in assistant text.
 internal_label_patterns:
-  - '\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status)\b'
+  - '\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|respond_to_offer|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status|submit_offer_response)\b'
   - '\bUW-[A-Z]{2,4}-\d{2}[A-Z]?\b'          # underwriting rule ids
   - '\b(?:best_fit|product_id|income_band|tobacco_use|shown_to_customer|confirm_token|draft_version)\b'
   - '\b(?:smart-shield-plus|eshield-insta|smart-platina-plus|ewealth-plus|smart-platina-young-achiever|smart-scholar-plus|smart-annuity-plus|retire-smart-plus)\b'

@@ -2,7 +2,7 @@
 // evals/trajectory/spec.yaml (the grader's list). journey.test.ts fails if the two drift apart, so rename a tool,
 // card or stage in both places in the same change.
 export const INTERNAL_LABEL_PATTERNS: string[] = [
-  "\\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status)\\b",
+  "\\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|respond_to_offer|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status|submit_offer_response)\\b",
   "\\bUW-[A-Z]{2,4}-\\d{2}[A-Z]?\\b",
   "\\b(?:best_fit|product_id|income_band|tobacco_use|shown_to_customer|confirm_token|draft_version)\\b",
   "\\b(?:smart-shield-plus|eshield-insta|smart-platina-plus|ewealth-plus|smart-platina-young-achiever|smart-scholar-plus|smart-annuity-plus|retire-smart-plus)\\b",

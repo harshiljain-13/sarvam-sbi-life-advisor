@@ -63,7 +63,7 @@ export const APPLY_STAGES: Stage[] = ["H1", "H2", "H3", "H4"];
 // Which tools each stage allows. Tools not listed for a stage are refused with the reason and the allowed moves.
 // Always allowed: reading the session, saving needs, quick replies, a quote, a callback, a status lookup.
 const ALWAYS = ["get_customer_context", "save_needs", "show_quick_replies", "get_indicative_quote", "request_human_callback",
-  "check_application_status", "show_comparison"];
+  "check_application_status", "show_comparison", "respond_to_offer"];
 const POLICY: Record<Stage, string[]> = {
   A: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
   B: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
@@ -134,7 +134,7 @@ export function ageOf(s: Session): number | null {
 }
 
 // Cards that show the customer's own saved data (spec.yaml personal_data_widgets): only after mobile OTP.
-export const PERSONAL_DATA_CARDS = new Set(["form", "upload", "extracted", "review", "tracker"]);
+export const PERSONAL_DATA_CARDS = new Set(["form", "upload", "extracted", "review", "tracker", "offer"]);
 
 export function personalCardAllowed(s: Session, kind: string): boolean {
   return !PERSONAL_DATA_CARDS.has(kind) || s.verified;

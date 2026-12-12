@@ -113,19 +113,19 @@ def info_requested(lang: str, app_id: str, items: list[str], ask: str = "") -> s
     return f"{base} {ask}".strip()
 
 
-def _fmt(n: float) -> str:
+def fmt_amount(n: float) -> str:
     return f"Rs {n / 1e7:g} crore" if n >= 1e7 else f"Rs {n / 1e5:g} lakh" if n >= 1e5 else f"Rs {int(n):,}"
 
 
 def counter_offer(lang: str, app_id: str, old_sa: float, sa: float, premium: float) -> str:
     """Offer a lower cover the rules allow. The customer accepts in chat; the underwriter then approves."""
-    o, n, p = _fmt(old_sa), _fmt(sa), f"Rs {int(premium):,}"
+    o, n, p = fmt_amount(old_sa), fmt_amount(sa), f"Rs {int(premium):,}"
     return {
-        "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Reply here to accept, or ask us about other options.",
-        "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। स्वीकार करने के लिए यहीं जवाब दें, या दूसरे विकल्पों के बारे में पूछें।",
-        "hinglish": f"Aapki application {app_id} {o} ki jagah {n} cover par, lagbhag {p} saalana premium ke saath, approve ho sakti hai. Accept karne ke liye yahin reply kijiye, ya doosre options ke baare mein poochiye.",
-        "mr": f"तुमचा अर्ज {app_id} {o} ऐवजी {n} कवरसाठी, सुमारे {p} वार्षिक हप्त्याने मंजूर होऊ शकतो. स्वीकारण्यासाठी इथेच उत्तर द्या, किंवा इतर पर्यायांबद्दल विचारा.",
-        "ta": f"உங்கள் விண்ணப்பம் {app_id}, {o} க்கு பதிலாக {n} காப்பீட்டுக்கு, ஆண்டுக்கு சுமார் {p} பிரீமியத்தில் அங்கீகரிக்கப்படலாம். ஏற்க இங்கேயே பதிலளிக்கவும், அல்லது பிற வாய்ப்புகளைப் பற்றி கேளுங்கள்.",
+        "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Tap Accept or Decline here, or ask us about it first.",
+        "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। यहीं स्वीकार या अस्वीकार करें, या पहले हमसे इसके बारे में पूछें।",
+        "hinglish": f"Aapki application {app_id} {o} ki jagah {n} cover par, lagbhag {p} saalana premium ke saath, approve ho sakti hai. Yahin Accept ya Decline kijiye, ya pehle humse iske baare mein poochiye.",
+        "mr": f"तुमचा अर्ज {app_id} {o} ऐवजी {n} कवरसाठी, सुमारे {p} वार्षिक हप्त्याने मंजूर होऊ शकतो. इथेच स्वीकारा किंवा नाकारा, किंवा आधी आम्हाला विचारा.",
+        "ta": f"உங்கள் விண்ணப்பம் {app_id}, {o} க்கு பதிலாக {n} காப்பீட்டுக்கு, ஆண்டுக்கு சுமார் {p} பிரீமியத்தில் அங்கீகரிக்கப்படலாம். இங்கேயே ஏற்கவும் அல்லது மறுக்கவும், அல்லது முதலில் எங்களிடம் கேளுங்கள்.",
     }[_l(lang)]
 
 

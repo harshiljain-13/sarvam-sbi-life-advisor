@@ -1,5 +1,5 @@
 import "server-only";
-import type { Application } from "./store";
+import type { Application, InfoRequest } from "./store";
 
 // Server-only client for the FastAPI customer API. Enabled with STORE_MODE=backend.
 // BACKEND_SERVICE_KEY is a server env var: it never reaches the browser.
@@ -54,7 +54,7 @@ function summarise(r: unknown): Record<string, unknown> {
 
 export type BackendApp = Application & {
   lang?: string;
-  infoRequest: { items: string[]; message: string } | null;
+  infoRequest: InfoRequest | null;
   lastMessage: string | null;
 };
 
@@ -112,6 +112,14 @@ export async function answerInfoRequest(appId: string, mobile: string, doc: Extr
     await call(`/v1/applications/${appId}/documents`, { method: "POST", json: { mobile, ...doc } });
     return call<BackendApp>(`/v1/applications/${appId}/reply`, { method: "POST", json: { mobile, text } });
   });
+}
+
+// The customer's answer to a lower-cover offer. Only ever sent after an explicit tap or a "yes"/"no" the server
+// checked in the customer's own words, for their own application (the backend checks the verified mobile).
+export function respondToOffer(appId: string, mobile: string, accept: boolean, log?: ToolLog[]) {
+  return tool(log, "submit_offer_response", { application_id: appId, accept }, () =>
+    call<BackendApp>(`/v1/applications/${encodeURIComponent(appId)}/offer-response`, { method: "POST", json: { mobile, accept } }),
+  );
 }
 
 export type Update = { kind: string; text: string; application: BackendApp; previews: { channel: string; text: string }[] };

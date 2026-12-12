@@ -26,6 +26,7 @@ customer turn ──► chat server ──► disha-advisor (Sarvam)          fr
 | `continue_application()` | otp / form / upload / review | customer wants to carry on | state machine picks the step |
 | `submit_application()` | tracker | after Confirm on the review card | consent token for the exact draft version |
 | `check_application_status()` | otp / tracker | customer asks about a submitted application | |
+| `respond_to_offer(accept, application_id?)` | tracker | customer says yes or no in words to an underwriter's lower-cover offer (`open_offer` in context) | verified mobile; an open offer on their own application (backend checks); the customer's own words this turn must say yes (or no) in one of 5 languages, else refused. Accept/Decline taps on the **offer** card skip the model and go to the same server step |
 
 Rules for every card tool:
 
@@ -39,6 +40,11 @@ Rules for every card tool:
   directly (instant, no model needed for the card), then Disha gets a `[ui_event]` line and adds a sentence.
 - **Flow steps never add suggestion chips** in live mode; only Disha decides on quick replies.
 - **No narration.** Text the model writes before a tool call is dropped; only the final answer is shown.
+
+The **offer** card itself (a lower cover the underwriter can approve) is shown by `check_application_status` when
+an offer is open, or arrives with the underwriter's message in the chat. Its numbers are the backend's offer; the
+backend never sends the rule id or the income multiple to the chat. Accepting only records the answer: the
+underwriter then approves with `apply_offer`, which is refused unless the customer accepted.
 
 Every tool call, refusal included, is in the turn log (`tool_calls`) that the staff portal's Conversations page
 and the evals read.

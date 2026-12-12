@@ -60,6 +60,11 @@ class ReplyIn(BaseModel):
     text: str = ""
 
 
+class OfferResponseIn(BaseModel):
+    mobile: str
+    accept: bool
+
+
 def _owned(db: Session, app_id: str, mobile: str) -> Application:
     app = svc.get(db, app_id)
     if app.customer.mobile != mobile:
@@ -106,6 +111,14 @@ def upload_document(app_id: str, body: DocumentIn, db: Session = Depends(get_db)
 @router.post("/applications/{app_id}/reply")
 def reply_to_request(app_id: str, body: ReplyIn, db: Session = Depends(get_db)):
     app = svc.customer_reply(db, _owned(db, app_id, body.mobile), body.text, body.mobile)
+    db.commit()
+    return svc.customer_view(app)
+
+
+@router.post("/applications/{app_id}/offer-response")
+def respond_to_offer(app_id: str, body: OfferResponseIn, db: Session = Depends(get_db)):
+    """The customer's answer to a lower-cover offer, from the chat after OTP. Owner check is the verified mobile."""
+    app = svc.customer_offer_response(db, _owned(db, app_id, body.mobile), body.accept, body.mobile)
     db.commit()
     return svc.customer_view(app)
 
