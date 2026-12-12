@@ -1,7 +1,7 @@
 import "server-only";
 import type { AgentEvent, Lang } from "../../types";
 import type { Session } from "../../store";
-import { BAND_MID, PRODUCTS, byId, indicativePremium, type Goal } from "../../products";
+import { BAND_MID, PRODUCTS, annuityPayouts, byId, indicativePremium, type Goal } from "../../products";
 import { ageFrom } from "../../format";
 import {
   askMobile, chips, collect, documents, planDefaults, repriceDraft, review, reviewWidget, status, submitDraft,
@@ -9,6 +9,7 @@ import {
 import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
 import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
 import { collectNumbers } from "../journey/guards";
+import { factsFor, productsNamed } from "../journey/product-facts";
 import { acceptsCompareOffer, asksToCompare } from "./intents";
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
@@ -88,9 +89,13 @@ async function* flow(s: Session, t: TurnCtx, gen: AsyncGenerator<AgentEvent, unk
   }
 }
 
-export function context(s: Session, lang: Lang) {
+export function context(s: Session, lang: Lang, customerText = "") {
   const p = s.draft.productId ? byId(s.draft.productId) : undefined;
   const stage = stageOf(s);
+  // Fixed facts (type, market-linked, lock-in) for every plan in play: shortlisted, in the draft, on screen, or
+  // named by the customer this turn.
+  const inPlay = new Set<string>([...s.shortlisted, ...(s.draft.productId ? [s.draft.productId] : []), ...(s.screen?.ids ?? []),
+    ...productsNamed(customerText).map((x) => x.id)]);
   return {
     lang,
     stage,
@@ -123,6 +128,7 @@ export function context(s: Session, lang: Lang) {
       : null,
     consent: p ? (s.consentVersion !== undefined && s.consentVersion === s.draft.version ? "confirmed" : "not_confirmed") : null,
     submitted_application: s.submittedId ?? null,
+    product_facts: inPlay.size ? factsFor(inPlay) : null,
   };
 }
 
@@ -319,6 +325,12 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const riders = (Array.isArray(a.riders) ? a.riders : []).map(String).filter((r) => RIDER_IDS.has(r));
     const age = ageFrom(s.dob);
     const yearly = indicativePremium({ productId: p.id, age, cover, term, smoker: !!s.smoker, riders });
+    if (p.kind === "annuity") {
+      return {
+        product: p.name, age, purchase_price_single_premium: cover, annuity_payouts_at_age_60_rates: annuityPayouts(cover),
+        note: "Smart Annuity Plus is bought with ONE single premium (the purchase price); there is no yearly premium. Payouts use the sales guide's published age-60 rates scaled to this purchase price; say so, and that the actual rate depends on the customer's age and the rates on the purchase date.",
+      };
+    }
     return { product: p.name, age, cover, term_years: term, riders, tobacco_use: !!s.smoker, indicative_premium_yearly: yearly, note: "Indicative only; underwriting sets the final premium." };
   },
 

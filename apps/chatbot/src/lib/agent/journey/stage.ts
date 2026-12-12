@@ -1,5 +1,6 @@
 import type { Session } from "../../store";
 import { ageFrom } from "../../format";
+import { acceptsCallbackOffer, asksForPerson, distressed } from "../sarvam/intents";
 
 // The customer journey as a state machine (docs/architecture/journey-contract.md). Code works out the stage from
 // what the session holds after every tool call and tap; the model never sets it. Stage ids are the eval taxonomy's
@@ -102,6 +103,12 @@ export function stageGate(s: Session, name: string, text: string, tapped: boolea
     if (name === "ask_date_of_birth") return no("the date of birth comes from the proposal form at this stage; do not ask for it separately");
     return no(`${name} is not used at this point of the journey`);
   }
+  // A callback only when the customer wants one: they asked for a person, said yes to Disha's offer, are in
+  // distress, or a document failed twice. On a question the knowledge base can answer, Disha answers instead
+  // (the KB gold set caught five callbacks booked without asking).
+  if (name === "request_human_callback" && stage !== "X" && !tapped && !callbackWanted(s, text)) {
+    return no("the customer did not ask for a person. Answer from the knowledge base: search again with other words and without a product filter. If it still has nothing, say you are not sure and ASK whether they would like a callback; book it only after they say yes");
+  }
   // Mid-application, plan cards only when the customer asks for other plans.
   if (name === "show_plan_cards" && (APPLY_STAGES.includes(stage) || stage === "F") && !tapped && !asksForPlans(text)) {
     return no("the customer is applying for a plan; show other plans only if they ask for them");
@@ -115,6 +122,11 @@ export function stageGate(s: Session, name: string, text: string, tapped: boolea
     return no("ask whether they have used tobacco in the last 12 months first; it changes the premium");
   }
   return null;
+}
+
+export function callbackWanted(s: Session, text: string): boolean {
+  return asksForPerson(text) || distressed(text) || acceptsCallbackOffer(text, s.lastReply)
+    || Object.values(s.reuploads ?? {}).some((n) => n >= 2);
 }
 
 export function ageOf(s: Session): number | null {

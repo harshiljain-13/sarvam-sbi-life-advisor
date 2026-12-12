@@ -31,6 +31,8 @@ export type Widget =
       maxTerm: number;
       age?: number;
       isTerm?: boolean;
+      // Smart Annuity Plus: the slider is the one-time purchase price and the big number is the pension it buys.
+      annuity?: boolean;
       suggested?: [number, number];
       riders: { id: string; label: string; desc?: string }[];
     }
@@ -89,4 +91,6 @@ export type AvatarMood = "idle" | "listening" | "thinking" | "speaking" | "happy
 
 export type UserTurn = { text: string; data?: Record<string, unknown>; widgetId?: string };
 
-export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean };
+// `fresh`: the customer's screen shows no earlier messages (a new tab, a reload or New chat), so this turn starts
+// a new conversation on the server.
+export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean; fresh?: boolean };

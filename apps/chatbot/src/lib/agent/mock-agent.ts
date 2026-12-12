@@ -1,6 +1,6 @@
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
-import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
+import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
@@ -451,6 +451,15 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
     if (s.verified) {
       s.state = "collect";
       yield* collect(s, lang, {});
+    } else if (isAnnuity(s.draft.productId!)) {
+      const pay = annuityPayouts(s.draft.cover).life;
+      yield* askMobile(s, lang, tr(
+        `A one-time purchase price of ${inr(s.draft.cover)}. At the sales guide's age-60 rate that is about ${inrExact(pay.yearly)} a year for life (Life Annuity, indicative). To save your application, please verify your mobile number.`,
+        `एक बार का परचेज़ प्राइस ${inr(s.draft.cover)}। सेल्स गाइड की 60 वर्ष की दर पर यह जीवन भर लगभग ${inrExact(pay.yearly)} सालाना पेंशन है (लाइफ़ एन्युटी, अनुमानित)। आवेदन सेव करने के लिए कृपया मोबाइल नंबर सत्यापित करें।`,
+        `Ek baar ka purchase price ${inr(s.draft.cover)}. Sales guide ke age-60 rate par yeh jeevan bhar lagbhag ${inrExact(pay.yearly)} saalana pension hai (Life Annuity, indicative). Application save karne ke liye mobile number verify kar lijiye.`,
+        `एकदाच खरेदी किंमत ${inr(s.draft.cover)}. सेल्स गाइडच्या वय 60 दराने ही आयुष्यभर सुमारे ${inrExact(pay.yearly)} वार्षिक पेन्शन आहे (अंदाजित). अर्ज सेव्ह करण्यासाठी कृपया मोबाइल नंबर पडताळा.`,
+        `ஒருமுறை கொள்முதல் விலை ${inr(s.draft.cover)}. விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில் இது வாழ்நாள் முழுவதும் ஆண்டுக்குச் சுமார் ${inrExact(pay.yearly)} ஓய்வூதியம் (தோராயமானது). விண்ணப்பத்தைச் சேமிக்க உங்கள் மொபைல் எண்ணைச் சரிபார்க்கவும்.`,
+      ));
     } else {
       yield* askMobile(s, lang, tr(
         `${inr(s.draft.cover)} for ${s.draft.term} years, about ${inrExact(s.draft.premium)} a year (indicative). To save your application, please verify your mobile number. Your details stay private and you can stop anytime.`,
@@ -895,7 +904,9 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
         { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
         { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
         { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
-        { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
+        isAnnuity(s.draft.productId ?? "")
+          ? { label: tr("Single premium (purchase price)", "एकल प्रीमियम (परचेज़ प्राइस)", "Single premium (purchase price)", "एकरकमी प्रीमियम (खरेदी किंमत)", "ஒற்றை பிரீமியம் (கொள்முதல் விலை)"), value: `${inrExact(s.draft.premium ?? 0)} · ${tr("pension about", "पेंशन लगभग", "pension lagbhag", "पेन्शन सुमारे", "ஓய்வூதியம் சுமார்")} ${inrExact(annuityPayouts(s.draft.cover ?? 0).life.yearly)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` }
+          : { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
       ] },
       { id: "0", title: tr("Personal", "व्यक्तिगत", "Personal", "वैयक्तिक", "தனிப்பட்டவை"), rows: [
         { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },

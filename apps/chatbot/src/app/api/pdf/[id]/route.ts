@@ -1,12 +1,26 @@
 import type { NextRequest } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { db } from "@/lib/store";
-import { backendEnabled, BackendError, fetchPdf } from "@/lib/backend";
+import { appsFor, db, isVerified } from "@/lib/store";
+import { backendEnabled, BackendError, fetchPdf, listApplications } from "@/lib/backend";
+import { hydrate } from "@/lib/persist";
 
 const fmt = (n: number) => "Rs " + Math.round(n).toLocaleString("en-IN");
 
-export async function GET(_req: NextRequest, ctx: RouteContext<"/api/pdf/[id]">) {
+// The proposal form holds PAN, address and health answers, and application ids are sequential, so the PDF is served
+// only to the browser whose chat verified the mobile number that owns the application.
+async function owns(req: NextRequest, id: string): Promise<boolean> {
+  const sid = req.cookies.get("disha_sid")?.value ?? "";
+  if (!sid) return false;
+  await hydrate(sid);
+  const s = db.sessions.get(sid);
+  if (!isVerified(s) || !s?.mobile) return false;
+  const apps = backendEnabled() ? await listApplications(s.mobile).catch(() => []) : appsFor(s.mobile);
+  return apps.some((a) => a.id.toUpperCase() === id.toUpperCase());
+}
+
+export async function GET(req: NextRequest, ctx: RouteContext<"/api/pdf/[id]">) {
   const { id } = await ctx.params;
+  if (!(await owns(req, id))) return new Response("Verify your mobile number in the chat to open this form.", { status: 403 });
   if (backendEnabled()) {
     // The backend renders the same proposal form the underwriter sees.
     try {

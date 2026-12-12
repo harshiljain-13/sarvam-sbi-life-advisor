@@ -148,6 +148,23 @@ const RESHOW: Record<string, (s: Session) => [string, Record<string, unknown>] |
 
 const HEAVY_TURN_TOKENS = 200_000;
 
+// A reply that gives up on a question ("not sure", "no confirmed information", "can't access the documents").
+// If Disha wrote one without searching the knowledge base twice this turn, the app holds it back and asks for a
+// search first (once per turn). Seen in smoke runs: answers the KB has (eWealth Plus funds and charges, Smart
+// Shield Plus cover) were refused without a single search, and the customer asked for a person.
+const PUNT = new RegExp([
+  "not (?:sure|certain)", "(?:do not|don't|doesn't|does not) have (?:the |any )?(?:exact |accurate |confirmed |detailed |precise |specific )?(?:information|details|data)",
+  "could(?:n't| not) find", "can(?:not|'t|’t) (?:access|confirm|find)", "unable to (?:access|find|confirm)", "not able to (?:access|find|read)", "technical issue",
+  "pakka nahi", "pakki jaankari nahi", "jaankari nahi", "nahi mil(?:i|a|\s)", "access nahi",
+  "पक्की जानकारी नहीं", "पक्का नहीं", "जानकारी नहीं", "नहीं मिल", "access नहीं", "एक्सेस नहीं", "तकनीकी", "technical",
+  "माहिती नाही", "खात्री नाही", "माहिती मिळाली नाही",
+  "தகவல் இல்லை", "உறுதியாக தெரியவில்லை", "தகவல் கிடைக்கவில்லை",
+].join("|"), "i");
+
+export function isPunt(text: string): boolean {
+  return PUNT.test(text);
+}
+
 export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEvent> {
   const data = (req.turn.data ?? {}) as Record<string, unknown>;
   const s = getSession(req.sessionId, req.lang);
@@ -206,7 +223,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // A fresh conversation (after a heavy turn) starts with a short recap; the context block carries the facts.
     const recap = s.freshConversation && s.lastReply ? `[recap] This chat continues an earlier conversation. Your last reply was: ${JSON.stringify(s.lastReply.slice(-400))}\n\n` : "";
     s.freshConversation = false;
-    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
+    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);
@@ -226,6 +243,8 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   let block = "";
   let pointed = false;
   let turnInputTokens = 0;
+  let kbSearches = 0;
+  let nudged = false;
   const say = function* (): Generator<AgentEvent> {
     const t = block.trim();
     block = "";
@@ -264,6 +283,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
         case "tool-input-start": {
           block = "";
           const name = String(ev.toolName ?? "");
+          if (name.startsWith("sarvam_kb")) kbSearches += 1;
           if (name.startsWith("sarvam_kb") && stepOpen !== "d") {
             yield* closeStep();
             yield { type: "step", id: "d", text: T(lang, STEP.docs), status: "active" };
@@ -301,6 +321,22 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
           }
           break;
         }
+      }
+    }
+    if (!pending && !nudged && kbSearches < 2 && !turn.cards.length && !tap && isPunt(block)) {
+      // Hold the give-up reply back and ask for a search first. The customer never sees the held text.
+      nudged = true;
+      (s.turnGuards ??= []).push({ guard: "search_first", detail: `held a reply that gave up after ${kbSearches} knowledge-base search(es)` });
+      block = "";
+      try {
+        res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(),
+          `[app] Your reply was held back: it said you are not sure after ${kbSearches ? "only one search" : "no search"} of the knowledge base. ` +
+          `Search with sarvam_kb_find now (other words, no product filter), then answer the customer's last message from what it returns, with citations, in ${lang}. ` +
+          "Only if it still has nothing, say you are not sure and ASK whether they would like a callback. Never say you cannot access the documents.");
+        continue;
+      } catch (e) {
+        console.error("search-first nudge failed", e instanceof SarvamError ? e.message : e);
+        break;
       }
     }
     if (pending) block = "";

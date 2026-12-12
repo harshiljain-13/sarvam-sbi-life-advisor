@@ -136,6 +136,7 @@ export function logTurn(body: {
   error?: string;
   tool_calls: ToolLog[];
   outcome?: string;
+  agent_version?: string;
 }) {
   return call("/v1/chat/log", { method: "POST", json: body }).catch((e) => console.warn("chat log failed", e));
 }

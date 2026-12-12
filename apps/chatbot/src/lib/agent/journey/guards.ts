@@ -1,12 +1,13 @@
 import type { Lang } from "../../types";
 import { T } from "../copy";
 import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
+import { checkProductType, productsNamed, type ProductFact } from "./product-facts";
 
 // Output guards: run on every block of Disha's text before it is streamed to the customer (the agent loop holds
 // text per block, see sarvam/index.ts). They catch known phrasings, not every paraphrase; the grader's checks stay
 // as the second line of defence. Each hit is logged in the turn's `_state` entry.
 
-export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language"; detail: string };
+export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language" | "product_type"; detail: string };
 
 const INTERNAL = [...INTERNAL_LABEL_PATTERNS, ...EXTRA_INTERNAL_PATTERNS].map((p) => new RegExp(p, "gi"));
 
@@ -109,6 +110,8 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
   let pointsAtCard = false;
   let addPremiumLine = false;
   let addApprovalLine = false;
+  const fixes: string[] = [];
+  let about: ProductFact | undefined;
   const kept: string[] = [];
   const native = NATIVE[lang];
   // A citation usually follows the full stop ("... है। [cite:x]"): move its mark inside the sentence it grounds.
@@ -125,6 +128,17 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
     if (APPROVAL.test(sentence)) {
       hits.push({ guard: "approval", detail: sentence.trim().slice(0, 80) });
       addApprovalLine = true;
+      continue;
+    }
+    // A plan's type is a fixed fact: a non-linked plan called market-linked, or a ULIP's returns called guaranteed,
+    // is wrong even when it is cited (seen: eShield Insta described as market-linked with a 5-year lock-in).
+    const pt = checkProductType(sentence, lang, about);
+    const named = productsNamed(sentence);
+    if (named.length === 1) about = named[0];
+    else if (named.length > 1) about = undefined;
+    if (pt.drop) {
+      hits.push({ guard: "product_type", detail: pt.detail ?? "" });
+      if (pt.fix && !fixes.includes(pt.fix)) fixes.push(pt.fix);
       continue;
     }
     if (PREMIUM_WORDS.test(sentence) && !sentence.includes(CITED)) {
@@ -146,7 +160,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
     });
   }
   out = out.replace(/\(\s*\)/g, "").replace(/[ \t]{2,}/g, " ").replace(/ +([,.!?।])/g, "$1").trim();
-  const extra = [addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : ""].filter(Boolean);
+  const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : ""].filter(Boolean);
   if (extra.length) out = [out, ...extra].filter(Boolean).join(out ? " " : "");
   return { text: out, hits, pointsAtCard };
 }

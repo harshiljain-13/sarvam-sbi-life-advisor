@@ -158,6 +158,8 @@ class ChatLogIn(BaseModel):
     error: str | None = None
     tool_calls: list[ToolCallIn] = []
     outcome: str | None = None
+    # Which agent produced the turn, e.g. "disha-advisor v7" or "mock-0.1". Older chatbots leave it out.
+    agent_version: str | None = Field(default=None, max_length=40)
 
 
 @router.post("/chat/log")
@@ -173,6 +175,8 @@ def log_turn(body: ChatLogIn, db: Session = Depends(get_db)):
         s.customer_id = svc.get_customer(db, body.mobile, lang=body.lang).id
     if body.outcome:
         s.outcome = body.outcome
+    if body.agent_version:
+        s.agent_version = body.agent_version
     if body.user_text:
         s.turns.append(Turn(role="user", text=body.user_text))
     if body.assistant_text or body.widgets or body.error:
