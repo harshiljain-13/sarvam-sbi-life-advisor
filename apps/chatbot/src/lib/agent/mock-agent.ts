@@ -976,12 +976,19 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
 
 // `limited`: the customer found the application by ID + date of birth, not OTP. Stage only: no PDF link, no staff
 // message, generic next step.
-export function trackerFor(app: Application, lang: Lang, opts: { limited?: boolean } = {}): Extract<Widget, { kind: "tracker" }> {
+const LANG_IDS = new Set<string>(["en", "hi", "hinglish", "mr", "ta"]);
+// Cards about an application speak the language it was made in (the staff messages do), not the UI's current one.
+export function appLang(app: Application, fallback: Lang): Lang {
+  return app.lang && LANG_IDS.has(app.lang) ? (app.lang as Lang) : fallback;
+}
+
+export function trackerFor(app: Application, uiLang: Lang, opts: { limited?: boolean } = {}): Extract<Widget, { kind: "tracker" }> {
+  const lang = appLang(app, uiLang);
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
   return {
-    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: opts.limited ? undefined : `/api/pdf/${app.id}`,
+    kind: "tracker", id: newId("trk"), lang, applicationId: app.id, product: app.productName, pdfUrl: opts.limited ? undefined : `/api/pdf/${app.id}`,
     stages: [
       { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
       { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
@@ -1006,18 +1013,19 @@ export function trackerFor(app: Application, lang: Lang, opts: { limited?: boole
 }
 
 // The card for a lower-cover offer. Its numbers are the backend's offer for this application, nothing else.
-export function offerWidget(app: Application): Extract<Widget, { kind: "offer" }> | null {
+export function offerWidget(app: Application, uiLang: Lang = "en"): Extract<Widget, { kind: "offer" }> | null {
   const o = app.infoRequest?.offer;
   if (app.status !== "NEEDS_INFO" || !o) return null;
-  return { kind: "offer", id: newId("offer"), applicationId: app.id, product: app.productName, previousCover: o.previousCover || app.cover, offeredCover: o.sumAssured, premium: o.premium };
+  return { kind: "offer", id: newId("offer"), applicationId: app.id, product: app.productName, previousCover: o.previousCover || app.cover, offeredCover: o.sumAssured, premium: o.premium, lang: appLang(app, uiLang) };
 }
 
 // What the underwriter needs next: the offer card for an offer, else the upload card.
 export function requestWidget(app: Application, lang: Lang): Widget {
-  return offerWidget(app) ?? infoUploadWidget(app, lang);
+  return offerWidget(app, lang) ?? infoUploadWidget(app, lang);
 }
 
-export function infoUploadWidget(app: Application, lang: Lang): Widget {
+export function infoUploadWidget(app: Application, uiLang: Lang): Widget {
+  const lang = appLang(app, uiLang);
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   return { kind: "upload", id: newId("info"), docType: "info", applicationId: app.id, title: tr("Share the requested document", "माँगा गया दस्तावेज़ भेजें", "Maanga gaya document bhejiye", "मागितलेले कागदपत्र पाठवा", "கேட்கப்பட்ட ஆவணத்தைப் பகிரவும்") };
 }

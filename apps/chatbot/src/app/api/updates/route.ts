@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
         const widgets: Widget[] = [tracker];
         if (u.kind === "info_requested") widgets.push(infoUploadWidget(u.application, lang));
         // A lower-cover offer: Accept / Decline right under the message. Answering it needs the verified owner.
-        const offer = u.kind === "offer_made" ? offerWidget(u.application) : null;
+        const offer = u.kind === "offer_made" ? offerWidget(u.application, lang) : null;
         if (offer) widgets.push(offer);
         // Disha's context carries the open offer, so a typed "haan, theek hai" can answer it too.
         if (offer && s) s.openOffer = { applicationId: offer.applicationId, offeredCover: offer.offeredCover, premium: offer.premium, previousCover: offer.previousCover };

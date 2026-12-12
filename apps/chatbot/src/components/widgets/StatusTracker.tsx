@@ -8,7 +8,8 @@ import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
 import { cn, fmtDate } from "@/lib/format";
 
-export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
+export function StatusTracker({ widget, lang: uiLang }: WidgetProps<"tracker">) {
+  const lang = widget.lang ?? uiLang;
   useEffect(() => {
     if (!widget.celebrate) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

@@ -228,7 +228,7 @@ export function QueueView({ mine = false }: { mine?: boolean }) {
                           {r.info_answered && r.status !== "awaiting_customer" && (
                             <span className="tag b">
                               <MessageSquareReply aria-hidden />
-                              Customer replied
+                              {r.offer_response === "accepted" ? "Accepted the offer" : r.offer_response === "declined" ? "Declined the offer" : "Customer replied"}
                             </span>
                           )}
                           {r.open_change_requests > 0 && (
@@ -248,7 +248,7 @@ export function QueueView({ mine = false }: { mine?: boolean }) {
                       </div>
                     </td>
                     <td data-l="Status">
-                      <StatusBadge status={r.status} />
+                      <StatusBadge status={r.status} returned={r.info_answered} />
                     </td>
                     <td data-l="SLA">
                       {open_ && r.status !== "awaiting_customer" && r.sla_due ? (

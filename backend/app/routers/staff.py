@@ -97,6 +97,7 @@ def queue_row(a: Application, sla_hours: int) -> dict[str, Any]:
         "sla_breached": bool(open_ and due and due < datetime.now(UTC)), "status": a.status,
         "assignee": {"id": a.assignee.id, "name": a.assignee.name} if a.assignee else None,
         "info_answered": bool(a.info_request and a.info_request.get("answered_at")),
+        "offer_response": (a.info_request or {}).get("offer_response"),
         "open_change_requests": sum(1 for c in a.change_requests if c.status == "open"),
     }
 

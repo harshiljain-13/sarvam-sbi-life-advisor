@@ -26,6 +26,18 @@ export function declinesOffer(text: string): boolean {
   return OFFER_NO.test(negated) && !OFFER_YES.test(negated.replace(/\b(ok(ay)?|ji)\b/gi, ""));
 }
 
+// The customer asks where their own application stands. A short "status batao" counts; a longer sentence needs a
+// word about their application, so "claim settlement status" or a product question doesn't.
+const STATUS_WORDS = /\b(status|track|tracking|kahan tak|kahaan tak|kya hua|update|approve hua|approved hua)\b|स्टेटस|स्थिति|स्थिती|क्या हुआ|कहाँ तक|நிலை|நிலவரம்/i;
+const MY_APP = /\b(application|app|aavedan|avedan|aavedan|arj|meri|mera|my|mine|policy ka)\b|आवेदन|अर्ज|मेरा|मेरी|माझा|माझी|விண்ணப்ப|என்/i;
+const NOT_MY_STATUS = /\b(claim|settlement|ratio|nav|fund|kyc)\b|क्लेम|दावा/i;
+
+export function asksForStatus(text: string): boolean {
+  const t = text.trim();
+  if (!t || NOT_MY_STATUS.test(t) || !STATUS_WORDS.test(t)) return false;
+  return MY_APP.test(t) || t.split(/\s+/).length <= 4;
+}
+
 export function asksToCompare(text: string): boolean {
   return COMPARE.test(text);
 }
