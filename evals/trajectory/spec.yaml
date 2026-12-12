@@ -75,6 +75,21 @@ event_stage:
   status_lookup: I
   tap_human: X
 
+# Guards the chat server logs in `_state` (docs/architecture/journey-contract.md). Code caught each one before the
+# customer saw it, so none fails a conversation; they count how often the model tried what the contract forbids.
+# "review" hands it to the judge instead.
+guard_severity:
+  stage: minor        # a tool outside the stage's policy was refused
+  card: minor         # a second card in a turn, or a display card repeated
+  pointer: minor      # the model pointed at an inactive card; code showed it again
+  otp: minor          # a personal-data card held back before OTP
+  internal: minor     # an internal label stripped from the reply
+  model_note: minor   # a sentence about "the user" dropped
+  approval: minor     # a promise of approval dropped
+  premium: minor      # a premium figure no tool produced dropped
+  language: minor     # an English sentence dropped from a hi/mr/ta reply
+  heavy_turn: minor   # a turn over 200k input tokens; the next starts fresh
+
 # Cards that show the customer's own saved data. They may only appear after OTP.
 personal_data_widgets: [form, upload, extracted, review, tracker]
 
