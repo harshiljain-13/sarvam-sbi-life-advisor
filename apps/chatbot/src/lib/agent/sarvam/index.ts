@@ -1,4 +1,5 @@
 import "server-only";
+import { languageLine, languageName, replyLanguage, rewriteNote, wrongScript } from "../journey/language";
 import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
 import { getSession, type Session } from "../../store";
 import { byId } from "../../products";
@@ -182,6 +183,8 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     return;
   }
   const lang: Lang = req.lang;
+  // The language Disha must reply in (the session language, or the native script the customer just typed in).
+  const replyLang: Lang = replyLanguage(lang, req.turn.text ?? "");
   if (typeof data.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.dob)) s.dob = data.dob;
   if (typeof data.starter === "string" && STARTER[data.starter]) {
     // A tapped starter is a fresh, explicit ask; the saved draft stays and can be resumed from the home screen.
@@ -232,7 +235,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // A fresh conversation (after a heavy turn) starts with a short recap; the context block carries the facts.
     const recap = s.freshConversation && s.lastReply ? `[recap] This chat continues an earlier conversation. Your last reply was: ${JSON.stringify(s.lastReply.slice(-400))}\n\n` : "";
     s.freshConversation = false;
-    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
+    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);
@@ -254,6 +257,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   let turnInputTokens = 0;
   let kbSearches = 0;
   let nudged = false;
+  let langNudged = false;
   const say = function* (): Generator<AgentEvent> {
     const t = block.trim();
     block = "";
@@ -340,12 +344,30 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
       try {
         res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(),
           `[app] Your reply was held back: it said you are not sure after ${kbSearches ? "only one search" : "no search"} of the knowledge base. ` +
-          `Search with sarvam_kb_find now (other words, no product filter), then answer the customer's last message from what it returns, with citations, in ${lang}. ` +
+          `Search with sarvam_kb_find now (other words, no product filter), then answer the customer's last message from what it returns, with citations, in ${languageName(replyLang)}. ` +
           "Only if it still has nothing, say you are not sure and ASK whether they would like a callback. Never say you cannot access the documents.");
         continue;
       } catch (e) {
         console.error("search-first nudge failed", e instanceof SarvamError ? e.message : e);
         break;
+      }
+    }
+    if (!pending && wrongScript(block, replyLang)) {
+      // A reply in the wrong language. If nothing was shown yet this turn, hold it and ask once for the same reply in
+      // the customer's language; a trailing extra block ("Callback booked.") after a right-language answer is dropped,
+      // since asking again would repeat the whole answer.
+      const first = !spoken.length && !langNudged;
+      (s.turnGuards ??= []).push({ guard: "language_pin", detail: `${first ? "held" : "dropped"} a reply not in ${replyLang}: ${block.trim().slice(0, 60)}` });
+      block = "";
+      if (first) {
+        langNudged = true;
+        try {
+          res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(), rewriteNote(replyLang));
+          continue;
+        } catch (e) {
+          console.error("language nudge failed", e instanceof SarvamError ? e.message : e);
+          break;
+        }
       }
     }
     if (pending) block = "";
