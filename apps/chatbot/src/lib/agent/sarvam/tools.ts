@@ -452,17 +452,6 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
   async *request_application_change(s, _lang, a) {
     const change = str(a.change) ?? "";
     const details = (str(a.details) ?? "").slice(0, 1000);
-    // A new registered mobile needs a KYC check by an advisor on a call, and the customer may have lost the old number
-    // (so no OTP is possible). Nothing about any application is shared or changed here, so no OTP is needed first.
-    if (change === "registered_mobile" && (!s.verified || !s.mobile)) {
-      const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
-      s.outcome = "callback";
-      s.endedThisTurn = true;
-      return {
-        status: "routed_to_callback", reference: ticket, when: "within one working day", phone: "customer to share a number to call",
-        note: "The registered mobile is changed only by SBI Life staff after a KYC check (ID proof), never in chat. Tell them an advisor will call with the reference, ask which number to call on, and do not confirm whether any application exists.",
-      };
-    }
     if (!s.verified || !s.mobile) {
       return { status: "not_verified", note: "Nothing about an application is shared or changed before the OTP. Call check_application_status: it shows the OTP card. Do not confirm whether any application exists." };
     }

@@ -120,7 +120,9 @@ export function changeAsk(text: string): string | null {
   const t = text.trim();
   if (!t || (HOW_OR_WHEN.test(t) && !WANTS_IT.test(t))) return null;
   if (WITHDRAW.test(t) && /\b(application|app|aavedan|avedan|proposal)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|விண்ணப்ப/i.test(t)) return "withdraw";
-  if (!CHANGE_VERB.test(t)) return null;
-  for (const [kind, re] of CHANGE_KINDS) if (re.test(t)) return kind;
+  // "Cover 1 crore hai, mujhe 1.5 crore karna hai" names the field and says they want it, with no verb for "change".
+  const kind = CHANGE_KINDS.find(([, re]) => re.test(t))?.[0];
+  if (!CHANGE_VERB.test(t)) return kind && WANTS_IT.test(t) && /\d/.test(t) ? kind : null;
+  if (kind) return kind;
   return /\b(application|app|aavedan|avedan|form|details?)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|ऐप्लिकेशन|फ़ॉर्म|फॉर्म|विवरण|जानकारी|விண்ணப்ப|படிவ/i.test(t) ? "other" : null;
 }

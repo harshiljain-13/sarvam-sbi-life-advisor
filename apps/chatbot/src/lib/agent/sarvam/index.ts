@@ -217,9 +217,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   s.pendingChange = undefined;
   const changeKind = pending?.change
     ?? (!tapOf(data) && aboutTheirApp && !["verify", "collect", "documents", "review"].includes(s.state) ? changeAsk(typedText) : null);
-  // A registered-mobile change is the exception: the customer may no longer have that number, and an advisor does the
-  // KYC check on a call anyway, so it goes straight to a callback (request_application_change below).
-  if (changeKind && !s.verified && changeKind !== "registered_mobile") {
+  if (changeKind && !s.verified) {
     (s.turnGuards ??= []).push({ guard: "status", detail: `unverified change ask (${changeKind}): ran the status step in code` });
     yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, action: "status" } } }, s);
     return;
@@ -271,7 +269,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
 
   // A verified customer asking to change a submitted application: the change request is recorded in code (it never
   // edits the submitted form), and Disha tells them what happened. The live agent version has no tool for it.
-  if (!tap && changeKind && (s.verified || changeKind === "registered_mobile")) {
+  if (!tap && changeKind && s.verified) {
     const args = { change: changeKind, details: (pending ? `${pending.details}\n${turn.text}` : turn.text).slice(0, 1000), ...(appIdTyped ? { application_id: appIdTyped } : {}) };
     const r = yield* runTool(s, lang, turn, "request_application_change", args);
     if (r.output.includes('"which_application"')) s.pendingChange = { change: changeKind, details: args.details };

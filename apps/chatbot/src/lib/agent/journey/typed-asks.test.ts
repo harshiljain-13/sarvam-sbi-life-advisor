@@ -121,25 +121,18 @@ describe("change asks seen in the returning-customer evals", () => {
   it.each([
     ["Mera application submit ho chuka hai. Mujhe usme cover 1 crore se badhakar 1.5 crore karna hai. Kaise kar sakta hoon?", "cover_or_term"],
     ["नमस्ते, मेरा नंबर बदल गया है। अपनी एप्लीकेशन में रजिस्टर्ड मोबाइल नंबर अपडेट करना है।", "registered_mobile"],
+    ["Mera application submit ho gaya hai. Usme cover 1 crore hai, mujhe 1.5 crore karna hai. Ho sakta hai kya?", "cover_or_term"],
   ])("%s -> %s", (text, want) => expect(changeAsk(text)).toBe(want));
 });
 
-describe("registered mobile change without OTP", () => {
-  beforeEach(() => {
-    process.env.SARVAM_DISHA_AGENT_ID = "agent-under-test";
-    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
-  });
-  afterEach(() => {
-    delete process.env.SARVAM_DISHA_AGENT_ID;
-    vi.unstubAllGlobals();
-  });
-  it("goes to a callback with a reference, without the OTP step", async () => {
-    const s = getSession("typed-change-4", "hi");
-    try {
-      for await (const e of runSarvamAgent({ sessionId: "typed-change-4", lang: "hi", turn: { text: "मेरा नंबर बदल गया है, रजिस्टर्ड मोबाइल नंबर अपडेट करना है" } })) void e;
-    } catch { /* stubbed model */ }
-    const call = s.toolLog.find((t) => t.name === "request_application_change");
-    expect(call?.result).toMatchObject({ status: "routed_to_callback" });
-    expect(s.verified).toBe(false);
-  });
+it("an unverified registered-mobile change gets the OTP step first, like any change", async () => {
+  process.env.SARVAM_DISHA_AGENT_ID = "agent-under-test";
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+  const evs: AgentEvent[] = [];
+  try {
+    for await (const e of runSarvamAgent({ sessionId: "typed-change-6", lang: "hi", turn: { text: "मेरी एप्लीकेशन में रजिस्टर्ड मोबाइल नंबर बदलना है" } })) evs.push(e);
+  } catch { /* stubbed model */ }
+  expect(evs.some((e) => e.type === "widget" && (e as { widget: { kind: string } }).widget.kind === "otp")).toBe(true);
+  delete process.env.SARVAM_DISHA_AGENT_ID;
+  vi.unstubAllGlobals();
 });
