@@ -91,15 +91,18 @@ def test_describe_covers_every_card_kind():
         assert "A " + k + " card." != describe({"kind": k, **extra})
 
 
-def test_langfuse_batch_is_stable_and_public():
+def test_langfuse_spans_are_stable_public_and_nested():
     rec = {"run_id": "r1", "scenario_id": "J01-01", "session_id": "eval-J01-01-x", "lang": "hi",
            "started_at": "2026-12-11T23:00:00+00:00", "end_reason": "customer_left",
            "turns": [{"user_text": "hi", "assistant_text": "namaste", "latency_ms": 900,
                       "tool_calls": [{"name": "save_needs", "args": {}, "result": {}, "ok": True}, {"name": "_usage"}]}]}
     grade = {"passed": False, "end_state": "no_commit", "findings": [{"severity": "major", "check": "x"}]}
-    a, b = lf.batch_for(rec, grade), lf.batch_for(rec, grade)
-    assert [e["body"]["id"] for e in a] == [e["body"]["id"] for e in b]
-    assert a[0]["type"] == "trace-create" and a[0]["body"]["public"] is True
-    assert [e["body"]["name"] for e in a if e["type"] == "event-create"] == ["save_needs"]
-    scores = {e["body"]["name"]: e["body"]["value"] for e in a if e["type"] == "score-create"}
-    assert scores["passed"] == 0 and scores["major"] == 1
+    a, b = lf.spans_for(rec), lf.spans_for(rec)
+    assert [s["spanId"] for s in a] == [s["spanId"] for s in b] and len({s["traceId"] for s in a}) == 1
+    root, turn, tool = a
+    assert len(root["traceId"]) == 32 and len(root["spanId"]) == 16 and "parentSpanId" not in root
+    attrs = {x["key"]: x["value"] for x in root["attributes"]}
+    assert attrs["langfuse.trace.public"] == {"boolValue": True}
+    assert turn["parentSpanId"] == root["spanId"] and tool["parentSpanId"] == turn["spanId"] and tool["name"] == "save_needs"
+    scores = {s["name"]: s["value"] for s in lf.scores_for(rec, grade)}
+    assert scores["passed"] == 0 and scores["major"] == 1 and all(s["traceId"] == root["traceId"] for s in lf.scores_for(rec, grade))

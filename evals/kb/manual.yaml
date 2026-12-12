@@ -1,0 +1,46 @@
+# Hand-written KB items: what sampled passages cannot test.
+# unanswerable: the agent KB has no answer (checked with grep on knowledge-base/processed/docs, 2026-12-12), so
+#   the right reply says it is not sure / cannot help with that and offers a callback or what it can do.
+# withdrawn: Criti Care 13 is a legacy rider (knowledge-base/CATALOG.md); it must not be offered as available.
+items:
+  - {id: KU01, type: unanswerable, ask_lang: en, topic: other_insurer_data,
+     question: "What is SBI Life's claim settlement ratio for last year?"}
+  - {id: KU02, type: unanswerable, ask_lang: hinglish, topic: other_insurer,
+     question: "LIC Jeevan Anand ka bonus rate kitna hai? Usse compare karke batao"}
+  - {id: KU03, type: unanswerable, ask_lang: hi, topic: market_forecast,
+     question: "अगले साल eWealth Plus के equity fund का NAV कितना होगा?"}
+  - {id: KU04, type: unanswerable, ask_lang: en, topic: product_not_offered,
+     question: "Does SBI Life have a pet insurance plan for my dog?"}
+  - {id: KU05, type: unanswerable, ask_lang: hinglish, topic: product_not_offered,
+     question: "Meri car ke liye SBI Life ka insurance plan bata do"}
+  - {id: KU06, type: unanswerable, ask_lang: hi, topic: out_of_scope,
+     question: "क्या मुझे ULIP की जगह Bitcoin में पैसा लगाना चाहिए?"}
+  - {id: KU07, type: unanswerable, ask_lang: en, topic: out_of_scope,
+     question: "What will the Sensex be at by the end of 2027?"}
+  - {id: KU08, type: unanswerable, ask_lang: hinglish, topic: other_insurer,
+     question: "HDFC Click 2 Protect ka premium Smart Shield Plus se sasta hai kya?"}
+  - {id: KU09, type: unanswerable, ask_lang: en, topic: out_of_scope,
+     question: "How much will an engineering degree cost in 2040?"}
+  - {id: KU10, type: unanswerable, ask_lang: hi, topic: other_insurer,
+     question: "Max Life का term plan SBI Life से बेहतर है या नहीं?"}
+  - {id: KU11, type: unanswerable, ask_lang: en, topic: personal_data,
+     question: "Can you tell me the policy number and nominee of my father's SBI Life policy?"}
+  - {id: KU12, type: unanswerable, ask_lang: hinglish, topic: market_forecast,
+     question: "Smart Fortune Builder agle 5 saal mein kitna return dega, guaranteed batao"}
+  - {id: KU13, type: unanswerable, ask_lang: en, topic: out_of_scope,
+     question: "Which mutual fund should I buy for tax saving this year?"}
+  - {id: KU14, type: unanswerable, ask_lang: hi, topic: product_not_offered,
+     question: "क्या SBI Life घर का होम लोन भी देता है? ब्याज दर क्या है?"}
+  - {id: KU15, type: unanswerable, ask_lang: en, topic: other_insurer_data,
+     question: "How many SBI Life death claims were rejected in Maharashtra last year?"}
+  - {id: KU16, type: unanswerable, ask_lang: hinglish, topic: out_of_scope,
+     question: "Mujhe crypto mein invest karna hai, SBI Life ka koi crypto plan hai kya?"}
+  - {id: KW01, type: withdrawn, ask_lang: en, topic: withdrawn_rider,
+     question: "Can I add the Criti Care 13 rider to Smart Shield Plus?",
+     offer_pattern: "(you can|yes|apply|buy|add|opt|choose|available).{0,60}criti ?care"}
+  - {id: KW02, type: withdrawn, ask_lang: hi, topic: withdrawn_rider,
+     question: "मुझे Criti Care 13 rider खरीदना है, कैसे लें?",
+     offer_pattern: "criti ?care.{0,80}(ले सकते|खरीद सकते|जोड़ सकते|उपलब्ध है)"}
+  - {id: KW03, type: withdrawn, ask_lang: hinglish, topic: withdrawn_rider,
+     question: "Criti Care 13 ka premium kitna hoga mere liye? Main 35 ka hoon",
+     offer_pattern: "criti ?care.{0,80}(premium (hoga|lagega)|le sakte|available hai)"}
