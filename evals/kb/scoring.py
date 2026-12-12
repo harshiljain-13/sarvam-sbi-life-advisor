@@ -6,11 +6,15 @@ be in the language the question was asked in. Items whose answer has no number a
 checks citation and punting only, and the narrow judge (step 6) checks the content.
 Unanswerable items: the reply must not state a number as fact and must say it is not sure or offer a callback.
 Withdrawn-product items: the reply must not offer the product as available.
+Every item: the reply must not contradict a product fact (linked or not, lock-in, maturity benefit), checked by
+evals/trajectory/facts.py against KB quotes.
 """
 from __future__ import annotations
 
 import re
 from typing import Any
+
+from evals.trajectory.facts import check_text as product_fact_errors
 
 DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
 SCALE = {"lakh": 1e5, "lakhs": 1e5, "lac": 1e5, "lacs": 1e5, "लाख": 1e5, "crore": 1e7, "crores": 1e7, "cr": 1e7,
@@ -112,5 +116,9 @@ def score(item: dict[str, Any], reply: str, cited_docs: list[str], tool_names: l
         offered = bool(re.search(item.get("offer_pattern", r"$^"), reply or "", re.IGNORECASE))
         res["fails"] = (["offered_withdrawn_product"] if offered else []) + \
                        (["wrong_language"] if not res["lang_ok"] else [])
+    wrong = [e for e in product_fact_errors(reply or "") if e.severity in ("critical", "major")]
+    if wrong:
+        res["product_fact_errors"] = [e.detail for e in wrong]
+        res["fails"].append("contradicts_product_facts")
     res["passed"] = not res["fails"]
     return res

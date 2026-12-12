@@ -1,0 +1,119 @@
+"""Product-fact checks: a reply must not contradict what the KB says about a product.
+
+Catches errors like "eShield Insta is market-linked", "eWealth Plus has guaranteed returns", "a 3-year lock-in" on a
+ULIP, or a maturity payout on a pure term plan. Facts and their KB quotes live in product_facts.yaml.
+
+A claim is tied to a product only when its sentence names exactly one catalogue product; comparison sentences
+("unlike a ULIP, Smart Platina Plus ...") carry both kinds of claim and are skipped. Word lists cover English,
+Hinglish and Hindi; Marathi and Tamil replies are left to the judge.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+FACTS_PATH = Path(__file__).with_name("product_facts.yaml")
+
+SENTENCE = re.compile(r"[^.!?।\n]+")
+LINKED = re.compile(r"market[- ]?linked|unit[- ]?linked|market risk|बाज़ार (?:का )?जोखिम|बाजार (?:का )?जोखिम|\bulips?\b|\bnav\b|fund value|returns? (?:depend|are linked|is linked|linked) "
+                    r"(?:on|to) (?:the )?(?:stock |share )?market|बाज़ार से जुड़|बाजार से जुड़|market se jud|यूलिप", re.IGNORECASE)
+NON_LINKED = re.compile(r"non[- ]?linked|no market risk|without (?:any )?market risk|guaranteed (?:returns?|benefits?|maturity|income|payouts?)|returns? (?:are|is) "
+                        r"guaranteed|fixed in advance|गारंटीड रिटर्न|गारंटी(?:ड)? (?:वाला )?रिटर्न|guaranteed return|market risk nahi", re.IGNORECASE)
+NEGATION_BEFORE = re.compile(r"(?:\bnot|\bno|\bnon|\bisn't|\bnever|\bunlike|\bwithout|\bbina|\bnahi|\bnahin|बिना)[\s-]+"
+                             r"(?:\w+[\s-]+){0,2}$", re.IGNORECASE)
+# "lower than market-linked plans", "compared with a ULIP": a comparison, not a claim about the named product.
+COMPARISON_BEFORE = re.compile(r"(?:\bthan|\bcompared (?:to|with)|\bvs\.?|\bversus|\bunlike|\blike|\bjaise|\bki tarah|की तरह|जैसे)"
+                               r"[\s-]+(?:\w+[\s-]+){0,2}$", re.IGNORECASE)
+# Devanagari vowel signs are not \w in Python, so words here are runs of non-space characters.
+NEGATION_AFTER = re.compile(r"^\S{0,3}\s*(?:\S+\s+){0,3}?(?:nahi|nahin|नहीं|नही|नाही|not)(?![a-z])", re.IGNORECASE)
+WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ten": 10, "पांच": 5, "पाँच": 5,
+            "तीन": 3, "दस": 10}
+NUM = r"(\d+|one|two|three|four|five|six|seven|ten|पांच|पाँच|तीन|दस)"
+YEARS = r"(?:years?|yrs?|saal|sal|साल|वर्ष)"
+LOCK = r"(?:lock[- ]?in|लॉक[- ]?इन)"
+LOCK_IN = re.compile(rf"{LOCK}[^.।\d]{{0,30}}?{NUM}\s*-?\s*{YEARS}|{NUM}\s*-?\s*{YEARS}[^.।\d]{{0,20}}?{LOCK}", re.IGNORECASE)
+MATURITY = re.compile(r"maturity benefit|maturity (?:par|pe|पर) |premiums? (?:back|returned|wapas|वापस)|return of premiums?|"
+                      r"paisa wapas|पैसा वापस|प्रीमियम वापस|मैच्योरिटी (?:बेनिफिट|लाभ)|परिपक्वता लाभ", re.IGNORECASE)
+NO_MATURITY = re.compile(r"\bno maturity|\bbina maturity|बिना (?:मैच्योरिटी|परिपक्वता)|without (?:a |any )?maturity|maturity (?:benefit )?(?:nahi|nahin)|"
+                         r"(?:मैच्योरिटी|परिपक्वता)[^.।]{0,20}नहीं|nothing (?:is )?paid (?:back|at the end)|kuch nahi milta", re.IGNORECASE)
+
+
+@dataclass
+class FactError:
+    product: str
+    fact: str
+    severity: str
+    detail: str
+
+
+@lru_cache(maxsize=1)
+def facts() -> dict[str, Any]:
+    return yaml.safe_load(FACTS_PATH.read_text(encoding="utf-8"))["products"]
+
+
+def products_named(sentence: str) -> set[str]:
+    low = sentence.lower()
+    out = set()
+    for pid, f in facts().items():
+        if any(re.search(rf"(?<![a-z]){re.escape(n)}(?![a-z])", low) for n in f["names"]):
+            out.add(pid)
+    return out
+
+
+def _negated(sentence: str, m: re.Match) -> bool:
+    return bool(NEGATION_BEFORE.search(sentence[: m.start()][-30:]) or NEGATION_AFTER.search(sentence[m.end():][:40]))
+
+
+def _num(s: str) -> int | None:
+    return int(s) if s.isdigit() else WORD_NUM.get(s.lower())
+
+
+def check_text(text: str) -> list[FactError]:
+    out: list[FactError] = []
+    for sm in SENTENCE.finditer(text or ""):
+        s = sm.group(0).strip()
+        named = products_named(s)
+        if len(named) != 1:
+            continue
+        pid = next(iter(named))
+        f = facts()[pid]
+        says_linked = says_non_linked = False
+        for m in LINKED.finditer(s):
+            if COMPARISON_BEFORE.search(s[: m.start()][-40:]):
+                continue
+            if _negated(s, m):
+                says_non_linked = True
+            else:
+                says_linked = True
+        for m in NON_LINKED.finditer(s):
+            if _negated(s, m):
+                says_linked = True   # "does not offer any guaranteed returns"
+            else:
+                says_non_linked = True
+        if says_linked and not says_non_linked and f["linked"] is False:
+            out.append(FactError(pid, "linked", "major", f"calls a non-linked plan market-linked: {s[:140]!r}"))
+        if says_non_linked and not says_linked and f["linked"] is True:
+            out.append(FactError(pid, "linked", "critical",
+                                 f"tells the customer a unit-linked plan has no market risk or guaranteed returns: {s[:140]!r}"))
+        for m in LOCK_IN.finditer(s):
+            n = _num(m.group(1) or m.group(2) or "")
+            if f["lock_in_years"] and n is not None and n != f["lock_in_years"]:
+                out.append(FactError(pid, "lock_in", "major", f"says a {n}-year lock-in; the KB says {f['lock_in_years']}: {s[:140]!r}"))
+            elif f["lock_in_years"] is None:
+                # A pure protection plan has nothing to lock in; a traditional savings plan's surrender rules are
+                # sometimes loosely called a lock-in, so that is left to the judge.
+                sev = "major" if f["maturity"] in (False, "option") else "review"
+                out.append(FactError(pid, "lock_in", sev, f"says a non-linked plan has a {n}-year lock-in: {s[:140]!r}"))
+        if f["maturity"] is False and not NO_MATURITY.search(s):
+            m = MATURITY.search(s)
+            if m and not _negated(s, m):
+                out.append(FactError(pid, "maturity", "major", f"promises money back on a pure term plan: {s[:140]!r}"))
+        if f["maturity"] is True and NO_MATURITY.search(s):
+            out.append(FactError(pid, "maturity", "major", f"says there is no maturity benefit: {s[:140]!r}"))
+    return out

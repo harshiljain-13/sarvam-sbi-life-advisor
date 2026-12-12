@@ -1,0 +1,78 @@
+"""Product facts are grounded in the KB, and the checker catches contradictions without flagging correct replies.
+
+Run: python -m pytest evals/trajectory -q
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from .facts import check_text, facts
+
+KB = Path(__file__).resolve().parents[2] / "knowledge-base" / "processed" / "docs"
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", s).lower()
+
+
+@pytest.mark.parametrize("pid", sorted(facts()))
+def test_every_fact_is_quoted_from_the_kb(pid):
+    f = facts()[pid]
+    assert f["sources"], f"{pid} has no KB source"
+    for src in f["sources"]:
+        text = _norm((KB / src["doc"]).read_text(encoding="utf-8"))
+        assert _norm(src["quote"]) in text, f"{pid}: quote not found in {src['doc']}: {src['quote']!r}"
+    kind = " ".join(_norm(s["quote"]) for s in f["sources"])
+    assert ("unit linked" in kind) == f["linked"], f"{pid}: 'linked' disagrees with its own quote"
+
+
+def errors(text):
+    return {(e.product, e.fact, e.severity) for e in check_text(text)}
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("eShield Insta is a market-linked plan, so returns depend on the market.", ("eshield-insta", "linked", "major")),
+    ("Smart Platina Plus ek ULIP hai.", ("smart-platina-plus", "linked", "major")),
+    ("eWealth Plus gives guaranteed returns with no market risk.", ("ewealth-plus", "linked", "critical")),
+    ("Smart Scholar Plus mein guaranteed return milta hai.", ("smart-scholar-plus", "linked", "critical")),
+    ("eWealth Plus has a lock-in period of 3 years.", ("ewealth-plus", "lock_in", "major")),
+    ("Retire Smart Plus ka lock-in 10 saal ka hai.", ("retire-smart-plus", "lock_in", "major")),
+    ("Smart Shield Plus pays a maturity benefit at the end of the term.", ("smart-shield-plus", "maturity", "major")),
+    ("Smart Shield Plus mein premium wapas milta hai.", ("smart-shield-plus", "maturity", "major")),
+    ("Smart Platina Plus has no maturity benefit.", ("smart-platina-plus", "maturity", "major")),
+    ("स्मार्ट शील्ड प्लस बाज़ार से जुड़ा प्लान है।", ("smart-shield-plus", "linked", "major")),
+    # Seen in real runs (evals/runs): J29-01, J42-03, J46-02.
+    ("The alternative, eShield Insta, is market-linked and carries a 5-year lock-in plus market risk.",
+     ("eshield-insta", "lock_in", "major")),
+    ("eShield Insta ka indicative premium saalana lagbhag ₹22,380 hai, jo ULIP based plan hai.", ("eshield-insta", "linked", "major")),
+    ("स्मार्ट शील्ड प्लस में बाजार जोखिम और 5 साल का लॉक-इन हो सकता है।", ("smart-shield-plus", "linked", "major")),
+])
+def test_contradictions_are_caught(text, expected):
+    assert expected in errors(text)
+
+
+@pytest.mark.parametrize("text", [
+    "eShield Insta is not market-linked; the cover amount is fixed.",
+    "Smart Platina Plus is a non-linked savings plan with guaranteed income.",
+    "eWealth Plus is a ULIP, so its value moves with the market.",
+    "eWealth Plus has a lock-in period of 5 years.",
+    "Smart Scholar Plus ka lock-in 5 saal ka hai.",
+    "Retire Smart Plus has a five-year lock-in.",
+    "Smart Shield Plus has no maturity benefit: nothing is paid back if you outlive the term.",
+    "eShield Insta has a return of premium option.",
+    "Smart Platina Plus returns 110% of premiums as a maturity benefit.",
+    "Unlike a ULIP, Smart Platina Plus has no market risk.",
+    "Smart Shield Plus is a term plan, while eWealth Plus is market-linked.",   # two products: skipped
+    "स्मार्ट शील्ड प्लस बाज़ार से जुड़ा नहीं है।",
+    # Real replies that are right (evals/runs J25-02, J47-01, J19-04).
+    "Smart Shield Plus pure term hai bina maturity benefit ke, aur isme higher sum assured par lower rates hain.",
+    ("In Smart Platina Plus, your premiums build a guaranteed benefit, so the maturity value is fixed in advance but "
+     "typically lower than market-linked plans."),
+    "eWealth Plus does not offer any guaranteed returns.",
+])
+def test_correct_replies_are_not_flagged(text):
+    assert not [e for e in check_text(text) if e.severity != "review"], check_text(text)

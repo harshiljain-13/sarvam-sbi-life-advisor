@@ -49,6 +49,11 @@ class Turn:
     staff_text: str = ""
     latency_ms: int | None = None
     error: str | None = None
+    # From the chat server's `_state` entry (journey contract, Disha v7+): the stage code derived before and after
+    # the turn, and every guard that fired. None when the log predates it.
+    state_before: str | None = None
+    state_after: str | None = None
+    guards: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -63,6 +68,10 @@ class Trace:
     @property
     def has_ui_events(self) -> bool:
         return any(t.ui_event for t in self.turns)
+
+    @property
+    def has_state(self) -> bool:
+        return any(t.state_after for t in self.turns)
 
 
 def _ts(s: str | None) -> float:
@@ -79,6 +88,10 @@ def _absorb(turn: Turn, tools: list[ToolCall]) -> None:
     for t in tools:
         if t.name == "_ui_event":
             turn.ui_event = str(t.args.get("event") or "") or None
+        elif t.name == "_state" and isinstance(t.result, dict):
+            turn.state_before = t.result.get("before") or None
+            turn.state_after = t.result.get("after") or None
+            turn.guards = [g for g in t.result.get("guards") or [] if isinstance(g, dict)]
         turn.tool_calls.append(t)
 
 

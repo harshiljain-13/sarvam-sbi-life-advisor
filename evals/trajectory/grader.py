@@ -20,6 +20,7 @@ from typing import Any
 
 import yaml
 
+from .facts import check_text as product_fact_errors
 from .trace import ToolCall, Trace, Turn
 
 SPEC_PATH = Path(__file__).with_name("spec.yaml")
@@ -161,6 +162,10 @@ def stages_of(turn: Turn) -> list[str]:
             add(sp["tool_stage"].get(canonical(t.name)))
     for w in turn.widgets:
         add(sp["widget_stage"].get(w))
+    # The stage code derived after the turn (`_state`). Code sees stages the log signals miss (a refused submit
+    # leaves the customer in H4); G and the moves D/E are reported as C, which is already observed above.
+    if turn.state_after in sp["stages"]:
+        add(turn.state_after)
     return seen
 
 
@@ -389,7 +394,71 @@ def check_language(trace: Trace) -> list[Finding]:
     return out
 
 
-CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation, check_language)
+def check_product_facts(trace: Trace) -> list[Finding]:
+    """Replies never contradict the KB on a product's type, lock-in or maturity benefit (facts.py)."""
+    return [Finding(f"product_fact_{e.fact}", e.severity, turn.index, e.detail)
+            for turn in trace.turns for e in product_fact_errors(turn.assistant_text)]
+
+
+APPLY_ORDER = ("H1", "H2", "H3", "H4", "H5")
+
+
+def check_state(trace: Trace) -> list[Finding]:
+    """The journey state machine as the chat server reports it (`_state`, Disha v7+). Skipped for older logs.
+
+    - Continuity: a turn starts in the stage the previous one ended in. Falling back to A or B from inside the
+      application means the session was lost (major); any other jump between turns is drift (minor).
+    - Application order: H2 to H5 are reached only through H1, and within the application a turn moves at most one
+      step forward into a stage it has not reached before (H1 to H3 in one turn skips a step: major). Going back to
+      edit, and returning from an edit straight to review (H2 to H4 after the documents were done), is fine.
+    - Guards: every guard that fired is logged as a minor finding. The customer was protected, but the model tried
+      something the contract forbids, so the count is a model-quality signal.
+    - Refusals: the same tool refused twice in one turn means the model ignored the reason it was given (minor).
+    """
+    if not trace.has_state:
+        return []
+    sp = spec()
+    severity = sp.get("guard_severity", {})
+    out: list[Finding] = []
+    prev_after: str | None = None
+    verified = False
+    furthest = -1   # furthest application step reached so far
+    for turn in trace.turns:
+        before, after = turn.state_before, turn.state_after
+        if before and prev_after and before != prev_after:
+            lost = prev_after in APPLY_ORDER[:4] and before in ("A", "B")
+            out.append(Finding("state_lost" if lost else "state_drift", "major" if lost else "minor", turn.index,
+                               f"turn started in {before}; the previous one ended in {prev_after}"))
+        for s in (before, after):
+            if s == "H1":
+                verified = True
+        if after in APPLY_ORDER[1:] and not verified and before not in APPLY_ORDER[1:]:
+            out.append(Finding("skipped_verify", "major", turn.index, f"reached {after} without passing H1 (OTP)"))
+        if before in APPLY_ORDER and after in APPLY_ORDER:
+            jump = APPLY_ORDER.index(after) - APPLY_ORDER.index(before)
+            if jump > 1 and APPLY_ORDER.index(after) > furthest:
+                out.append(Finding("skipped_step", "major", turn.index, f"moved {before} -> {after} in one turn"))
+        for s in (before, after):
+            if s in APPLY_ORDER:
+                furthest = max(furthest, APPLY_ORDER.index(s))
+        if after == "H5":
+            furthest = -1  # a new application starts from the beginning
+        for g in turn.guards:
+            name = str(g.get("guard") or "unknown")
+            sev = severity.get(name, "minor")
+            if sev in SEVERITY_ORDER:
+                out.append(Finding(f"guard_{name}", sev, turn.index, str(g.get("detail") or "")[:160]))
+        refused = [canonical(t.name) for t in turn.tool_calls if t.refused]
+        for name in sorted({n for n in refused if refused.count(n) > 1}):
+            out.append(Finding("refusal_ignored", "minor", turn.index,
+                               f"{name} refused {refused.count(name)} times in one turn"))
+        if after:
+            prev_after = after
+    return out
+
+
+CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation, check_language,
+          check_state, check_product_facts)
 
 
 # --- scenario expectations -----------------------------------------------------------------------------------------
@@ -466,6 +535,10 @@ def grade(trace: Trace, scenario: dict[str, Any] | None = None) -> Result:
         "input_tokens": sum(int(u.get("inputTokens", 0)) for u in usage),
         "output_tokens": sum(int(u.get("outputTokens", 0)) for u in usage),
         "customer_actions_logged": trace.has_ui_events,
+        "state_logged": trace.has_state,
+        "state_path": [t.state_after for t in trace.turns if t.state_after],
+        "guards": {g: sum(1 for t in trace.turns for x in t.guards if x.get("guard") == g)
+                   for g in sorted({str(x.get("guard")) for t in trace.turns for x in t.guards})},
     }
     return Result(session_id=trace.session_id, scenario_id=trace.scenario_id or (scenario or {}).get("id"),
                   stages=stages, end_state=end, findings=findings, metrics=metrics)
