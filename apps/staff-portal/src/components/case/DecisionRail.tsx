@@ -16,7 +16,7 @@ export type Draft = { act: Action; reason: string; items: string[]; note: string
 const SEND_DELAY = 6000;
 
 export function defaultDraft(d: Detail, reason: string, item?: string): Draft {
-  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at;
+  const answeredOffer = d.info_request?.kind === "counter_offer" && d.info_request.offer_response === "accepted";
   const act = answeredOffer ? "approve" : ACTION_FOR[d.engine_verdict ?? "refer"];
   return { act, reason, items: item ? [item] : [], note: "", over: "", applyOffer: answeredOffer };
 }
@@ -49,7 +49,9 @@ export function DecisionRail({ d, draft, setDraft, onDone, next }: { d: Detail; 
 
   const open = d.status === "underwriting_done" || d.status === "in_review";
   const mine = !!user && d.assignee?.id === user.id;
-  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at ? d.info_request.offer : undefined;
+  // Only an offer the customer accepted in chat can be applied; after a decline it isn't offered again.
+  const answeredOffer = d.info_request?.kind === "counter_offer" && d.info_request.offer_response === "accepted" ? d.info_request.offer : undefined;
+  const declinedOffer = d.info_request?.kind === "counter_offer" && d.info_request.offer_response === "declined";
 
   // Customer message preview, in their language plus English, for the chosen outcome.
   const previewKey = `${draft.act}|${draft.reason}|${draft.items.join(",")}`;
@@ -231,7 +233,7 @@ export function DecisionRail({ d, draft, setDraft, onDone, next }: { d: Detail; 
     answeredOffer
       ? { act: "approve", title: "Approve at the offered cover", sub: `${inr(answeredOffer.sum_assured)} at ${inrExact(answeredOffer.premium)} a year. ${name} accepted in chat.`, key: "A" }
       : { act: "approve", title: "Approve as applied", sub: `${inr(d.sum_assured)} at ${inrExact(d.premium)} a year`, key: "A" },
-    ...(d.offer && !answeredOffer ? [{ act: "counter_offer" as Action, title: "Offer a lower cover", sub: `${inr(d.offer.sum_assured)} at about ${inrExact(d.offer.premium)} a year. ${name} accepts in chat.`, key: "L" }] : []),
+    ...(d.offer && !answeredOffer && !declinedOffer ? [{ act: "counter_offer" as Action, title: "Offer a lower cover", sub: `${inr(d.offer.sum_assured)} at about ${inrExact(d.offer.premium)} a year. ${name} accepts in chat.`, key: "L" }] : []),
     { act: "request_info", title: "Ask for information", sub: `Case waits for ${name} and comes back when they reply.`, key: "I" },
     { act: "reject", title: "Decline", sub: `${name} is told why, in ${langName}.`, key: "D" },
   ];

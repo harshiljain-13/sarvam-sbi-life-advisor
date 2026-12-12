@@ -5,6 +5,27 @@
 const COMPARE = /\b(compare|comparison|vs\.?|versus|difference|differ|farak|fark|farq|antar|tulna|mukabla|muqabla|side by side)\b|तुलना|फ़र्क|फर्क|अंतर|मुकाबला|तुलना करा|फरक|ஒப்பிடு|ஒப்பீடு|வித்தியாசம்/i;
 const YES = /^\s*(yes|yeah|yep|sure|ok(ay)?|haan?|ha+n|ji|ji haan|theek hai|thik hai|zaroor|bilkul|kar(o|iye|ein)|chalo|please|हाँ|हां|जी|ठीक है|ज़रूर|बिल्कुल|करें|करो|होय|हो|சரி|ஆம்)\b/i;
 
+// The customer's own words say yes or no to a lower-cover offer. A mixed turn ("ok but no...") is neither, so
+// Disha asks again instead of answering for them. Hindi, Hinglish, English, Marathi and Tamil.
+const OFFER_YES = /\b(yes|yeah|yep|sure|ok(ay)?|accept(ed)?|agree[ds]?|go ahead|fine|haan?|ha+n|ji haan|theek|thik|chalega|chalo|manzoor|manjoor|kar do|kardo|kar dijiye)\b|हाँ|हां|स्वीकार|ठीक|चलेगा|मंज़ूर|मंजूर|होय|चालेल|मान्य|ஆம்|சரி|ஒப்புக்கொள்/i;
+const OFFER_NO = /\b(no|nope|nah|decline[ds]?|reject|refuse|don'?t want|do not want|not interested|nahi+|nahin|mat)\b|नहीं|नही|मना|अस्वीकार|नाही|नको|வேண்டாம்|இல்லை|மறு/i;
+
+// "No problem" / "koi dikkat nahi" are a yes, not a no. "अस्वीकार" and "अमान्य" contain the yes words, so they are
+// read as a no first.
+const NOT_A_NO = /\bno (problem|issues?|worries)\b|\bkoi (baat|dikkat|problem|pareshani) (nahi+|nahin)\b|कोई (बात|दिक्कत|परेशानी) नहीं/gi;
+const NEGATED_YES = /अस्वीकार|अमान्य/;
+
+export function acceptsOffer(text: string): boolean {
+  const t = text.replace(NOT_A_NO, " ok ");
+  return !NEGATED_YES.test(t) && OFFER_YES.test(t) && !OFFER_NO.test(t);
+}
+
+export function declinesOffer(text: string): boolean {
+  const t = text.replace(NOT_A_NO, " ok ");
+  const negated = t.replace(new RegExp(NEGATED_YES.source, "g"), " no ");
+  return OFFER_NO.test(negated) && !OFFER_YES.test(negated.replace(/\b(ok(ay)?|ji)\b/gi, ""));
+}
+
 export function asksToCompare(text: string): boolean {
   return COMPARE.test(text);
 }

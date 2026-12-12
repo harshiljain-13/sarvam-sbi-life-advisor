@@ -11,6 +11,16 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  offerTitle: "A lower cover you can have",
+  offerApplied: "You applied for",
+  offerNew: "Cover offered",
+  offerPremium: "Premium, about",
+  offerPerYear: "a year",
+  offerAccept: "Accept this cover",
+  offerDecline: "Decline",
+  offerNote: "Your other details stay the same. The underwriter completes the approval after you accept.",
+  offerAccepted: "Accepted the lower cover",
+  offerDeclined: "Declined the offer",
   pensionYouGet: "Pension you get (indicative)",
   purchasePrice: "One-time purchase price",
   annuityNote: "At the sales guide’s age-60 rate (Life Annuity). Your rate depends on your age and the rates on the purchase date.",
@@ -116,6 +126,16 @@ const en: Dict = {
 };
 
 const hinglish: Dict = {
+  offerTitle: "Aapko yeh kam cover mil sakta hai",
+  offerApplied: "Aapne apply kiya tha",
+  offerNew: "Offer kiya gaya cover",
+  offerPremium: "Premium, lagbhag",
+  offerPerYear: "saalana",
+  offerAccept: "Yeh cover accept karein",
+  offerDecline: "Decline karein",
+  offerNote: "Baaki details wahi rahengi. Aapke accept karne ke baad underwriter approval poora karenge.",
+  offerAccepted: "Kam cover accept kiya",
+  offerDeclined: "Offer decline kiya",
   pensionYouGet: "Aapko milne wali pension (anumaanit)",
   purchasePrice: "Ek baar ka purchase price",
   annuityNote: "Sales guide ke age-60 rate par (Life Annuity). Aapka rate aapki umar aur kharid ke din ke rates par nirbhar hai.",
@@ -191,6 +211,16 @@ const hinglish: Dict = {
 };
 
 const hi: Dict = {
+  offerTitle: "आपको यह कम कवर मिल सकता है",
+  offerApplied: "आपने आवेदन किया था",
+  offerNew: "प्रस्तावित कवर",
+  offerPremium: "प्रीमियम, लगभग",
+  offerPerYear: "सालाना",
+  offerAccept: "यह कवर स्वीकार करें",
+  offerDecline: "अस्वीकार करें",
+  offerNote: "बाकी जानकारी वही रहेगी। आपके स्वीकार करने के बाद अंडरराइटर मंज़ूरी पूरी करेंगे।",
+  offerAccepted: "कम कवर स्वीकार किया",
+  offerDeclined: "प्रस्ताव अस्वीकार किया",
   pensionYouGet: "आपको मिलने वाली पेंशन (अनुमानित)",
   purchasePrice: "एक बार का परचेज़ प्राइस",
   annuityNote: "सेल्स गाइड की 60 वर्ष की दर पर (लाइफ़ एन्युटी)। आपकी दर आपकी उम्र और ख़रीद के दिन की दरों पर निर्भर है।",
@@ -297,6 +327,16 @@ const hi: Dict = {
 };
 
 const mr: Dict = {
+  offerTitle: "तुम्हाला हे कमी कव्हर मिळू शकते",
+  offerApplied: "तुम्ही अर्ज केला होता",
+  offerNew: "प्रस्तावित कव्हर",
+  offerPremium: "प्रीमियम, सुमारे",
+  offerPerYear: "वार्षिक",
+  offerAccept: "हे कव्हर स्वीकारा",
+  offerDecline: "नाकारा",
+  offerNote: "इतर तपशील तसेच राहतील. तुम्ही स्वीकारल्यानंतर अंडररायटर मंजुरी पूर्ण करतील.",
+  offerAccepted: "कमी कव्हर स्वीकारले",
+  offerDeclined: "प्रस्ताव नाकारला",
   pensionYouGet: "तुम्हाला मिळणारी पेन्शन (अंदाजे)",
   purchasePrice: "एकदाच भरायची खरेदी किंमत",
   annuityNote: "सेल्स गाइडच्या वय 60 दराने (लाइफ ॲन्युइटी). तुमचा दर तुमचे वय आणि खरेदीच्या दिवशीच्या दरांवर अवलंबून आहे.",
@@ -319,6 +359,16 @@ const mr: Dict = {
 };
 
 const ta: Dict = {
+  offerTitle: "உங்களுக்குக் கிடைக்கக்கூடிய குறைந்த காப்பீடு",
+  offerApplied: "நீங்கள் விண்ணப்பித்தது",
+  offerNew: "வழங்கப்படும் காப்பீடு",
+  offerPremium: "பிரீமியம், சுமார்",
+  offerPerYear: "ஆண்டுக்கு",
+  offerAccept: "இந்தக் காப்பீட்டை ஏற்கவும்",
+  offerDecline: "மறுக்கவும்",
+  offerNote: "மற்ற விவரங்கள் மாறாது. நீங்கள் ஏற்ற பிறகு அண்டர்ரைட்டர் ஒப்புதலை முடிப்பார்.",
+  offerAccepted: "குறைந்த காப்பீட்டை ஏற்றேன்",
+  offerDeclined: "சலுகையை மறுத்தேன்",
   pensionYouGet: "நீங்கள் பெறும் ஓய்வூதியம் (தோராயமாக)",
   purchasePrice: "ஒருமுறை செலுத்தும் கொள்முதல் விலை",
   annuityNote: "விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில் (லைஃப் ஆனுயிட்டி). உங்கள் விகிதம் உங்கள் வயது மற்றும் வாங்கும் நாளின் விகிதங்களைப் பொறுத்தது.",
