@@ -182,7 +182,7 @@ def customer_offer_response(db: Session, app: Application, accept: bool, actor: 
     offer = req["offer"]
     req["answered_at"] = now().isoformat()
     req["offer_response"] = "accepted" if accept else "declined"
-    req["reply"] = (f"Accepted the offer: cover {messages.fmt_amount(offer['sum_assured'])} at about Rs {int(offer['premium']):,} a year"
+    req["reply"] = (f"Accepted the offer: cover {messages.fmt_amount(offer['sum_assured'])} at about ₹{messages._grouped(offer['premium'])} a year"
                     if accept else f"Declined the offer of {messages.fmt_amount(offer['sum_assured'])}; wants the original cover reviewed")
     app.info_request = req
     audit.record(db, "customer.offer_accepted" if accept else "customer.offer_declined", "application", app.id,
