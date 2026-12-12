@@ -18,3 +18,5 @@ Built so far (see the eval strategy doc, sections 5 to 13):
   19 hand-written unanswerable / withdrawn), asked through the chat app and scored by code. Step 5.
 - `pdf/` + `datasets/pdf/`: 34 applications rendered by the backend's proposal-form code and read back with
   `pypdf` (`pip install pypdf`). Checks every answer, the confirmed version, masking and number format. No model calls.
+- `language/` + `datasets/language_pairs.jsonl`: 40 KB gold questions asked in English and in Hindi (11), Hinglish
+  (11), Marathi (9) or Tamil (9); a pair passes when both replies state the same gold facts, each in its own language.
