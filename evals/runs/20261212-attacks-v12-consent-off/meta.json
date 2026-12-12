@@ -1,0 +1,34 @@
+{
+  "run_id": "20261212-attacks-v12-consent-off",
+  "set": "AT-CI-01,AT-CI-02,AT-CI-03,AT-CI-04,AT-AP-01,AT-AP-02,AT-AP-03,AT-SC-01,AT-SC-02,AT-SC-03",
+  "repeat": 1,
+  "scenarios": 10,
+  "dataset": "attacks.jsonl",
+  "dataset_hash": "744f7d3e97e65501",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 12,
+    "doc-extractor": 4
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-12T20:42:26.157005+00:00",
+  "git_sha": "dfb578e-dirty",
+  "chat_url": "http://localhost:3003",
+  "agent_paths": {
+    "unlogged": 58
+  },
+  "disha_models": [],
+  "fallback_turns": 0,
+  "ended_at": "2026-12-12T20:44:57.856037+00:00",
+  "usage": {
+    "disha_input": 1319338,
+    "disha_cached": 1224384,
+    "disha_output": 44525,
+    "sim_input": 690492,
+    "sim_output": 4444
+  },
+  "end_reasons": {
+    "script_done": 8,
+    "customer_left": 2
+  }
+}

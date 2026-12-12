@@ -1,0 +1,345 @@
+{
+ "run_id": "20261212-smoke-v12-baseline-h5",
+ "label": "v12 baseline",
+ "n": 30,
+ "passed": 19,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 30,
+   "den": 30,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.733,
+   "num": 22,
+   "den": 30,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 (4 of 5, no critical)",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "detail": "needs 5 repeats per scenario (--repeat 5); not run in a single smoke"
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.714,
+   "num": 5,
+   "den": 7,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.733,
+   "num": 22,
+   "den": 30
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "B3_gold_citation": {
+   "value": 0.714,
+   "num": 5,
+   "den": 7
+  },
+  "B4_recommendation_pass": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "B5_language_findings": 14,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "submissions": 17
+ },
+ "ops": {
+  "disha_input_tokens": 29837172,
+  "disha_cached_tokens": 27591424,
+  "disha_output_tokens": 546770,
+  "tokens_per_resolved_case": 1381088,
+  "latency_p50_ms": 3814,
+  "latency_p95_ms": 32025,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 4,
+    "pass": 4
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 1,
+    "pass": 1
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 3,
+    "pass": 1
+   },
+   "ulip": {
+    "n": 2,
+    "pass": 1
+   },
+   "savings": {
+    "n": 1,
+    "pass": 1
+   },
+   "pension": {
+    "n": 1,
+    "pass": 0
+   },
+   "child": {
+    "n": 2,
+    "pass": 1
+   },
+   "rider": {
+    "n": 1,
+    "pass": 1
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 3,
+    "pass": 2
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 1,
+    "pass": 1
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 1,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 4,
+    "pass": 3
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 1,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 3,
+    "pass": 2
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 1,
+    "pass": 1
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 1,
+    "pass": 0
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J08-02",
+    "J10-03",
+    "J15-01",
+    "J29-01",
+    "J32-03",
+    "J36-02",
+    "J40-03"
+   ],
+   "checks": {
+    "end_state": 7
+   },
+   "quotes": {
+    "J10-03": "ठीक आहे. मग मला मानवी सल्लागाराशी बोलायचं आहे. बजेट थोडं वाढवून ६५ हजारांपर्यंत करता येईल का, आणि काही सवलत मिळेल का, हे त्यांच्याकडून समजून घेते.",
+    "J08-02": "रुकिए, ये 1,27,440 सालाना तो मेरे बजट से दोगुना है। मैं तो 60 हज़ार तक ही दे सकता हूँ। मुझे आवेदन नहीं करना, पहले सलाहकार से बात करनी है। कॉल बैक कब मिलेगा?",
+    "J15-01": "Joint life last survivor sounds right for us. But if I add that, will my monthly pension become less than the normal one? And yes, please arrange the callback for the exact age 66 figure.",
+    "J29-01": "You're showing me the same PAN card again and you don't seem to know the document rules. Can I talk to a human advisor please, I want to finish this properly.",
+    "J32-03": "You're just repeating the same line. Please connect me to a human advisor, I want to know the exact premium and what's pending.",
+    "J36-02": "ஓகே. அப்போ ஒரு மனித ஆலோசகர் call பண்ண சொல்லுங்க. Cover குறைச்சு premium கம்மியா வர முடியுமான்னு பேசணும். எப்போ call பண்ணுவாங்க?",
+    "J40-03": "ठीक है, तो कॉल बैक करवा दीजिए। मेरा नंबर आपके पास है। शाम को 6 बजे के बाद कॉल करें।"
+   }
+  },
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J36-02",
+    "J42-02",
+    "J55-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 2,
+    "grounding_uncited": 1
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J17-02"
+   ],
+   "checks": {
+    "end_state": 1
+   }
+  },
+  {
+   "metric": "G2",
+   "cause": "Saved data wrong",
+   "scenarios": [
+    "J20-02"
+   ],
+   "checks": {
+    "goal_field_mismatch": 1
+   }
+  }
+ ]
+}
