@@ -9,6 +9,7 @@ from functools import cache
 from pathlib import Path
 
 from fpdf import FPDF
+from fpdf.enums import TextMode
 
 from ..models import Application
 
@@ -90,7 +91,20 @@ def render(app: Application) -> bytes:
         pdf.cell(58, 6, k)
         pdf.set_font(BASE, "B", 9)
         pdf.set_text_color(*INK)
-        pdf.multi_cell(0, 6, _text(v), new_x="LMARGIN", new_y="NEXT")
+        text = _text(v)
+        x, y = pdf.get_x(), pdf.get_y()
+        pdf.multi_cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
+        if _shaping() and any(ord(ch) >= 0x0900 for ch in text):
+            # Shaped Indic glyphs (reordered vowel signs, conjuncts) do not map back to Unicode cleanly, so copy,
+            # search and text extraction would read garbage. Lay the same text, unshaped and invisible, on top.
+            end = pdf.get_y()
+            pdf.set_xy(x, y)
+            pdf.set_text_shaping(False)
+            pdf.text_mode = TextMode.INVISIBLE
+            pdf.multi_cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
+            pdf.text_mode = TextMode.FILL
+            pdf.set_text_shaping(True)
+            pdf.set_y(max(end, pdf.get_y()))
 
     head("Plan")
     row("Product", app.product_name)

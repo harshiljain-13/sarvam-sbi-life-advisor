@@ -23,6 +23,15 @@ def test_devanagari_and_tamil_values_embed_their_fonts():
     assert b"NotoSansDevanagari" in out and b"NotoSansTamil" in out
 
 
+def test_indic_values_extract_as_text():
+    pypdf = __import__("pytest").importorskip("pypdf")
+    import io
+    vals = {"fullName": "रवि कुमार", "addressLine": "फ्लैट 12, शांति अपार्टमेंट", "city": "சென்னை", "nomineeName": "अमित देशमुख"}
+    text = pypdf.PdfReader(io.BytesIO(pdf.render(_app(**vals)))).pages[0].extract_text()
+    for v in vals.values():
+        assert v in text
+
+
 def test_latin_only_form_still_renders():
     out = pdf.render(_app(fullName="Ravi Kumar", tobacco="No"))
     assert out[:4] == b"%PDF" and b"NotoSans" in out
