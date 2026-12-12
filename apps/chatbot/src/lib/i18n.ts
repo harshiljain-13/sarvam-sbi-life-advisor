@@ -11,6 +11,9 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  pensionYouGet: "Pension you get (indicative)",
+  purchasePrice: "One-time purchase price",
+  annuityNote: "At the sales guide’s age-60 rate (Life Annuity). Your rate depends on your age and the rates on the purchase date.",
   morning: "Good morning",
   afternoon: "Good afternoon",
   evening: "Good evening",
@@ -113,6 +116,9 @@ const en: Dict = {
 };
 
 const hinglish: Dict = {
+  pensionYouGet: "Aapko milne wali pension (anumaanit)",
+  purchasePrice: "Ek baar ka purchase price",
+  annuityNote: "Sales guide ke age-60 rate par (Life Annuity). Aapka rate aapki umar aur kharid ke din ke rates par nirbhar hai.",
   ...en,
   morning: "Good morning",
   afternoon: "Namaste",
@@ -185,6 +191,9 @@ const hinglish: Dict = {
 };
 
 const hi: Dict = {
+  pensionYouGet: "आपको मिलने वाली पेंशन (अनुमानित)",
+  purchasePrice: "एक बार का परचेज़ प्राइस",
+  annuityNote: "सेल्स गाइड की 60 वर्ष की दर पर (लाइफ़ एन्युटी)। आपकी दर आपकी उम्र और ख़रीद के दिन की दरों पर निर्भर है।",
   ...en,
   morning: "सुप्रभात",
   afternoon: "नमस्ते",
@@ -288,6 +297,9 @@ const hi: Dict = {
 };
 
 const mr: Dict = {
+  pensionYouGet: "तुम्हाला मिळणारी पेन्शन (अंदाजे)",
+  purchasePrice: "एकदाच भरायची खरेदी किंमत",
+  annuityNote: "सेल्स गाइडच्या वय 60 दराने (लाइफ ॲन्युइटी). तुमचा दर तुमचे वय आणि खरेदीच्या दिवशीच्या दरांवर अवलंबून आहे.",
   ...hi,
   morning: "सुप्रभात",
   afternoon: "नमस्कार",
@@ -307,6 +319,9 @@ const mr: Dict = {
 };
 
 const ta: Dict = {
+  pensionYouGet: "நீங்கள் பெறும் ஓய்வூதியம் (தோராயமாக)",
+  purchasePrice: "ஒருமுறை செலுத்தும் கொள்முதல் விலை",
+  annuityNote: "விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில் (லைஃப் ஆனுயிட்டி). உங்கள் விகிதம் உங்கள் வயது மற்றும் வாங்கும் நாளின் விகிதங்களைப் பொறுத்தது.",
   ...en,
   morning: "காலை வணக்கம்",
   afternoon: "வணக்கம்",

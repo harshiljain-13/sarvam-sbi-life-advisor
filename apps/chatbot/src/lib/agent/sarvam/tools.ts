@@ -1,7 +1,7 @@
 import "server-only";
 import type { AgentEvent, Lang } from "../../types";
 import type { Session } from "../../store";
-import { BAND_MID, PRODUCTS, byId, indicativePremium, type Goal } from "../../products";
+import { BAND_MID, PRODUCTS, annuityPayouts, byId, indicativePremium, type Goal } from "../../products";
 import { ageFrom } from "../../format";
 import {
   askMobile, chips, collect, documents, planDefaults, repriceDraft, review, reviewWidget, status, submitDraft,
@@ -325,6 +325,12 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const riders = (Array.isArray(a.riders) ? a.riders : []).map(String).filter((r) => RIDER_IDS.has(r));
     const age = ageFrom(s.dob);
     const yearly = indicativePremium({ productId: p.id, age, cover, term, smoker: !!s.smoker, riders });
+    if (p.kind === "annuity") {
+      return {
+        product: p.name, age, purchase_price_single_premium: cover, annuity_payouts_at_age_60_rates: annuityPayouts(cover),
+        note: "Smart Annuity Plus is bought with ONE single premium (the purchase price); there is no yearly premium. Payouts use the sales guide's published age-60 rates scaled to this purchase price; say so, and that the actual rate depends on the customer's age and the rates on the purchase date.",
+      };
+    }
     return { product: p.name, age, cover, term_years: term, riders, tobacco_use: !!s.smoker, indicative_premium_yearly: yearly, note: "Indicative only; underwriting sets the final premium." };
   },
 

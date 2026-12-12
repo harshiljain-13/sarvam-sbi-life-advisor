@@ -31,6 +31,8 @@ export type Widget =
       maxTerm: number;
       age?: number;
       isTerm?: boolean;
+      // Smart Annuity Plus: the slider is the one-time purchase price and the big number is the pension it buys.
+      annuity?: boolean;
       suggested?: [number, number];
       riders: { id: string; label: string; desc?: string }[];
     }

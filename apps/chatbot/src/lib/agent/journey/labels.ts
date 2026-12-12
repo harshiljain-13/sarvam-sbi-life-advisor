@@ -15,5 +15,5 @@ export const INTERNAL_LABEL_PATTERNS: string[] = [
 // and markers, and new field names.
 export const EXTRA_INTERNAL_PATTERNS: string[] = [
   "\\[(?:context|ui_event|state)\\]",
-  "\\b(?:latest_card_on_screen|allowed_next|missing_facts|risk_appetite|horizon_years|existing_cover|mobile_verified|form_steps_done|stage_before|stage_after)\\b",
+  "\\b(?:latest_card_on_screen|allowed_next|missing_facts|risk_appetite|horizon_years|existing_cover|mobile_verified|form_steps_done|stage_before|stage_after|product_facts|market_linked|lock_in_years|plan_type)\\b",
 ];

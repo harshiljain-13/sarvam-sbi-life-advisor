@@ -57,3 +57,17 @@ describe("product-type guard", () => {
     expect(types("eWealth Plus में गारंटीड रिटर्न मिलता है।", "hi").hits.map((h) => h.guard)).toEqual(["product_type"]);
   });
 });
+
+describe("search before giving up", () => {
+  it("recognises a reply that gives up, in five languages", async () => {
+    const { isPunt } = await import("../sarvam/index");
+    for (const t of [
+      "We don't have accurate information about the fund options right now.",
+      "अभी हम detailed product documents access नहीं कर पा रहे हैं।",
+      "Is bare mein SBI Life ke documents mein pakki jaankari nahi mili.",
+      "eWealth Plus-ல் உள்ள ஃபண்ட் ஆப்ஷன்கள் பற்றி எங்களிடம் துல்லியமான தகவல் இல்லை.",
+      "याबद्दल आमच्याकडे माहिती नाही.",
+    ]) expect(isPunt(t), t).toBe(true);
+    expect(isPunt("Smart Shield Plus pays the sum assured to your family if you pass away during the term.")).toBe(false);
+  });
+});
