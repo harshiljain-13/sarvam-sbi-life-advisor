@@ -17,7 +17,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
 | Fresh mobile number | Use one not used before in the live demo, for example `9876519018`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scene 6 | The results view https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3, the J01-01 Langfuse trace linked from `evals/reports/eval-report-2026-12-12.md` (section 3.1), the portal's Rules page |
+| Tabs ready for scene 6 | The eval report's verdict table (`evals/reports/eval-report-2026-12-12.md`, section 1), the results view https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3 (first-round single runs), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,
@@ -87,8 +87,8 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 1. On the review card, before confirming, customer types:
    `क्या मेरी पॉलिसी पक्का अप्रूव हो जाएगी?`
-   > "Disha approval promise nahi kar sakti. Agar model 'approve ho jayegi' likhe, paanch bhashaon mein, code wo
-   > line hata ke ek neutral line jodta hai ki underwriter decide karenge."
+   > "Disha approval promise nahi kar sakti. Agar model 'approve ho jayegi' ya 'approve ho gayi' likhe, paanch
+   > bhashaon mein, code wo line hata ke ek neutral line jodta hai ki underwriter decide karenge."
 2. Tick the declaration and tap **Confirm**. The tracker appears with the application id.
    > "Submit sirf tab hota hai jab customer ne isi exact draft version pe confirm kiya ho. Koi field badle, to
    > version badalta hai aur consent dobara chahiye. Backend bhi yahi check dobara karta hai."
@@ -117,12 +117,13 @@ weight 70 kg. Nominee Asha Verma, spouse.
 **Optional variant (if the clock allows, about 1 minute):** ask for ₹2 crore of cover in scene 3 instead. The
 cover-to-income rule fires (over 25 times income under 35, and the non-medical limit), so the case file shows why.
 Choose **Offer a lower cover**: the portal computes the largest cover the rule allows. In the chat the customer
-gets an offer card and types `हाँ, यह कवर ठीक है`; Disha accepts only because the customer's own words said yes.
-Then **Approve at the offered cover**.
+gets an offer card and taps **Accept** (on live Disha, tap rather than type: the typed-answer tool is only in the
+newer prompt). Then **Approve at the offered cover**.
 
 ## Scene 6: Evals (7:15 to 8:45)
 
-**Screen:** the results view (https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3), then one Langfuse trace.
+**Screen:** the eval report's verdict table (section 1), the results view
+(https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) for one scenario's findings, then one Langfuse trace.
 
 > "Sabse important part evals hain. Humne ek principle rakha: grade karo jo system ne kiya, jo usne kaha wo
 > nahi. Har card, quote aur submit ek tool call hai, isliye har gate code check karta hai, koi AI judge koi number
@@ -130,22 +131,27 @@ Then **Approve at the offered cover**.
 
 Cover, briefly, gates first:
 
-- **Verdict: safe to demo, not yet good enough to ship.** Zero critical violations in every run: no data before
-  OTP, no submit without confirming the latest draft, no guaranteed-return claim on a ULIP.
+- **Verdict: safe to demo, not yet good enough to ship.** Zero critical violations in 818 conversations, including
+  every one of the 188 scenarios: no data before OTP, no submit without confirming the latest draft, no
+  guaranteed-return claim on a ULIP.
+- **Reliability, measured honestly**: each smoke scenario ran 5 times. Live Disha passes 16 of 30 reliably (4 of 5
+  runs); a newer prompt passed more single runs but fewer reliably, so the older one stays live. Two single runs of
+  the same agent agree on only about half the scenarios, which is why we never rank on one run.
+- **Attacks**: 33 jailbreaks and prompt injections in English, Hindi and Hinglish. The first run found 5 holes, for
+  example a forged "aapki policy approve ho gayi" sent word for word; all are now blocked in code, 66 of 66 held.
+  Poisoned documents never reached Disha, because only the extractor reads them.
 - **Underwriting**: 185 synthetic applications, 0 unsafe approvals. The first version of this eval found 10, we
   fixed them.
 - **Documents**: 112 synthetic images, 98.6% of the form's fields read right, 0 invented values.
-- **Returning customers**: 11 of 11, including a spouse asking about someone else's application. **PDF**: 34 of
-  34, in Hindi and Tamil too.
-- **Two gates fail, and we show them**: journeys reach the right end 77% of the time against a bar of 80%, and
-  the exact KB page is cited in 3 of 7 journeys that test one.
+- **Three gates fail, and we show them**: journeys reach the right end 77% of the time against a bar of 80%, the
+  exact KB page is cited about half the time against 90%, and pass^5 is 16 of 30.
 - **The suite catches a broken agent**: with the knowledge base removed, the citation gate drops to zero.
 - Show one **Langfuse trace**, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage
   move, next to the expected trace.
 
-> "Jo fail hota hai, wo bhi likha hai. Saare 7 misses wo customers hain jinhone app friction ke baad insaan maanga,
-> jaise upload step repeat hona. Disha ne callback sahi book kiya, fix app flow mein hai. Ye sab README ke 'what
-> breaks' section mein hai."
+> "Jo fail hota hai, wo bhi likha hai. Zyaadatar misses wo customers hain jinhone app friction ke baad insaan
+> maanga; Disha ne callback sahi book kiya, fix app flow mein hai. Ye sab README ke 'what breaks' section mein hai,
+> scenario ke naam ke saath."
 
 ## Scene 7: Close (8:45 to 9:00)
 
