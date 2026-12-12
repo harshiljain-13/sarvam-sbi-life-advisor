@@ -69,8 +69,26 @@ export type Session = {
   consentVersion?: number;
   // Live agent only: the last card shown (kind + the plans it was about) and Disha's last reply, so UI tools can
   // refuse a card the customer didn't ask for or that is already on screen.
-  screen?: { kind: string; ids?: string[] };
+  // `active` turns false once the customer types instead of using the card, so Disha shows it again rather than
+  // pointing at it.
+  screen?: { kind: string; ids?: string[]; active?: boolean };
   lastReply?: string;
+  // Journey contract (docs/architecture/journey-contract.md): facts beyond the original four, what has happened,
+  // and this turn's guard decisions for the `_state` log entry.
+  riskAppetite?: "low" | "medium" | "high";
+  horizonYears?: number;
+  existingCover?: number;
+  plansShown?: boolean;
+  endedThisTurn?: boolean;
+  // Rupee amounts tools and cards produced, plus the customer's own numbers: the premium guard allows only these.
+  knownAmounts?: number[];
+  turnGuards?: { guard: string; detail: string; tool?: string }[];
+  // Failed uploads per document slot; after 2, Disha offers a callback instead of a third try.
+  reuploads?: Record<string, number>;
+  // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.
+  freshConversation?: boolean;
+  // A section edited from the review card goes straight back to review once saved.
+  returnToReview?: boolean;
 };
 
 type DB = {

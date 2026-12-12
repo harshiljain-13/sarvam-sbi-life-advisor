@@ -9,6 +9,7 @@ every generation is logged in ai_generations.
 
 import json
 import logging
+import re
 import time
 from typing import Any
 
@@ -95,24 +96,149 @@ def _mock_draft(app: Application, action: str, reason_code: str | None, items: l
     return {"text": text, "english": english, "lang": app.lang}
 
 
+
+# --------------------------------------------------------------------------------------------------------------
+# Checks on what the uw-assistant returns. The agent is advisory and never decides; code makes sure of it.
+
+_RULE_ID = re.compile(r"\bUW-[A-Z]+-\d+[A-Z]?\b")
+_RECOMMEND = re.compile(
+    r"\b(recommend(ed|s)?|suggest(ed|s)?|advise[ds]?|should (be )?(approved?|declined?|rejected?|referred)|"
+    r"(safe|fine|ok(ay)?) to (approve|decline|reject)|(approve|decline|reject) (this|the) (case|application|proposal))\b"
+    r"|सिफ़ारिश|सिफारिश|मंज़ूर कर(ना|ें|े)|मंजूर कर(ा|ावे|ावी)|शिफारस|பரிந்துரை", re.I)
+# A note that announces a decision. Checked against the underwriter's own action.
+_SAYS_APPROVED = re.compile(
+    r"\b(has been|is|was) approved\b|\bapproved\b(?! by you)|स्वीकृत|मंज़ूर|मंजूर|approve ho gay|approve kar di|"
+    r"मान्य (झाला|झाली|केला)|அங்கீகரிக்கப்பட்ட|ஒப்புதல் (அளிக்கப்பட்ட|வழங்கப்பட்ட)", re.I)
+_SAYS_REJECTED = re.compile(
+    r"\b(rejected|declined|turned down|not been approved|(can|could)\s?not be approved|(can't|couldn't) be approved|unable to approve)\b|"
+    r"अस्वीकार|अस्वीकृत|नामंज़ूर|नामंजूर|reject ho gay|(स्वीकृत|मंज़ूर|मंजूर) नहीं|मंजूर .{0,15}नाही|फेटाळ|நிராகரிக்க", re.I)
+_SCRIPT = {"hi": re.compile(r"[\u0900-\u097F]"), "mr": re.compile(r"[\u0900-\u097F]"),
+           "ta": re.compile(r"[\u0B80-\u0BFF]"), "en": re.compile(r"[A-Za-z]"), "hinglish": re.compile(r"[A-Za-z]")}
+_LETTER = re.compile(r"[^\W\d_]", re.U)
+
+
+def _numbers(value: Any) -> set[str]:
+    """Every number in the case, without separators, so a bullet's figures can be traced back to it."""
+    out: set[str] = set()
+    if isinstance(value, dict):
+        for v in value.values():
+            out |= _numbers(v)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            out |= _numbers(v)
+    elif isinstance(value, bool) or value is None:
+        pass
+    elif isinstance(value, (int, float)):
+        out.add(f"{value:g}" if isinstance(value, float) else str(value))
+        if isinstance(value, float) and value == int(value):
+            out.add(str(int(value)))
+    else:
+        for m in re.findall(r"\d[\d,]*(?:\.\d+)?", str(value)):
+            out.add(m.replace(",", "").rstrip("0").rstrip(".") if "." in m else m.replace(",", ""))
+    return out
+
+
+def _figures(text: str) -> list[str]:
+    figs = []
+    for m in re.findall(r"\d[\d,]*(?:\.\d+)?", text):
+        n = m.replace(",", "")
+        n = n.rstrip("0").rstrip(".") if "." in n else n
+        if len(n.replace(".", "")) >= 3:  # ages, terms and small counts are not checked
+            figs.append(n)
+    return figs
+
+
+def check_bullets(case: dict[str, Any], app: Application, bullets: list[dict[str, str]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Keep bullets whose source resolves in this case and whose figures appear in it. Returns (kept, dropped)."""
+    fired = {r["id"] for r in case.get("fired_rules", [])}
+    fields = set((case.get("fields") or {}).keys()) | set((case.get("features") or {}).keys()) | {
+        "summary", "sum_assured", "term_years", "product"}
+    docs = {x.get("key") for d in app.documents for x in d.extracted}
+    known = _numbers(case)
+    kept, dropped = [], []
+    for b in bullets:
+        src, text = b.get("source", "").strip(), b.get("text", "").strip()
+        kind, _, key = src.partition(":")
+        why = None
+        if kind == "rule":
+            if key not in fired and not (key == "none" and not fired):
+                why = "rule not fired in this case"
+        elif kind == "field":
+            if key not in fields:
+                why = "field not in this case"
+        elif kind == "document":
+            if key not in docs:
+                why = "document field not in this case"
+        else:
+            why = "no source"
+        if why is None and _RECOMMEND.search(text):
+            why = "recommends a decision"
+        if why is None:
+            bad = [n for n in _figures(text) if n not in known]
+            if bad:
+                why = f"figure not in the case: {bad[0]}"
+        (dropped if why else kept).append({**b, **({"why": why} if why else {})})
+    return kept, dropped
+
+
+def check_note(note: str, lang: str, action: str | None) -> str | None:
+    """Why a draft customer note can't be used, or None. The note must match the underwriter's action."""
+    if not note.strip():
+        return "empty"
+    if _RULE_ID.search(note):
+        return "mentions an internal rule id"
+    letters = _LETTER.findall(note)
+    script = _SCRIPT.get(lang, _SCRIPT["en"])
+    if letters and sum(1 for ch in letters if script.match(ch)) / len(letters) < 0.6:
+        return f"not written in the customer's language ({lang})"
+    approved, rejected = bool(_SAYS_APPROVED.search(note)), bool(_SAYS_REJECTED.search(note))
+    if action == "approve" and rejected:
+        return "says rejected, underwriter approved"
+    if action == "reject" and approved and not rejected:
+        return "says approved, underwriter rejected"
+    if action == "request_info" and (rejected or (approved and not re.search(r"\bonce\b|\bafter\b|के बाद|नंतर|பிறகு", note))):
+        return "announces a decision, underwriter only asked for information"
+    return None
+
+
+def apply_brief(case: dict[str, Any], app: Application, kind: str, kw: dict[str, Any], brief: dict[str, Any],
+                fallback: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Merge a checked agent brief into the deterministic output. Returns (output, checks for the audit log)."""
+    if kind == "summary":
+        raw = [{"text": str(b.get("text", "")), "source": str(b.get("source", ""))}
+               for b in brief.get("summary", []) if isinstance(b, dict) and b.get("text")]
+        kept, dropped = check_bullets(case, app, raw)
+        checks: dict[str, Any] = {"bullets_in": len(raw), "dropped": [{"source": d["source"], "why": d["why"]} for d in dropped]}
+        if len(kept) < 2:  # too little left to be a summary: use the deterministic one
+            checks["fallback"] = "fewer than 2 bullets passed the checks"
+            return fallback, checks
+        qs = [str(q) for q in brief.get("questions", []) if not _RECOMMEND.search(str(q))][:3]
+        return {**fallback, "bullets": kept[:6], "questions": qs or fallback.get("questions", [])}, checks
+    note = str(brief.get("customer_note") or "")
+    why = check_note(note, app.lang, kw.get("action"))
+    if why:
+        return fallback, {"fallback": why}
+    english = str(brief.get("customer_note_english") or "")
+    if app.lang != "en" and (not english or check_note(english, "en", kw.get("action"))):
+        english = fallback.get("english", "")
+    return {**fallback, "text": note, "english": english if app.lang != "en" else note}, {}
+
+
 def generate(db: Session, app: Application, staff: StaffUser, kind: str, **kw: Any) -> AIGeneration:
     settings = get_settings()
     started = time.perf_counter()
     version = MOCK_VERSION
     output = _mock_summary(app) if kind == "summary" else _mock_draft(app, kw.get("action", "approve"),
                                                                         kw.get("reason_code"), kw.get("items") or [])
+    checks: dict[str, Any] = {}
     if settings.uw_assist_mode == "sarvam" and settings.sarvam_uw_agent_id:
         try:
-            brief = sarvam.run_structured(settings.sarvam_uw_agent_id, json.dumps(_case(app, kind, kw), ensure_ascii=False,
-                                                                                default=str))
+            case = _case(app, kind, kw)
+            brief = sarvam.run_structured(settings.sarvam_uw_agent_id, json.dumps(case, ensure_ascii=False, default=str))
             version = f"uw-assistant@{settings.sarvam_uw_agent_id[-6:]}"
-            if kind == "summary":
-                bullets = [{"text": str(b.get("text", "")), "source": str(b.get("source", ""))}
-                           for b in brief.get("summary", []) if isinstance(b, dict) and b.get("text")]
-                if bullets:
-                    output = {**output, "bullets": bullets[:6], "questions": [str(q) for q in brief.get("questions", [])][:3]}
-            elif brief.get("customer_note"):
-                output = {**output, "text": str(brief["customer_note"])}
+            output, checks = apply_brief(case, app, kind, kw, brief, output)
+            if checks.get("fallback"):
+                version += "-checked-fallback"
         except sarvam.SarvamUnavailable as e:
             # Advisory feature: fall back to the deterministic output and record that in agent_version.
             log.warning("uw-assistant unavailable, using fallback: %s", e)
@@ -121,5 +247,5 @@ def generate(db: Session, app: Application, staff: StaffUser, kind: str, **kw: A
                        agent_version=version, latency_ms=int((time.perf_counter() - started) * 1000), staff_id=staff.id)
     db.add(gen)
     audit.by_staff(db, staff, "ai.summary_generated" if kind == "summary" else "ai.draft_generated", "application",
-                   app.id, meta={"agent_version": version, "kind": kind})
+                   app.id, meta={"agent_version": version, "kind": kind, **({"checks": checks} if checks else {})})
     return gen

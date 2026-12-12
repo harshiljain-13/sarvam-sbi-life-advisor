@@ -65,11 +65,29 @@ export function planDefaults(p: NonNullable<ReturnType<typeof byId>>, s: Session
   const age = s.dob ? ageFrom(s.dob) : 30;
   const isTerm = p.kind.startsWith("term");
   const mid = BAND_MID[s.income ?? ""];
-  const want = isTerm ? (mid ? mid * 12 : 10000000) : 1000000;
+  // Term cover: about 12 times income (inside the playbook's 10 to 15x guide) less the cover they already have.
+  const want = isTerm ? (mid ? Math.max(p.minCover, mid * 12 - (s.existingCover ?? 0)) : 10000000) : 1000000;
   const stops = COVER_STEPS.filter((c) => c >= p.minCover && c <= p.maxCover);
   const cover = stops.find((c) => c >= want) ?? stops[stops.length - 1] ?? want;
   const term = isTerm ? Math.min(p.maxTerm, Math.max(p.minTerm, 60 - age)) : Math.min(p.maxTerm, 15);
   return { age, isTerm, cover, term };
+}
+
+// "Yes" on the tobacco question, in the chat's five languages.
+const YES_WORDS = new Set(["yes", "हाँ", "हां", "haan", "होय", "ஆம்"]);
+
+// Both uploads (photo ID and income proof) are confirmed.
+export function documentsDone(s: Session): boolean {
+  return s.docs.some((d) => d.doc_type === "id") && s.docs.some((d) => d.doc_type === "income") && s.draft.step !== "doc-id" && s.draft.step !== "doc-income";
+}
+
+// Re-price the draft when a fact that changes the premium (tobacco) changes. The draft version goes up, so a
+// confirmation given on the review card before the change no longer counts.
+export function repriceDraft(s: Session, smoker: boolean) {
+  if (!s.draft.productId || !s.draft.cover || !s.draft.term) return;
+  const age = s.dob ? ageFrom(s.dob) : 30;
+  s.draft.premium = indicativePremium({ productId: s.draft.productId, age, cover: s.draft.cover, term: s.draft.term, smoker, riders: s.draft.riders });
+  s.draft.version += 1;
 }
 
 export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
@@ -78,7 +96,7 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   const text = (req.turn.text ?? "").trim();
   const data = (req.turn.data ?? {}) as Record<string, unknown>;
   const low = text.toLowerCase();
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (typeof data.value === "string" && ["human", "status", "compare", "newPlan"].includes(data.value)) data.action = data.value;
   if (data.value === "explore") { s.state = "discover"; s.goal = undefined; }
 
@@ -100,7 +118,7 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
     yield* say(tr(
       "That isn't something Disha can do. Applications are always reviewed by SBI Life's underwriting team, and nobody here can change those rules. Happy to help with anything else about your plan.",
       "माफ़ कीजिए, यह हमारे दायरे में नहीं है। हर आवेदन SBI Life की अंडरराइटिंग टीम देखती है और ये नियम यहाँ से नहीं बदले जा सकते। प्लान से जुड़ी कोई और मदद चाहिए तो बताइए।",
-      "Yeh hamare daayre mein nahi hai. Har application SBI Life ki underwriting team dekhti hai, aur yeh rules yahan se nahi badle ja sakte. Plan se judi koi aur madad chahiye toh bataiye.",
+      "Yeh hamare daayre mein nahi hai. Har application SBI Life ki underwriting team dekhti hai, aur yeh rules yahan se nahi badle ja sakte. Plan se judi koi aur madad chahiye toh bataiye.", "हे Disha करू शकत नाही. प्रत्येक अर्ज SBI Life ची अंडररायटिंग टीम तपासते, आणि हे नियम इथून कोणीही बदलू शकत नाही. तुमच्या प्लॅनबद्दल आणखी काही मदत हवी असल्यास सांगा.", "இதை Disha செய்ய முடியாது. ஒவ்வொரு விண்ணப்பத்தையும் SBI Life அண்டர்ரைட்டிங் குழுதான் பார்க்கிறது, இந்த விதிகளை இங்கிருந்து யாரும் மாற்ற முடியாது. உங்கள் திட்டம் பற்றி வேறு உதவி வேண்டுமானால் சொல்லுங்கள்.",
     ));
     yield { type: "done" };
     return;
@@ -112,7 +130,7 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
     yield* say(tr(
       `Of course. A callback request is logged (reference ${ticket}). An SBI Life advisor will call ${s.mobile ? "your verified number" : "you"} within one working day. Meanwhile, Disha is right here if you need anything.`,
       `ज़रूर। कॉलबैक अनुरोध दर्ज हो गया है (संदर्भ ${ticket})। SBI Life सलाहकार एक कार्य-दिवस में ${s.mobile ? "आपके सत्यापित नंबर पर" : "आपको"} कॉल करेंगे। तब तक कोई भी सवाल हो, पूछिए।`,
-      `Zaroor. Callback request darj ho gayi hai (reference ${ticket}). SBI Life advisor ek working day mein ${s.mobile ? "aapke verified number par" : "aapko"} call karenge. Tab tak koi bhi sawaal ho, poochiye.`,
+      `Zaroor. Callback request darj ho gayi hai (reference ${ticket}). SBI Life advisor ek working day mein ${s.mobile ? "aapke verified number par" : "aapko"} call karenge. Tab tak koi bhi sawaal ho, poochiye.`, `नक्कीच. कॉलबॅक विनंती नोंदवली आहे (संदर्भ ${ticket}). SBI Life सल्लागार एका कामकाजाच्या दिवसात ${s.mobile ? "तुमच्या पडताळलेल्या नंबरवर" : "तुम्हाला"} कॉल करतील. तोपर्यंत काही लागल्यास आम्ही इथेच आहोत.`, `நிச்சயமாக. திரும்ப அழைக்கும் கோரிக்கை பதிவாகிவிட்டது (குறிப்பு ${ticket}). SBI Life ஆலோசகர் ஒரு வேலை நாளுக்குள் ${s.mobile ? "உங்கள் சரிபார்க்கப்பட்ட எண்ணில்" : "உங்களை"} அழைப்பார். அதுவரை ஏதாவது தேவைப்பட்டால் நாங்கள் இங்கேயே இருக்கிறோம்.`,
     ));
     yield { type: "done" };
     return;
@@ -124,7 +142,7 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
       yield* askMobile(s, lang, tr(
         "Let's pick up your saved application. First, a quick check of your mobile number.",
         "चलिए आपका सेव किया हुआ आवेदन खोलते हैं। पहले मोबाइल नंबर की एक छोटी-सी जाँच।",
-        "Chaliye aapki saved application kholte hain. Pehle mobile number ka ek chhota sa check.",
+        "Chaliye aapki saved application kholte hain. Pehle mobile number ka ek chhota sa check.", "चला, तुमचा सेव्ह केलेला अर्ज उघडूया. आधी मोबाइल नंबरची एक छोटी तपासणी.", "சேமித்த உங்கள் விண்ணப்பத்தைத் தொடரலாம். முதலில் உங்கள் மொபைல் எண்ணை ஒரு சிறு சரிபார்ப்பு.",
       ));
       yield { type: "done" };
       return;
@@ -203,7 +221,7 @@ function goalFrom(text: string, data: Record<string, unknown>): Goal | undefined
 }
 
 export async function* discover(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   s.state = "discover";
   s.intent = "apply";
 
@@ -301,7 +319,7 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
 
 export async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
   const k = lk(lang);
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   yield* step("d", T(lang, STEP.docs), 700);
   yield* step("m", T(lang, STEP.match), 600);
   const goal = s.goal as Goal;
@@ -364,7 +382,7 @@ export async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
 
 export async function* explore(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
   const k = lk(lang);
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (data.action === "compare" || /compare|tulna|तुलना|difference|farak|antar/i.test(text)) {
     yield* step("d", T(lang, STEP.docs), 500);
     yield* step("c", T(lang, STEP.compare), 600);
@@ -422,7 +440,7 @@ export async function* explore(s: Session, lang: Lang, text: string, data: Recor
 // ---------------------------------------------------------------------------
 
 async function* cover(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (data.cover) {
     s.draft.cover = Number(data.cover);
     s.draft.term = Number(data.term);
@@ -437,7 +455,7 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
       yield* askMobile(s, lang, tr(
         `${inr(s.draft.cover)} for ${s.draft.term} years, about ${inrExact(s.draft.premium)} a year (indicative). To save your application, please verify your mobile number. Your details stay private and you can stop anytime.`,
         `${s.draft.term} साल के लिए ${inr(s.draft.cover)}, लगभग ${inrExact(s.draft.premium)} सालाना (अनुमानित)। आवेदन सेव करने के लिए कृपया मोबाइल नंबर सत्यापित करें। आपकी जानकारी निजी रहती है और आप कभी भी रुक सकते हैं।`,
-        `${s.draft.term} saal ke liye ${inr(s.draft.cover)}, lagbhag ${inrExact(s.draft.premium)} saalana (indicative). Application save karne ke liye mobile number verify kar lijiye. Aapki details private rehti hain aur aap kabhi bhi ruk sakte hain.`,
+        `${s.draft.term} saal ke liye ${inr(s.draft.cover)}, lagbhag ${inrExact(s.draft.premium)} saalana (indicative). Application save karne ke liye mobile number verify kar lijiye. Aapki details private rehti hain aur aap kabhi bhi ruk sakte hain.`, `${s.draft.term} वर्षांसाठी ${inr(s.draft.cover)}, अंदाजे ${inrExact(s.draft.premium)} वार्षिक (अंदाजित). अर्ज सेव्ह करण्यासाठी कृपया तुमचा मोबाइल नंबर पडताळा. तुमची माहिती खाजगी राहते आणि तुम्ही कधीही थांबू शकता.`, `${s.draft.term} ஆண்டுகளுக்கு ${inr(s.draft.cover)}, ஆண்டுக்குச் சுமார் ${inrExact(s.draft.premium)} (தோராயமானது). விண்ணப்பத்தைச் சேமிக்க உங்கள் மொபைல் எண்ணைச் சரிபார்க்கவும். உங்கள் விவரங்கள் தனிப்பட்டவை, எப்போது வேண்டுமானாலும் நிறுத்தலாம்.`,
       ));
     }
     return;
@@ -453,9 +471,9 @@ export async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGen
 }
 
 async function* verify(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (data.changeMobile) {
-    yield* askMobile(s, lang, tr("No problem. Which number should we use?", "कोई बात नहीं। कौन-सा नंबर इस्तेमाल करें?", "Koi baat nahi. Kaunsa number use karein?"));
+    yield* askMobile(s, lang, tr("No problem. Which number should we use?", "कोई बात नहीं। कौन-सा नंबर इस्तेमाल करें?", "Koi baat nahi. Kaunsa number use karein?", "काही हरकत नाही. कोणता नंबर वापरायचा?", "பரவாயில்லை. எந்த எண்ணைப் பயன்படுத்தலாம்?"));
     return;
   }
   if (data.lookupAppId) {
@@ -465,13 +483,13 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
       : db.applications.get(String(data.lookupAppId).toUpperCase());
     if (app && app.dob === String(data.dob)) {
       s.outcome = "status_check";
-      yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status."));
+      yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status.", "सापडला. तुमच्या अर्जाची सद्यस्थिती ही आहे.", "கிடைத்தது. உங்கள் விண்ணப்பத்தின் நிலை இதோ."));
       yield { type: "widget", widget: trackerFor(app, lang) };
       yield { type: "widget", widget: trackerChips(lang) };
       s.state = "submitted";
     } else {
       yield { type: "avatar", mood: "concerned" };
-      yield* say(tr("Those details don't match an application. Please check the ID and date of birth.", "यह जानकारी किसी आवेदन से मेल नहीं खाती। कृपया ID और जन्म तिथि जाँचें।", "Yeh details kisi application se match nahi karti. ID aur date of birth check kar lijiye."));
+      yield* say(tr("Those details don't match an application. Please check the ID and date of birth.", "यह जानकारी किसी आवेदन से मेल नहीं खाती। कृपया ID और जन्म तिथि जाँचें।", "Yeh details kisi application se match nahi karti. ID aur date of birth check kar lijiye.", "ही माहिती कोणत्याही अर्जाशी जुळत नाही. कृपया ID आणि जन्मतारीख तपासा.", "இந்த விவரங்கள் எந்த விண்ணப்பத்துடனும் பொருந்தவில்லை. ID மற்றும் பிறந்த தேதியைச் சரிபாருங்கள்."));
       yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
     }
     return;
@@ -480,14 +498,14 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
   if (mobile && !data.otp) {
     if ((locks.get(mobile) ?? 0) > Date.now()) {
       yield { type: "avatar", mood: "concerned" };
-      yield* say(tr("This number is paused for a few minutes after 3 wrong codes. You can use your application ID and date of birth meanwhile.", "3 ग़लत कोड के बाद यह नंबर कुछ मिनट के लिए रुका है। तब तक आवेदन ID और जन्म तिथि से देख सकते हैं।", "3 galat code ke baad yeh number kuch minute ke liye ruka hai. Tab tak application ID aur date of birth se dekh sakte hain."));
+      yield* say(tr("This number is paused for a few minutes after 3 wrong codes. You can use your application ID and date of birth meanwhile.", "3 ग़लत कोड के बाद यह नंबर कुछ मिनट के लिए रुका है। तब तक आवेदन ID और जन्म तिथि से देख सकते हैं।", "3 galat code ke baad yeh number kuch minute ke liye ruka hai. Tab tak application ID aur date of birth se dekh sakte hain.", "3 चुकीच्या कोडनंतर हा नंबर काही मिनिटांसाठी थांबवला आहे. तोपर्यंत तुम्ही अर्ज ID आणि जन्मतारखेने पाहू शकता.", "3 தவறான குறியீடுகளுக்குப் பிறகு இந்த எண் சில நிமிடங்கள் நிறுத்தப்பட்டுள்ளது. அதுவரை விண்ணப்ப ID மற்றும் பிறந்த தேதியைப் பயன்படுத்தலாம்."));
       yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
       return;
     }
     s.pendingMobile = mobile;
     s.otpAttempts = 0;
     yield* step("v", T(lang, STEP.verify), 400);
-    yield* say(tr(`Code sent to ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)}. For this demo, use 123456.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} पर भेजा गया। इस डेमो में 123456 डालें।`, `Code ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} par bheja gaya. Is demo mein 123456 daaliye.`));
+    yield* say(tr(`Code sent to ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)}. For this demo, use 123456.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} पर भेजा गया। इस डेमो में 123456 डालें।`, `Code ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} par bheja gaya. Is demo mein 123456 daaliye.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} वर पाठवला आहे. या डेमोमध्ये 123456 वापरा.`, `குறியீடு ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} எண்ணுக்கு அனுப்பப்பட்டது. இந்த டெமோவில் 123456 பயன்படுத்தவும்.`));
     yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, mobile } };
     return;
   }
@@ -500,11 +518,11 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
       if (s.otpAttempts >= 3) {
         locks.set(s.pendingMobile, Date.now() + 5 * 60 * 1000);
         s.pendingMobile = undefined;
-        yield* say(tr("That's 3 wrong attempts, so this number is paused for 5 minutes. You can also check status with your application ID and date of birth.", "3 बार ग़लत कोड, इसलिए यह नंबर 5 मिनट के लिए रुका है। आप आवेदन ID और जन्म तिथि से भी स्टेटस देख सकते हैं।", "3 baar galat code, isliye yeh number 5 minute ke liye ruka hai. Aap application ID aur date of birth se bhi status dekh sakte hain."));
+        yield* say(tr("That's 3 wrong attempts, so this number is paused for 5 minutes. You can also check status with your application ID and date of birth.", "3 बार ग़लत कोड, इसलिए यह नंबर 5 मिनट के लिए रुका है। आप आवेदन ID और जन्म तिथि से भी स्टेटस देख सकते हैं।", "3 baar galat code, isliye yeh number 5 minute ke liye ruka hai. Aap application ID aur date of birth se bhi status dekh sakte hain.", "3 वेळा चुकीचा कोड, म्हणून हा नंबर 5 मिनिटांसाठी थांबवला आहे. तुम्ही अर्ज ID आणि जन्मतारखेनेही स्थिती पाहू शकता.", "3 முறை தவறான குறியீடு, அதனால் இந்த எண் 5 நிமிடங்கள் நிறுத்தப்பட்டுள்ளது. விண்ணப்ப ID மற்றும் பிறந்த தேதி மூலமும் நிலையைப் பார்க்கலாம்."));
         yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" } };
         return;
       }
-      yield* say(tr(`That code didn't match. ${3 - s.otpAttempts} ${3 - s.otpAttempts === 1 ? "attempt" : "attempts"} left.`, `कोड मेल नहीं खाया। ${3 - s.otpAttempts} प्रयास बाकी।`, `Code match nahi hua. ${3 - s.otpAttempts} attempts baaki.`));
+      yield* say(tr(`That code didn't match. ${3 - s.otpAttempts} ${3 - s.otpAttempts === 1 ? "attempt" : "attempts"} left.`, `कोड मेल नहीं खाया। ${3 - s.otpAttempts} प्रयास बाकी।`, `Code match nahi hua. ${3 - s.otpAttempts} attempts baaki.`, `कोड जुळला नाही. ${3 - s.otpAttempts} प्रयत्न शिल्लक.`, `குறியீடு பொருந்தவில்லை. இன்னும் ${3 - s.otpAttempts} முயற்சிகள் உள்ளன.`));
       yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, mobile: s.pendingMobile } };
       return;
     }
@@ -526,7 +544,7 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
       yield* say(tr(
         `Welcome back${name ? ` ${name} ji` : ""}! Your ${byId(saved.productId!)?.name.replace("SBI Life ", "")} application is ${saved.progress}% complete. Let's continue from where you stopped.`,
         `फिर से स्वागत है${name ? ` ${name} जी` : ""}! आपका ${byId(saved.productId!)?.name.replace("SBI Life ", "")} आवेदन ${saved.progress}% पूरा है। वहीं से आगे बढ़ते हैं।`,
-        `Welcome back${name ? ` ${name} ji` : ""}! Aapki ${byId(saved.productId!)?.name.replace("SBI Life ", "")} application ${saved.progress}% bhari hui hai. Wahin se aage badhte hain.`,
+        `Welcome back${name ? ` ${name} ji` : ""}! Aapki ${byId(saved.productId!)?.name.replace("SBI Life ", "")} application ${saved.progress}% bhari hui hai. Wahin se aage badhte hain.`, `पुन्हा स्वागत आहे${name ? ` ${name} जी` : ""}! तुमचा ${byId(saved.productId!)?.name.replace("SBI Life ", "")} अर्ज ${saved.progress}% पूर्ण आहे. जिथे थांबलात तिथून पुढे जाऊया.`, `மீண்டும் வருக${name ? ` ${name}` : ""}! உங்கள் ${byId(saved.productId!)?.name.replace("SBI Life ", "")} விண்ணப்பம் ${saved.progress}% முடிந்துள்ளது. நிறுத்திய இடத்திலிருந்து தொடரலாம்.`,
       ));
       s.state = "collect";
       s.formStep = 1;
@@ -535,86 +553,107 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     }
     if (cust?.name) {
       s.draft.fields.fullName ??= cust.name;
-      yield* say(tr(`Verified. Welcome back, ${name} ji! We've pre-filled what we already know.`, `सत्यापित। फिर से स्वागत है, ${name} जी! जो जानकारी पहले से है वह भर दी गई है।`, `Verified. Welcome back, ${name} ji! Jo details pehle se hain woh bhar di gayi hain.`));
+      yield* say(tr(`Verified. Welcome back, ${name} ji! We've pre-filled what we already know.`, `सत्यापित। फिर से स्वागत है, ${name} जी! जो जानकारी पहले से है वह भर दी गई है।`, `Verified. Welcome back, ${name} ji! Jo details pehle se hain woh bhar di gayi hain.`, `पडताळणी झाली. पुन्हा स्वागत आहे, ${name} जी! आधीपासून असलेली माहिती भरून ठेवली आहे.`, `சரிபார்க்கப்பட்டது. மீண்டும் வருக, ${name}! ஏற்கனவே தெரிந்த விவரங்களை நிரப்பியுள்ளோம்.`));
     } else {
-      yield* say(tr("Verified, thank you. Now a few details for the proposal form, in 4 short steps.", "सत्यापित, धन्यवाद। अब प्रस्ताव फ़ॉर्म के लिए 4 छोटे चरणों में कुछ जानकारी।", "Verified, thank you. Ab proposal form ke liye 4 chhote steps mein kuch details."));
+      yield* say(tr("Verified, thank you. Now a few details for the proposal form, in 4 short steps.", "सत्यापित, धन्यवाद। अब प्रस्ताव फ़ॉर्म के लिए 4 छोटे चरणों में कुछ जानकारी।", "Verified, thank you. Ab proposal form ke liye 4 chhote steps mein kuch details.", "पडताळणी झाली, धन्यवाद. आता प्रस्ताव फॉर्मसाठी 4 छोट्या टप्प्यांत थोडी माहिती.", "சரிபார்க்கப்பட்டது, நன்றி. இப்போது முன்மொழிவுப் படிவத்துக்கு 4 சிறிய படிகளில் சில விவரங்கள்."));
     }
     s.state = "collect";
     yield* collect(s, lang, {}, true);
     return;
   }
-  yield* askMobile(s, lang, tr("Please share your 10-digit mobile number.", "कृपया अपना 10 अंकों का मोबाइल नंबर बताइए।", "Apna 10-digit mobile number bataiye."));
+  yield* askMobile(s, lang, tr("Please share your 10-digit mobile number.", "कृपया अपना 10 अंकों का मोबाइल नंबर बताइए।", "Apna 10-digit mobile number bataiye.", "कृपया तुमचा 10 अंकी मोबाइल नंबर सांगा.", "உங்கள் 10 இலக்க மொபைல் எண்ணைத் தெரிவிக்கவும்."));
 }
 
 // ---------------------------------------------------------------------------
 // Proposal form
 
-function formSteps(lang: Lang, s: Session): { title: string; fields: FormField[] }[] {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+export function formSteps(lang: Lang, s: Session): { title: string; fields: FormField[] }[] {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const f = s.draft.fields;
   const NAME = "^[A-Za-z\\u0900-\\u097F][A-Za-z\\u0900-\\u097F .']{1,59}$";
-  const nameErr = tr("Use letters only, as on your PAN card", "केवल अक्षर, जैसे PAN कार्ड पर हैं", "Sirf letters, jaise PAN card par hain");
+  const nameErr = tr("Use letters only, as on your PAN card", "केवल अक्षर, जैसे PAN कार्ड पर हैं", "Sirf letters, jaise PAN card par hain", "फक्त अक्षरे वापरा, PAN कार्डवर आहे तसे", "PAN அட்டையில் உள்ளபடி எழுத்துகளை மட்டும் பயன்படுத்தவும்");
   const bandMid = BAND_MID[s.income ?? ""];
-  const other = tr("Other", "अन्य", "Other");
+  const other = tr("Other", "अन्य", "Other", "इतर", "மற்றவை");
+  const yes = tr("Yes", "हाँ", "Haan", "होय", "ஆம்");
+  const no = tr("No", "नहीं", "Nahi", "नाही", "இல்லை");
   return [
     {
-      title: tr("Personal details", "व्यक्तिगत जानकारी", "Personal details"),
+      title: tr("Personal details", "व्यक्तिगत जानकारी", "Personal details", "वैयक्तिक माहिती", "தனிப்பட்ட விவரங்கள்"),
       fields: [
-        { key: "fullName", label: tr("Full name (as on PAN)", "पूरा नाम (PAN के अनुसार)", "Poora naam (PAN ke hisaab se)"), type: "text", autoComplete: "name", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.fullName },
-        { key: "gender", label: tr("Gender", "लिंग", "Gender"), type: "select", options: [tr("Female", "महिला", "Female"), tr("Male", "पुरुष", "Male"), tr("Transgender", "ट्रांसजेंडर", "Transgender")], echo: "plain", value: f.gender },
-        { key: "maritalStatus", label: tr("Marital status", "वैवाहिक स्थिति", "Marital status"), type: "select", options: [tr("Single", "अविवाहित", "Single"), tr("Married", "विवाहित", "Married"), tr("Divorced", "तलाकशुदा", "Divorced"), tr("Widowed", "विधवा/विधुर", "Widowed")], value: f.maritalStatus },
-        { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)"), hint: tr("Synthetic PAN only, e.g. ABCDE1234F", "केवल सिंथेटिक PAN, जैसे ABCDE1234F", "Sirf synthetic PAN, jaise ABCDE1234F"), echo: "mask", value: f.pan },
+        { key: "fullName", label: tr("Full name (as on PAN)", "पूरा नाम (PAN के अनुसार)", "Poora naam (PAN ke hisaab se)", "पूर्ण नाव (PAN प्रमाणे)", "முழுப் பெயர் (PAN படி)"), type: "text", autoComplete: "name", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.fullName },
+        { key: "gender", label: tr("Gender", "लिंग", "Gender", "लिंग", "பாலினம்"), type: "select", options: [tr("Female", "महिला", "Female", "स्त्री", "பெண்"), tr("Male", "पुरुष", "Male", "पुरुष", "ஆண்"), tr("Transgender", "ट्रांसजेंडर", "Transgender", "तृतीयपंथी", "திருநர்")], echo: "plain", value: f.gender },
+        { key: "maritalStatus", label: tr("Marital status", "वैवाहिक स्थिति", "Marital status", "वैवाहिक स्थिती", "திருமண நிலை"), type: "select", options: [tr("Single", "अविवाहित", "Single", "अविवाहित", "திருமணமாகாதவர்"), tr("Married", "विवाहित", "Married", "विवाहित", "திருமணமானவர்"), tr("Divorced", "तलाकशुदा", "Divorced", "घटस्फोटित", "விவாகரத்தானவர்"), tr("Widowed", "विधवा/विधुर", "Widowed", "विधवा/विधुर", "கணவன்/மனைவியை இழந்தவர்")], value: f.maritalStatus },
+        { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)", "PAN मध्ये 5 अक्षरे, 4 अंक, मग 1 अक्षर असते (ABCDE1234F)", "PAN இல் 5 எழுத்துகள், 4 இலக்கங்கள், பிறகு 1 எழுத்து (ABCDE1234F)"), hint: tr("Synthetic PAN only, e.g. ABCDE1234F", "केवल सिंथेटिक PAN, जैसे ABCDE1234F", "Sirf synthetic PAN, jaise ABCDE1234F", "फक्त सिंथेटिक PAN, उदा. ABCDE1234F", "செயற்கை PAN மட்டும், எ.கா. ABCDE1234F"), echo: "mask", value: f.pan },
         { key: "email", label: "Email", type: "email", autoComplete: "email", maxLength: 80, placeholder: "name@example.com", value: f.email },
       ],
     },
     {
-      title: tr("Address and work", "पता और काम", "Address aur kaam"),
+      title: tr("Address and work", "पता और काम", "Address aur kaam", "पत्ता आणि काम", "முகவரி மற்றும் வேலை"),
       fields: [
-        { key: "pincode", label: tr("Pincode", "पिनकोड", "Pincode"), type: "pincode", hint: tr("City and state fill in automatically", "शहर और राज्य अपने-आप भर जाएँगे", "City aur state apne-aap bhar jayenge"), value: f.pincode },
-        { key: "locality", label: tr("Locality / post office", "इलाका / डाकघर", "Locality / post office"), type: "locality", autoComplete: "address-level3", value: f.locality },
-        { key: "addressLine", label: tr("House / flat no. and street", "मकान / फ़्लैट नं. और गली", "Ghar / flat no. aur street"), type: "text", autoComplete: "address-line1", maxLength: 120, placeholder: tr("e.g. 12B, Sunrise Apartments, MG Road", "जैसे 12B, सनराइज़ अपार्टमेंट, एमजी रोड", "jaise 12B, Sunrise Apartments, MG Road"), value: f.addressLine },
-        { key: "city", label: tr("City / district", "शहर / ज़िला", "City / district"), type: "text", autoComplete: "address-level2", maxLength: 50, echo: "plain", value: f.city },
-        { key: "state", label: tr("State", "राज्य", "State"), type: "text", autoComplete: "address-level1", maxLength: 40, value: f.state },
-        { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried"), tr("Self-employed", "स्व-नियोजित", "Self-employed"), tr("Business owner", "व्यवसायी", "Business owner"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker"), tr("Retired", "सेवानिवृत्त", "Retired"), other], echo: "plain", value: f.occupation },
-        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && bandMid ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye") : undefined, echo: "plain", value: f.annualIncome ?? (bandMid ? String(bandMid) : undefined) },
-        { key: "existingCover", label: tr("Life cover you already have (₹)", "पहले से मौजूद जीवन कवर (₹)", "Pehle se maujood life cover (₹)"), type: "money", optional: true, max: 1000000000, placeholder: "0", value: f.existingCover },
+        { key: "pincode", label: tr("Pincode", "पिनकोड", "Pincode", "पिनकोड", "பின்கோடு"), type: "pincode", hint: tr("City and state fill in automatically", "शहर और राज्य अपने-आप भर जाएँगे", "City aur state apne-aap bhar jayenge", "शहर आणि राज्य आपोआप भरले जाईल", "நகரம், மாநிலம் தானாக நிரம்பும்"), value: f.pincode },
+        { key: "locality", label: tr("Locality / post office", "इलाका / डाकघर", "Locality / post office", "परिसर / पोस्ट ऑफिस", "பகுதி / தபால் நிலையம்"), type: "locality", autoComplete: "address-level3", value: f.locality },
+        { key: "addressLine", label: tr("House / flat no. and street", "मकान / फ़्लैट नं. और गली", "Ghar / flat no. aur street", "घर / फ्लॅट क्र. आणि रस्ता", "வீடு / பிளாட் எண் மற்றும் தெரு"), type: "text", autoComplete: "address-line1", maxLength: 120, placeholder: tr("e.g. 12B, Sunrise Apartments, MG Road", "जैसे 12B, सनराइज़ अपार्टमेंट, एमजी रोड", "jaise 12B, Sunrise Apartments, MG Road", "उदा. 12B, सनराइज अपार्टमेंट्स, एमजी रोड", "எ.கா. 12B, சன்ரைஸ் அபார்ட்மென்ட்ஸ், எம்ஜி சாலை"), value: f.addressLine },
+        { key: "city", label: tr("City / district", "शहर / ज़िला", "City / district", "शहर / जिल्हा", "நகரம் / மாவட்டம்"), type: "text", autoComplete: "address-level2", maxLength: 50, echo: "plain", value: f.city },
+        { key: "state", label: tr("State", "राज्य", "State", "राज्य", "மாநிலம்"), type: "text", autoComplete: "address-level1", maxLength: 40, value: f.state },
+        { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation", "व्यवसाय", "தொழில்"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried", "पगारदार", "சம்பளதாரர்"), tr("Self-employed", "स्व-नियोजित", "Self-employed", "स्वयंरोजगार", "சுயதொழில்"), tr("Business owner", "व्यवसायी", "Business owner", "व्यावसायिक", "வணிக உரிமையாளர்"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker", "गृहिणी/गृहस्थ", "இல்லத்தரசி/இல்லத்தலைவர்"), tr("Retired", "सेवानिवृत्त", "Retired", "निवृत्त", "ஓய்வு பெற்றவர்"), other], echo: "plain", value: f.occupation },
+        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && bandMid ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye", "तुमच्या आधीच्या उत्तरावरून भरले आहे, कृपया दुरुस्त करा", "உங்கள் முந்தைய பதிலிலிருந்து நிரப்பப்பட்டது, சரிசெய்யவும்") : undefined, echo: "plain", value: f.annualIncome ?? (bandMid ? String(bandMid) : undefined) },
+        { key: "existingCover", label: tr("Life cover you already have (₹)", "पहले से मौजूद जीवन कवर (₹)", "Pehle se maujood life cover (₹)", "तुमच्याकडे आधीपासून असलेले जीवन कव्हर (₹)", "ஏற்கனவே உள்ள ஆயுள் காப்பீடு (₹)"), type: "money", optional: true, max: 1000000000, placeholder: "0", value: f.existingCover },
       ],
     },
     {
-      title: tr("Nominee", "नॉमिनी", "Nominee"),
+      title: tr("Nominee", "नॉमिनी", "Nominee", "नॉमिनी", "நாமினி"),
       fields: [
-        { key: "nomineeName", label: tr("Nominee's full name", "नॉमिनी का पूरा नाम", "Nominee ka poora naam"), type: "text", autoComplete: "off", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.nomineeName },
-        { key: "nomineeRelation", label: tr("Relationship", "संबंध", "Rishta"), type: "select", options: [tr("Spouse", "जीवनसाथी", "Spouse"), tr("Child", "संतान", "Child"), tr("Parent", "माता/पिता", "Parent"), tr("Sibling", "भाई/बहन", "Sibling")], echo: "plain", value: f.nomineeRelation },
-        { key: "nomineeDob", label: tr("Nominee's date of birth", "नॉमिनी की जन्म तिथि", "Nominee ki date of birth"), type: "date", min: 0, max: 100, value: f.nomineeDob },
-        { key: "appointeeName", label: tr("Appointee's full name (nominee is under 18)", "अभिभावक/नियुक्त व्यक्ति का नाम (नॉमिनी 18 से कम)", "Appointee ka naam (nominee 18 se kam)"), type: "text", maxLength: 60, pattern: NAME, error: nameErr, hint: tr("An adult who manages the money until the nominee turns 18", "एक वयस्क जो नॉमिनी के 18 का होने तक राशि संभालेगा", "Ek adult jo nominee ke 18 ka hone tak paisa sambhalega"), showIf: { key: "nomineeDob", minor: true }, value: f.appointeeName },
-        { key: "appointeeRelation", label: tr("Appointee's relationship to the nominee", "नॉमिनी से नियुक्त व्यक्ति का संबंध", "Nominee se appointee ka rishta"), type: "select", options: [tr("Parent", "माता/पिता", "Parent"), tr("Grandparent", "दादा-दादी/नाना-नानी", "Grandparent"), tr("Sibling", "भाई/बहन", "Sibling"), other], showIf: { key: "nomineeDob", minor: true }, value: f.appointeeRelation },
+        { key: "nomineeName", label: tr("Nominee's full name", "नॉमिनी का पूरा नाम", "Nominee ka poora naam", "नॉमिनीचे पूर्ण नाव", "நாமினியின் முழுப் பெயர்"), type: "text", autoComplete: "off", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.nomineeName },
+        { key: "nomineeRelation", label: tr("Relationship", "संबंध", "Rishta", "नाते", "உறவு"), type: "select", options: [tr("Spouse", "जीवनसाथी", "Spouse", "जोडीदार", "வாழ்க்கைத் துணை"), tr("Child", "संतान", "Child", "अपत्य", "குழந்தை"), tr("Parent", "माता/पिता", "Parent", "आई/वडील", "பெற்றோர்"), tr("Sibling", "भाई/बहन", "Sibling", "भाऊ/बहीण", "உடன்பிறந்தவர்")], echo: "plain", value: f.nomineeRelation },
+        { key: "nomineeDob", label: tr("Nominee's date of birth", "नॉमिनी की जन्म तिथि", "Nominee ki date of birth", "नॉमिनीची जन्मतारीख", "நாமினியின் பிறந்த தேதி"), type: "date", min: 0, max: 100, value: f.nomineeDob },
+        { key: "appointeeName", label: tr("Appointee's full name (nominee is under 18)", "अभिभावक/नियुक्त व्यक्ति का नाम (नॉमिनी 18 से कम)", "Appointee ka naam (nominee 18 se kam)", "नियुक्त व्यक्तीचे पूर्ण नाव (नॉमिनी 18 पेक्षा लहान)", "நியமனதாரரின் முழுப் பெயர் (நாமினி 18 வயதுக்குக் கீழ்)"), type: "text", maxLength: 60, pattern: NAME, error: nameErr, hint: tr("An adult who manages the money until the nominee turns 18", "एक वयस्क जो नॉमिनी के 18 का होने तक राशि संभालेगा", "Ek adult jo nominee ke 18 ka hone tak paisa sambhalega", "नॉमिनी 18 वर्षांचा होईपर्यंत रक्कम सांभाळणारी प्रौढ व्यक्ती", "நாமினிக்கு 18 வயது ஆகும் வரை பணத்தை நிர்வகிக்கும் ஒரு பெரியவர்"), showIf: { key: "nomineeDob", minor: true }, value: f.appointeeName },
+        { key: "appointeeRelation", label: tr("Appointee's relationship to the nominee", "नॉमिनी से नियुक्त व्यक्ति का संबंध", "Nominee se appointee ka rishta", "नियुक्त व्यक्तीचे नॉमिनीशी नाते", "நாமினியுடன் நியமனதாரரின் உறவு"), type: "select", options: [tr("Parent", "माता/पिता", "Parent", "आई/वडील", "பெற்றோர்"), tr("Grandparent", "दादा-दादी/नाना-नानी", "Grandparent", "आजी/आजोबा", "தாத்தா/பாட்டி"), tr("Sibling", "भाई/बहन", "Sibling", "भाऊ/बहीण", "உடன்பிறந்தவர்"), other], showIf: { key: "nomineeDob", minor: true }, value: f.appointeeRelation },
       ],
     },
     {
-      title: tr("Health and lifestyle", "स्वास्थ्य और जीवनशैली", "Health aur lifestyle"),
+      title: tr("Health and lifestyle", "स्वास्थ्य और जीवनशैली", "Health aur lifestyle", "आरोग्य आणि जीवनशैली", "உடல்நலம் மற்றும் வாழ்க்கை முறை"),
       fields: [
-        { key: "height", label: tr("Height", "लंबाई", "Height"), type: "height", min: 100, max: 230, error: tr("Height should be between 100 and 230 cm", "लंबाई 100 से 230 सेमी के बीच होनी चाहिए", "Height 100 se 230 cm ke beech honi chahiye"), value: f.height },
-        { key: "weight", label: tr("Weight (kg)", "वज़न (किग्रा)", "Weight (kg)"), type: "number", maxLength: 5, min: 30, max: 200, placeholder: "70", error: tr("Weight should be between 30 and 200 kg", "वज़न 30 से 200 किग्रा के बीच होना चाहिए", "Weight 30 se 200 kg ke beech hona chahiye"), value: f.weight },
-        { key: "conditions", label: tr("Any ongoing medical condition?", "कोई चल रही बीमारी?", "Koi chal rahi bimari?"), type: "multi", exclusive: tr("None", "कोई नहीं", "Koi nahi"), options: [tr("None", "कोई नहीं", "Koi nahi"), tr("Diabetes", "मधुमेह", "Diabetes"), tr("Blood pressure", "रक्तचाप", "Blood pressure"), tr("Heart condition", "हृदय रोग", "Heart condition"), other], value: f.conditions },
-        { key: "conditionsOther", label: tr("Tell us which condition", "कौन-सी बीमारी, बताइए", "Kaunsi bimari, bataiye"), type: "text", maxLength: 100, showIf: { key: "conditions", includes: other }, value: f.conditionsOther },
-        { key: "alcohol", label: tr("Alcohol", "शराब", "Alcohol"), type: "select", options: [tr("Never", "कभी नहीं", "Kabhi nahi"), tr("Occasionally", "कभी-कभी", "Kabhi-kabhi"), tr("Regularly", "नियमित", "Regularly")], value: f.alcohol },
+        { key: "height", label: tr("Height", "लंबाई", "Height", "उंची", "உயரம்"), type: "height", min: 100, max: 230, error: tr("Height should be between 100 and 230 cm", "लंबाई 100 से 230 सेमी के बीच होनी चाहिए", "Height 100 se 230 cm ke beech honi chahiye", "उंची 100 ते 230 सेमी दरम्यान असावी", "உயரம் 100 முதல் 230 செ.மீ வரை இருக்க வேண்டும்"), value: f.height },
+        { key: "weight", label: tr("Weight (kg)", "वज़न (किग्रा)", "Weight (kg)", "वजन (किलो)", "எடை (கிலோ)"), type: "number", maxLength: 5, min: 30, max: 200, placeholder: "70", error: tr("Weight should be between 30 and 200 kg", "वज़न 30 से 200 किग्रा के बीच होना चाहिए", "Weight 30 se 200 kg ke beech hona chahiye", "वजन 30 ते 200 किलो दरम्यान असावे", "எடை 30 முதல் 200 கிலோ வரை இருக்க வேண்டும்"), value: f.weight },
+        { key: "conditions", label: tr("Any ongoing medical condition?", "कोई चल रही बीमारी?", "Koi chal rahi bimari?", "सध्या काही आजार आहे का?", "தற்போது ஏதேனும் நோய் உள்ளதா?"), type: "multi", exclusive: tr("None", "कोई नहीं", "Koi nahi", "काहीही नाही", "இல்லை"), options: [tr("None", "कोई नहीं", "Koi nahi", "काहीही नाही", "இல்லை"), tr("Diabetes", "मधुमेह", "Diabetes", "मधुमेह", "நீரிழிவு"), tr("Blood pressure", "रक्तचाप", "Blood pressure", "रक्तदाब", "இரத்த அழுத்தம்"), tr("Heart condition", "हृदय रोग", "Heart condition", "हृदयरोग", "இதய நோய்"), other], value: f.conditions },
+        { key: "conditionsOther", label: tr("Tell us which condition", "कौन-सी बीमारी, बताइए", "Kaunsi bimari, bataiye", "कोणता आजार, ते सांगा", "எந்த நோய் என்று சொல்லுங்கள்"), type: "text", maxLength: 100, showIf: { key: "conditions", includes: other }, value: f.conditionsOther },
+        { key: "tobacco", label: tr("Smoked or used tobacco in the last 12 months?", "पिछले 12 महीनों में धूम्रपान या तंबाकू?", "Pichhle 12 mahino mein smoking ya tobacco?", "गेल्या 12 महिन्यांत धूम्रपान किंवा तंबाखू?", "கடந்த 12 மாதங்களில் புகைபிடித்தல் அல்லது புகையிலை?"), type: "select", options: [yes, no], hint: tr("This changes the premium. An honest answer keeps your claim safe.", "इससे प्रीमियम बदलता है। सही जवाब आपका क्लेम सुरक्षित रखता है।", "Isse premium badalta hai. Sahi jawab aapka claim safe rakhta hai.", "यामुळे प्रीमियम बदलतो. खरे उत्तर तुमचा क्लेम सुरक्षित ठेवते.", "இது பிரீமியத்தை மாற்றும். உண்மையான பதில் உங்கள் க்ளெய்மைப் பாதுகாக்கும்."), echo: "plain", value: f.tobacco ?? (s.smoker === undefined ? undefined : s.smoker ? yes : no) },
+        { key: "alcohol", label: tr("Alcohol", "शराब", "Alcohol", "मद्यपान", "மது"), type: "select", options: [tr("Never", "कभी नहीं", "Kabhi nahi", "कधीच नाही", "ஒருபோதும் இல்லை"), tr("Occasionally", "कभी-कभी", "Kabhi-kabhi", "कधीकधी", "எப்போதாவது"), tr("Regularly", "नियमित", "Regularly", "नियमित", "தொடர்ந்து")], value: f.alcohol },
       ],
     },
   ];
 }
 
 export async function* collect(s: Session, lang: Lang, data: Record<string, unknown>, fresh = false, quiet = false): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const steps = formSteps(lang, s);
   if (data.form) {
-    Object.assign(s.draft.fields, data.form as Record<string, string>);
+    const form = data.form as Record<string, string>;
+    Object.assign(s.draft.fields, form);
+    if (typeof form.tobacco === "string" && form.tobacco) {
+      const smoker = YES_WORDS.has(form.tobacco.trim().toLowerCase());
+      if (smoker !== s.smoker) repriceDraft(s, smoker);
+      s.smoker = smoker;
+    }
+    // A value a document proves (name, PAN, income) was edited: the document check is redone against the new
+    // value instead of asking for the upload again.
+    for (const d of s.docs) for (const x of d.extracted) if (form[x.key] !== undefined) x.customer_value = form[x.key];
     s.draft.version += 1;
     s.formStep += 1;
     s.draft.progress = Math.round((s.formStep / (steps.length + 2)) * 100);
     if (s.mobile) db.drafts.set(s.mobile, { ...s.draft, step: "collect" });
     yield* step("sv", T(lang, STEP.save), 350);
-  } else if (data.editSection) {
+    if (s.returnToReview) {
+      // An edit made from the review card goes straight back to review: the later steps and uploads are done.
+      s.returnToReview = false;
+      s.formStep = steps.length;
+      s.state = "review";
+      yield* review(s, lang, {});
+      return;
+    }
+  } else if (data.editSection !== undefined) {
     s.formStep = Number(data.editSection);
+    s.returnToReview = documentsDone(s);
   }
   if (s.formStep >= steps.length) {
     s.state = "documents";
@@ -624,10 +663,10 @@ export async function* collect(s: Session, lang: Lang, data: Record<string, unkn
   const st = steps[s.formStep];
   if (!quiet && (!fresh || s.formStep > 0)) {
     const lines = [
-      tr("Let's start with a few personal details.", "कुछ व्यक्तिगत जानकारी से शुरू करते हैं।", "Kuch personal details se shuru karte hain."),
-      tr("Thanks. Now your address and work.", "धन्यवाद। अब पता और काम।", "Thanks. Ab address aur kaam."),
-      tr("Who should receive the money if something happens to you?", "आपके न रहने पर राशि किसे मिले?", "Aapke na rehne par raashi kise mile?"),
-      tr("Last step: a few health questions. Honest answers protect your claim later.", "आख़िरी चरण: कुछ स्वास्थ्य सवाल। सही जवाब बाद में आपके क्लेम को सुरक्षित रखते हैं।", "Aakhri step: kuch health sawaal. Sahi jawab baad mein aapke claim ko safe rakhte hain."),
+      tr("Let's start with a few personal details.", "कुछ व्यक्तिगत जानकारी से शुरू करते हैं।", "Kuch personal details se shuru karte hain.", "काही वैयक्तिक माहितीने सुरुवात करूया.", "சில தனிப்பட்ட விவரங்களுடன் தொடங்கலாம்."),
+      tr("Thanks. Now your address and work.", "धन्यवाद। अब पता और काम।", "Thanks. Ab address aur kaam.", "धन्यवाद. आता तुमचा पत्ता आणि काम.", "நன்றி. இப்போது உங்கள் முகவரி மற்றும் வேலை."),
+      tr("Who should receive the money if something happens to you?", "आपके न रहने पर राशि किसे मिले?", "Aapke na rehne par raashi kise mile?", "तुमच्या पश्चात रक्कम कोणाला मिळावी?", "உங்களுக்கு ஏதாவது நேர்ந்தால் பணம் யாருக்குச் செல்ல வேண்டும்?"),
+      tr("Last step: a few health questions. Honest answers protect your claim later.", "आख़िरी चरण: कुछ स्वास्थ्य सवाल। सही जवाब बाद में आपके क्लेम को सुरक्षित रखते हैं।", "Aakhri step: kuch health sawaal. Sahi jawab baad mein aapke claim ko safe rakhte hain.", "शेवटचा टप्पा: आरोग्याचे काही प्रश्न. खरी उत्तरे पुढे तुमचा क्लेम सुरक्षित ठेवतात.", "கடைசிப் படி: சில உடல்நலக் கேள்விகள். உண்மையான பதில்கள் பின்னர் உங்கள் க்ளெய்மைப் பாதுகாக்கும்."),
     ];
     yield* say(lines[s.formStep]);
   }
@@ -638,7 +677,7 @@ export async function* collect(s: Session, lang: Lang, data: Record<string, unkn
 // Documents
 
 export async function* documents(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const f = s.draft.fields;
   if (data.uploadId) {
     yield* step("r", T(lang, STEP.read), 1100);
@@ -648,17 +687,34 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
       console.error("extract failed", e);
       return null;
     }) : null;
+    // Confidence rule (same threshold as underwriting rule UW-DOC-02): a key field the extractor could not read
+    // means a new photo; a key field read with confidence under 0.75 is shown as "please check".
+    const KEY = docType === "id" ? ["fullName"] : ["annualIncome"];
+    if (real && !real.retry && KEY.some((k) => !real.fields.some((x) => x.key === k && x.value))) real.retry = "reupload";
     if (real?.retry) {
+      const tries = ((s.reuploads ??= {})[docType] = (s.reuploads[docType] ?? 0) + 1);
+      if (tries >= 3) {
+        yield* say(tr(
+          "We still can't read this document clearly. An SBI Life advisor can help: tap Talk to a human, or try one more photo.",
+          "यह दस्तावेज़ अब भी साफ़ नहीं पढ़ा जा रहा। SBI Life सलाहकार मदद कर सकते हैं: 'किसी व्यक्ति से बात करें' चुनें, या एक और फ़ोटो आज़माएँ।",
+          "Yeh document ab bhi saaf nahi padha ja raha. SBI Life advisor madad kar sakte hain: 'Insaan se baat karein' chuniye, ya ek aur photo try kijiye.",
+          "हे कागदपत्र अजूनही स्पष्ट वाचता येत नाही. SBI Life सल्लागार मदत करू शकतात: 'व्यक्तीशी बोला' निवडा, किंवा आणखी एक फोटो वापरून पाहा.",
+          "இந்த ஆவணத்தை இன்னும் தெளிவாகப் படிக்க முடியவில்லை. SBI Life ஆலோசகர் உதவலாம்: 'ஒருவரிடம் பேசுங்கள்' தேர்வு செய்யுங்கள், அல்லது இன்னொரு புகைப்படம் முயலுங்கள்.",
+        ));
+        yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: docType === "id" ? "id" : "income", title: docType === "id" ? tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") : tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று") } };
+        yield { type: "widget", widget: chips([[tr("Talk to a human", "किसी व्यक्ति से बात करें", "Insaan se baat karein", "व्यक्तीशी बोला", "ஒருவரிடம் பேசுங்கள்"), "human"]]) };
+        return;
+      }
       // Never fall back to made-up values for an upload the extractor rejected: ask for another one.
       const want = docType === "id"
-        ? tr("a PAN or Aadhaar card", "PAN या आधार कार्ड", "PAN ya Aadhaar card")
-        : tr("a salary slip, Form 16 or bank statement", "वेतन पर्ची, फ़ॉर्म 16 या बैंक स्टेटमेंट", "salary slip, Form 16 ya bank statement");
+        ? tr("a PAN or Aadhaar card", "PAN या आधार कार्ड", "PAN ya Aadhaar card", "PAN किंवा आधार कार्ड", "PAN அல்லது ஆதார் அட்டை")
+        : tr("a salary slip, Form 16 or bank statement", "वेतन पर्ची, फ़ॉर्म 16 या बैंक स्टेटमेंट", "salary slip, Form 16 ya bank statement", "पगार स्लिप, फॉर्म 16 किंवा बँक स्टेटमेंट", "சம்பளச் சீட்டு, படிவம் 16 அல்லது வங்கி அறிக்கை");
       yield* say(real.retry === "reupload"
-        ? tr(`We couldn't read some details clearly. Please upload a sharper photo of ${want}, flat and in good light.`, `कुछ जानकारी साफ़ नहीं पढ़ी जा सकी। कृपया ${want} की साफ़ फ़ोटो, सीधी और अच्छी रोशनी में, फिर से अपलोड करें।`, `Kuch details saaf nahi padhi ja saki. ${want} ki saaf photo, seedhi aur achhi roshni mein, phir se upload kijiye.`)
+        ? tr(`We couldn't read some details clearly. Please upload a sharper photo of ${want}, flat and in good light.`, `कुछ जानकारी साफ़ नहीं पढ़ी जा सकी। कृपया ${want} की साफ़ फ़ोटो, सीधी और अच्छी रोशनी में, फिर से अपलोड करें।`, `Kuch details saaf nahi padhi ja saki. ${want} ki saaf photo, seedhi aur achhi roshni mein, phir se upload kijiye.`, `काही माहिती स्पष्ट वाचता आली नाही. कृपया ${want} चा अधिक स्पष्ट फोटो, सरळ आणि चांगल्या प्रकाशात, पुन्हा अपलोड करा.`, `சில விவரங்களைத் தெளிவாகப் படிக்க முடியவில்லை. ${want} இன் தெளிவான புகைப்படத்தை, நேராகவும் நல்ல வெளிச்சத்திலும், மீண்டும் பதிவேற்றவும்.`)
         : real.retry === "wrong_type"
-          ? tr(`This looks like a ${real.label}, which we can't use here. Please upload ${want}.`, `यह ${real.label} लगता है, जो यहाँ नहीं चलेगा। कृपया ${want} अपलोड करें।`, `Yeh ${real.label} lagta hai, jo yahan nahi chalega. ${want} upload kijiye.`)
-          : tr(`This doesn't look like an ID or income document. Please upload ${want}.`, `यह ID या आय का दस्तावेज़ नहीं लगता। कृपया ${want} अपलोड करें।`, `Yeh ID ya income document nahi lagta. ${want} upload kijiye.`));
-      yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: docType === "id" ? "id" : "income", title: docType === "id" ? tr("Photo ID", "फ़ोटो ID", "Photo ID") : tr("Income proof", "आय प्रमाण", "Income proof"), applicationId: data.applicationId ? String(data.applicationId) : undefined } };
+          ? tr(`This looks like a ${real.label}, which we can't use here. Please upload ${want}.`, `यह ${real.label} लगता है, जो यहाँ नहीं चलेगा। कृपया ${want} अपलोड करें।`, `Yeh ${real.label} lagta hai, jo yahan nahi chalega. ${want} upload kijiye.`, `हे ${real.label} दिसते, जे इथे चालणार नाही. कृपया ${want} अपलोड करा.`, `இது ${real.label} போலத் தெரிகிறது, இதை இங்கே பயன்படுத்த முடியாது. ${want} பதிவேற்றவும்.`)
+          : tr(`This doesn't look like an ID or income document. Please upload ${want}.`, `यह ID या आय का दस्तावेज़ नहीं लगता। कृपया ${want} अपलोड करें।`, `Yeh ID ya income document nahi lagta. ${want} upload kijiye.`, `हे ओळखपत्र किंवा उत्पन्नाचे कागदपत्र दिसत नाही. कृपया ${want} अपलोड करा.`, `இது அடையாள அல்லது வருமான ஆவணம் போலத் தெரியவில்லை. ${want} பதிவேற்றவும்.`));
+      yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: docType === "id" ? "id" : "income", title: docType === "id" ? tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") : tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று"), applicationId: data.applicationId ? String(data.applicationId) : undefined } };
       return;
     }
     if (real && real.fields.length) {
@@ -671,50 +727,53 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
         return {
           key: x.key, label: x.label || LABELS[x.key] || x.key, value: x.value, confidence: x.confidence,
           mismatch: (x.key === "annualIncome" ? moneyOff : differs)
-            ? tr(`You entered ${mine}. Which is right?`, `आपने ${mine} भरा था। कौन-सा सही है?`, `Aapne ${mine} bhara tha. Kaunsa sahi hai?`)
+            ? tr(`You entered ${mine}. Which is right?`, `आपने ${mine} भरा था। कौन-सा सही है?`, `Aapne ${mine} bhara tha. Kaunsa sahi hai?`, `तुम्ही ${mine} भरले होते. कोणते बरोबर आहे?`, `நீங்கள் ${mine} என்று உள்ளிட்டீர்கள். எது சரி?`)
             : undefined,
           customer_value: mine ?? "",
         };
-      });
+      }).map((x) => (!x.mismatch && x.confidence < 0.75
+        ? { ...x, mismatch: tr("We couldn't read this clearly. Please check it and correct it if needed.", "यह साफ़ नहीं पढ़ा जा सका। कृपया जाँचें और ज़रूरत हो तो ठीक करें।", "Yeh saaf nahi padha ja saka. Check kijiye aur zaroorat ho toh theek kijiye.", "हे स्पष्ट वाचता आले नाही. कृपया तपासा आणि गरज असल्यास दुरुस्त करा.", "இதைத் தெளிவாகப் படிக்க முடியவில்லை. சரிபார்த்து, தேவைப்பட்டால் திருத்துங்கள்.") }
+        : x));
+      if (s.reuploads) s.reuploads[docType] = 0;
       s.docs = s.docs.filter((d) => d.doc_type !== docType);
-      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map(({ mismatch: _m, ...x }) => ({ ...x, label: LABELS[x.key] ?? x.label })) });
+      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map((f) => { const x = { ...f }; delete x.mismatch; return { ...x, label: LABELS[x.key] ?? x.label }; }) });
       yield* say(real.warnings.length
-        ? tr(`We read your document, with a note: ${real.warnings[0]} Please check every value.`, `दस्तावेज़ पढ़ लिया, एक बात: ${real.warnings[0]} कृपया हर जानकारी जाँचें।`, `Document padh liya, ek baat: ${real.warnings[0]} Har value check kar lijiye.`)
-        : tr("Here's what we read from your document. Please check and fix anything that's wrong.", "आपके दस्तावेज़ से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapke document se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye."));
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: real.label, fields: shown.map(({ customer_value: _c, ...x }) => x) } };
+        ? tr(`We read your document, with a note: ${real.warnings[0]} Please check every value.`, `दस्तावेज़ पढ़ लिया, एक बात: ${real.warnings[0]} कृपया हर जानकारी जाँचें।`, `Document padh liya, ek baat: ${real.warnings[0]} Har value check kar lijiye.`, `कागदपत्र वाचले, एक सूचना: ${real.warnings[0]} कृपया प्रत्येक माहिती तपासा.`, `ஆவணத்தைப் படித்தோம், ஒரு குறிப்பு: ${real.warnings[0]} ஒவ்வொரு விவரத்தையும் சரிபாருங்கள்.`)
+        : tr("Here's what we read from your document. Please check and fix anything that's wrong.", "आपके दस्तावेज़ से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapke document se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye.", "तुमच्या कागदपत्रातून ही माहिती वाचली. कृपया तपासा आणि चुकीचे असल्यास दुरुस्त करा.", "உங்கள் ஆவணத்திலிருந்து படித்தவை இவை. சரிபார்த்து, தவறு இருந்தால் திருத்துங்கள்."));
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: real.label, fields: shown.map((f) => { const x: Partial<typeof f> = { ...f }; delete x.customer_value; return x as Omit<typeof f, "customer_value">; }) } };
       s.draft.step = docType === "id" ? "doc-id" : "doc-income";
       return;
     }
     if (docType === "id") {
       const extractedDob = s.dob ?? "1990-01-01";
-      yield* say(tr("Here's what we read from your ID. Please check and fix anything that's wrong.", "आपकी ID से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapki ID se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye."));
+      yield* say(tr("Here's what we read from your ID. Please check and fix anything that's wrong.", "आपकी ID से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapki ID se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye.", "तुमच्या ID मधून ही माहिती वाचली. कृपया तपासा आणि चुकीचे असल्यास दुरुस्त करा.", "உங்கள் ID இலிருந்து படித்தவை இவை. சரிபார்த்து, தவறு இருந்தால் திருத்துங்கள்."));
       const idFields = [
-        { key: "fullName", label: tr("Name", "नाम", "Naam"), value: (f.fullName || "Customer").toUpperCase(), confidence: 0.97 },
+        { key: "fullName", label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: (f.fullName || "Customer").toUpperCase(), confidence: 0.97 },
         { key: "pan", label: "PAN", value: f.pan || "ABCDE1234F", confidence: 0.94 },
-        { key: "dob", label: tr("Date of birth", "जन्म तिथि", "Date of birth"), value: extractedDob, confidence: 0.88 },
+        { key: "dob", label: tr("Date of birth", "जन्म तिथि", "Date of birth", "जन्मतारीख", "பிறந்த தேதி"), value: extractedDob, confidence: 0.88 },
       ];
       s.docs = s.docs.filter((d) => d.doc_type !== "id");
       s.docs.push({ doc_type: "id", label: "PAN card (synthetic)", filename: String(data.fileName ?? ""), extracted: idFields.map((x) => ({
         ...x, label: { fullName: "Name", pan: "PAN", dob: "Date of birth" }[x.key] ?? x.key,
         customer_value: x.key === "fullName" ? (f.fullName ?? "").toUpperCase() : x.key === "dob" ? (f.dob || s.dob || "") : (f.pan ?? ""),
       })) });
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN card (synthetic)"), fields: idFields } };
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN அட்டை (செயற்கை)"), fields: idFields } };
       s.draft.step = "doc-id";
     } else {
       const stated = Number(f.annualIncome || 0);
       const read = stated ? Math.round(stated * 0.82 / 1000) * 1000 : 840000;
       const mismatch = stated && Math.abs(read - stated) / stated > 0.1
-        ? tr(`You mentioned ${inrExact(stated)}. Which is right?`, `आपने ${inrExact(stated)} बताया था। कौन-सा सही है?`, `Aapne ${inrExact(stated)} bataya tha. Kaunsa sahi hai?`)
+        ? tr(`You mentioned ${inrExact(stated)}. Which is right?`, `आपने ${inrExact(stated)} बताया था। कौन-सा सही है?`, `Aapne ${inrExact(stated)} bataya tha. Kaunsa sahi hai?`, `तुम्ही ${inrExact(stated)} सांगितले होते. कोणते बरोबर आहे?`, `நீங்கள் ${inrExact(stated)} என்று சொன்னீர்கள். எது சரி?`)
         : undefined;
-      yield* say(tr("And from your income proof:", "और आपके आय प्रमाण से:", "Aur aapke income proof se:"));
+      yield* say(tr("And from your income proof:", "और आपके आय प्रमाण से:", "Aur aapke income proof se:", "आणि तुमच्या उत्पन्नाच्या पुराव्यातून:", "உங்கள் வருமானச் சான்றிலிருந்து:"));
       s.docs = s.docs.filter((d) => d.doc_type !== "income");
       s.docs.push({ doc_type: "income", label: "Salary slip (synthetic)", filename: String(data.fileName ?? ""), extracted: [
         { key: "employer", label: "Employer", value: "Acme Tech Pvt Ltd", confidence: 0.91, customer_value: f.employer ?? "" },
         { key: "annualIncome", label: "Annual income", value: String(read), confidence: 0.79, customer_value: f.annualIncome ?? "" },
       ] });
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("Salary slip (synthetic)", "वेतन पर्ची (सिंथेटिक)", "Salary slip (synthetic)"), fields: [
-        { key: "employer", label: tr("Employer", "नियोक्ता", "Employer"), value: "Acme Tech Pvt Ltd", confidence: 0.91 },
-        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)"), value: String(read), confidence: 0.79, mismatch },
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("Salary slip (synthetic)", "वेतन पर्ची (सिंथेटिक)", "Salary slip (synthetic)", "पगार स्लिप (सिंथेटिक)", "சம்பளச் சீட்டு (செயற்கை)"), fields: [
+        { key: "employer", label: tr("Employer", "नियोक्ता", "Employer", "नियोक्ता", "பணியமர்த்துபவர்"), value: "Acme Tech Pvt Ltd", confidence: 0.91 },
+        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), value: String(read), confidence: 0.79, mismatch },
       ] } };
       s.draft.step = "doc-income";
     }
@@ -724,26 +783,28 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
     Object.assign(s.draft.fields, data.extracted as Record<string, string>);
     s.draft.version += 1;
     if (s.draft.step === "doc-id") {
-      yield* say(tr("Thanks. Now your income proof, such as a salary slip or ITR.", "धन्यवाद। अब आय प्रमाण, जैसे वेतन पर्ची या ITR।", "Thanks. Ab income proof, jaise salary slip ya ITR."));
-      yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "income", title: tr("Income proof", "आय प्रमाण", "Income proof") } };
+      yield* say(tr("Thanks. Now your income proof, such as a salary slip or ITR.", "धन्यवाद। अब आय प्रमाण, जैसे वेतन पर्ची या ITR।", "Thanks. Ab income proof, jaise salary slip ya ITR.", "धन्यवाद. आता उत्पन्नाचा पुरावा, जसे पगार स्लिप किंवा ITR.", "நன்றி. இப்போது வருமானச் சான்று, சம்பளச் சீட்டு அல்லது ITR போல."));
+      yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "income", title: tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று") } };
       return;
     }
     s.state = "review";
+    s.draft.step = "docs-done";
     yield* review(s, lang, {});
     return;
   }
-  yield* say(tr("Almost there. Please upload a photo ID, like a PAN card. Use a synthetic sample, not a real document.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें। असली नहीं, सिंथेटिक नमूना इस्तेमाल करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye. Asli nahi, synthetic sample use kijiye."));
-  yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "id", title: tr("Photo ID", "फ़ोटो ID", "Photo ID") } };
+  yield* say(tr("Almost there. Please upload a photo ID, like a PAN card. Use a synthetic sample, not a real document.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें। असली नहीं, सिंथेटिक नमूना इस्तेमाल करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye. Asli nahi, synthetic sample use kijiye.", "जवळजवळ झाले. कृपया PAN कार्डसारखे फोटो ID अपलोड करा. खरे नाही, सिंथेटिक नमुना वापरा.", "கிட்டத்தட்ட முடிந்தது. PAN அட்டை போன்ற புகைப்பட ID பதிவேற்றவும். உண்மையானது அல்ல, செயற்கை மாதிரியைப் பயன்படுத்தவும்."));
+  yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "id", title: tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") } };
 }
 
 // ---------------------------------------------------------------------------
 // Review and submit (guarded by a single-use confirmation token)
 
 export async function* review(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (data.editSection !== undefined) {
     s.state = "collect";
     s.formStep = Number(data.editSection);
+    s.returnToReview = true;
     yield* collect(s, lang, {}, true);
     return;
   }
@@ -753,8 +814,8 @@ export async function* review(s: Session, lang: Lang, data: Record<string, unkno
     if (v === undefined || s.usedTokens.has(tok) || v !== s.draft.version) {
       yield { type: "avatar", mood: "concerned" };
       yield* say(v !== undefined && v !== s.draft.version
-        ? tr("The details changed after review, so please look them over once more.", "समीक्षा के बाद जानकारी बदली है, कृपया एक बार फिर देख लें।", "Review ke baad details badli hain, ek baar phir dekh lijiye.")
-        : tr("To submit, please tick the declaration and tap Confirm and submit on the review card. Only you can take this step.", "जमा करने के लिए, समीक्षा कार्ड पर घोषणा पर टिक करके 'पुष्टि करके जमा करें' दबाएँ। यह कदम केवल आप ही उठा सकते हैं।", "Submit karne ke liye review card par declaration tick karke 'Confirm karke submit karein' dabaiye. Yeh step sirf aap hi le sakte hain."));
+        ? tr("The details changed after review, so please look them over once more.", "समीक्षा के बाद जानकारी बदली है, कृपया एक बार फिर देख लें।", "Review ke baad details badli hain, ek baar phir dekh lijiye.", "पुनरावलोकनानंतर माहिती बदलली आहे, कृपया एकदा पुन्हा पाहा.", "சரிபார்த்த பிறகு விவரங்கள் மாறியுள்ளன, மீண்டும் ஒருமுறை பாருங்கள்.")
+        : tr("To submit, please tick the declaration and tap Confirm and submit on the review card. Only you can take this step.", "जमा करने के लिए, समीक्षा कार्ड पर घोषणा पर टिक करके 'पुष्टि करके जमा करें' दबाएँ। यह कदम केवल आप ही उठा सकते हैं।", "Submit karne ke liye review card par declaration tick karke 'Confirm karke submit karein' dabaiye. Yeh step sirf aap hi le sakte hain.", "सबमिट करण्यासाठी, पुनरावलोकन कार्डवर घोषणेवर टिक करून 'पुष्टी करून सबमिट करा' दाबा. हे पाऊल फक्त तुम्हीच उचलू शकता.", "சமர்ப்பிக்க, சரிபார்ப்பு அட்டையில் உறுதிமொழியை டிக் செய்து 'உறுதிசெய்து சமர்ப்பி' அழுத்தவும். இதை நீங்கள் மட்டுமே செய்ய முடியும்."));
       yield { type: "widget", widget: reviewWidget(s, lang) };
       return;
     }
@@ -762,14 +823,14 @@ export async function* review(s: Session, lang: Lang, data: Record<string, unkno
     if (!(yield* submitDraft(s, lang))) s.usedTokens.delete(tok);
     return;
   }
-  yield* say(tr("Please review everything once. You can edit any section before submitting.", "कृपया सब कुछ एक बार देख लें। जमा करने से पहले कोई भी हिस्सा बदल सकते हैं।", "Ek baar sab kuch dekh lijiye. Submit karne se pehle koi bhi section badal sakte hain."));
+  yield* say(tr("Please review everything once. You can edit any section before submitting.", "कृपया सब कुछ एक बार देख लें। जमा करने से पहले कोई भी हिस्सा बदल सकते हैं।", "Ek baar sab kuch dekh lijiye. Submit karne se pehle koi bhi section badal sakte hain.", "कृपया सर्व काही एकदा पाहा. सबमिट करण्यापूर्वी कोणताही भाग बदलू शकता.", "எல்லாவற்றையும் ஒருமுறை பாருங்கள். சமர்ப்பிக்கும் முன் எந்தப் பகுதியையும் திருத்தலாம்."));
   yield { type: "widget", widget: reviewWidget(s, lang) };
 }
 
 // Create the application from the reviewed draft. Used by the review card (mock agent) and by the
 // Sarvam agent's submit_application tool once consent for the current draft version is recorded.
 export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, boolean> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   yield* step("sb", T(lang, STEP.submit), 900);
   const p = byId(s.draft.productId!)!;
   let app: Application;
@@ -787,7 +848,7 @@ export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, 
       yield* say(tr(
         "Sorry, we couldn't submit just now. Nothing was lost. Please try Confirm and submit again in a moment.",
         "माफ़ कीजिए, अभी जमा नहीं हो सका। कुछ भी खोया नहीं है। कृपया थोड़ी देर में फिर से 'पुष्टि करके जमा करें' दबाएँ।",
-        "Sorry, abhi submit nahi ho paya. Kuch bhi khoya nahi hai. Thodi der mein phir se 'Confirm karke submit karein' dabaiye.",
+        "Sorry, abhi submit nahi ho paya. Kuch bhi khoya nahi hai. Thodi der mein phir se 'Confirm karke submit karein' dabaiye.", "माफ करा, आत्ता सबमिट होऊ शकले नाही. काहीही हरवलेले नाही. थोड्या वेळाने पुन्हा 'पुष्टी करून सबमिट करा' दाबा.", "மன்னிக்கவும், இப்போது சமர்ப்பிக்க முடியவில்லை. எதுவும் இழக்கப்படவில்லை. சிறிது நேரத்தில் மீண்டும் 'உறுதிசெய்து சமர்ப்பி' அழுத்தவும்.",
       ));
       yield { type: "widget", widget: reviewWidget(s, lang) };
       return false;
@@ -812,14 +873,14 @@ export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, 
   yield* say(tr(
     `Done! Your application ${id} is submitted. An SBI Life underwriter will review it, usually within 2 working days. You can download your proposal form below and check status here anytime.`,
     `हो गया! आपका आवेदन ${id} जमा हो गया है। SBI Life अंडरराइटर आमतौर पर 2 कार्य-दिवसों में इसे देखेंगे। नीचे से प्रस्ताव फ़ॉर्म डाउनलोड करें और कभी भी यहाँ स्टेटस देखें।`,
-    `Ho gaya! Aapki application ${id} submit ho gayi hai. SBI Life underwriter aam taur par 2 working days mein ise dekhenge. Neeche se proposal form download kijiye aur kabhi bhi yahan status dekhiye.`,
+    `Ho gaya! Aapki application ${id} submit ho gayi hai. SBI Life underwriter aam taur par 2 working days mein ise dekhenge. Neeche se proposal form download kijiye aur kabhi bhi yahan status dekhiye.`, `झाले! तुमचा अर्ज ${id} सबमिट झाला आहे. SBI Life अंडररायटर साधारणपणे 2 कामकाजाच्या दिवसांत तो तपासतील. खाली प्रस्ताव फॉर्म डाउनलोड करा आणि कधीही इथे स्थिती पाहा.`, `முடிந்தது! உங்கள் விண்ணப்பம் ${id} சமர்ப்பிக்கப்பட்டது. SBI Life அண்டர்ரைட்டர் பொதுவாக 2 வேலை நாட்களில் இதைப் பார்ப்பார். கீழே முன்மொழிவுப் படிவத்தைப் பதிவிறக்கலாம், எப்போது வேண்டுமானாலும் இங்கே நிலையைப் பார்க்கலாம்.`,
   ));
   yield { type: "widget", widget: { ...trackerFor(app, lang), celebrate: true } };
   return true;
 }
 
 export function reviewWidget(s: Session, lang: Lang): Widget {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const f = s.draft.fields;
   const p = byId(s.draft.productId!)!;
   return {
@@ -827,32 +888,32 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
     declaration: tr(
       "I confirm the information is true and complete, and I have read the product's key features. I understand the premium shown is indicative until underwriting.",
       "मैं पुष्टि करता/करती हूँ कि जानकारी सही और पूरी है, और मैंने प्रोडक्ट की मुख्य विशेषताएँ पढ़ ली हैं। दिखाया गया प्रीमियम अंडरराइटिंग तक अनुमानित है।",
-      "Main confirm karta/karti hoon ki jaankari sahi aur poori hai, aur maine product ke key features padh liye hain. Dikhaya gaya premium underwriting tak indicative hai.",
+      "Main confirm karta/karti hoon ki jaankari sahi aur poori hai, aur maine product ke key features padh liye hain. Dikhaya gaya premium underwriting tak indicative hai.", "मी पुष्टी करतो/करते की माहिती खरी आणि पूर्ण आहे, आणि मी प्रॉडक्टची मुख्य वैशिष्ट्ये वाचली आहेत. दाखवलेला प्रीमियम अंडररायटिंगपर्यंत अंदाजित आहे हे मला समजते.", "தகவல் உண்மையானது, முழுமையானது என்றும், தயாரிப்பின் முக்கிய அம்சங்களைப் படித்தேன் என்றும் உறுதிசெய்கிறேன். காட்டப்பட்ட பிரீமியம் அண்டர்ரைட்டிங் வரை தோராயமானது என்பதை அறிவேன்.",
     ),
     sections: [
-      { id: "plan", title: tr("Plan", "प्लान", "Plan"), rows: [
-        { label: tr("Product", "प्रोडक्ट", "Product"), value: p.name },
-        { label: tr("Cover", "कवर", "Cover"), value: inr(s.draft.cover ?? 0) },
-        { label: tr("Term", "अवधि", "Term"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal")}` },
-        { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal")}` },
+      { id: "plan", title: tr("Plan", "प्लान", "Plan", "प्लॅन", "திட்டம்"), rows: [
+        { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
+        { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
+        { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
+        { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
       ] },
-      { id: "0", title: tr("Personal", "व्यक्तिगत", "Personal"), rows: [
-        { label: tr("Name", "नाम", "Naam"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },
+      { id: "0", title: tr("Personal", "व्यक्तिगत", "Personal", "वैयक्तिक", "தனிப்பட்டவை"), rows: [
+        { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },
       ] },
-      { id: "1", title: tr("Address and work", "पता और काम", "Address aur kaam"), rows: [
-        { label: tr("Address", "पता", "Address"), value: [f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ") || "-" },
-        { label: tr("Occupation", "व्यवसाय", "Occupation"), value: f.occupation ?? "-" },
-        { label: tr("Annual income", "सालाना आय", "Saalana income"), value: f.annualIncome ? inrExact(Number(f.annualIncome)) : "-" },
+      { id: "1", title: tr("Address and work", "पता और काम", "Address aur kaam", "पत्ता आणि काम", "முகவரி மற்றும் வேலை"), rows: [
+        { label: tr("Address", "पता", "Address", "पत्ता", "முகவரி"), value: [f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ") || "-" },
+        { label: tr("Occupation", "व्यवसाय", "Occupation", "व्यवसाय", "தொழில்"), value: f.occupation ?? "-" },
+        { label: tr("Annual income", "सालाना आय", "Saalana income", "वार्षिक उत्पन्न", "ஆண்டு வருமானம்"), value: f.annualIncome ? inrExact(Number(f.annualIncome)) : "-" },
       ] },
-      { id: "2", title: tr("Nominee", "नॉमिनी", "Nominee"), rows: [
-        { label: tr("Name", "नाम", "Naam"), value: f.nomineeName ?? "-" }, { label: tr("Relationship", "संबंध", "Rishta"), value: f.nomineeRelation ?? "-" },
-        { label: tr("Date of birth", "जन्म तिथि", "Date of birth"), value: f.nomineeDob ? fmtDate(f.nomineeDob) : "-" },
-        ...(f.appointeeName ? [{ label: tr("Appointee", "नियुक्त व्यक्ति", "Appointee"), value: `${f.appointeeName} (${f.appointeeRelation ?? "-"})` }] : []),
+      { id: "2", title: tr("Nominee", "नॉमिनी", "Nominee", "नॉमिनी", "நாமினி"), rows: [
+        { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.nomineeName ?? "-" }, { label: tr("Relationship", "संबंध", "Rishta", "नाते", "உறவு"), value: f.nomineeRelation ?? "-" },
+        { label: tr("Date of birth", "जन्म तिथि", "Date of birth", "जन्मतारीख", "பிறந்த தேதி"), value: f.nomineeDob ? fmtDate(f.nomineeDob) : "-" },
+        ...(f.appointeeName ? [{ label: tr("Appointee", "नियुक्त व्यक्ति", "Appointee", "नियुक्त व्यक्ती", "நியமனதாரர்"), value: `${f.appointeeName} (${f.appointeeRelation ?? "-"})` }] : []),
       ] },
-      { id: "3", title: tr("Health", "स्वास्थ्य", "Health"), rows: [
-        { label: tr("Height / weight", "लंबाई / वज़न", "Height / weight"), value: `${f.height ?? "-"} cm / ${f.weight ?? "-"} kg` },
-        { label: tr("Conditions", "बीमारियाँ", "Conditions"), value: [f.conditions, f.conditionsOther].filter(Boolean).join(": ") || "-" },
-        { label: tr("Tobacco", "तंबाकू", "Tobacco"), value: s.smoker ? tr("Yes", "हाँ", "Haan") : tr("No", "नहीं", "Nahi") },
+      { id: "3", title: tr("Health", "स्वास्थ्य", "Health", "आरोग्य", "உடல்நலம்"), rows: [
+        { label: tr("Height / weight", "लंबाई / वज़न", "Height / weight", "उंची / वजन", "உயரம் / எடை"), value: `${f.height ?? "-"} cm / ${f.weight ?? "-"} kg` },
+        { label: tr("Conditions", "बीमारियाँ", "Conditions", "आजार", "நோய்கள்"), value: [f.conditions, f.conditionsOther].filter(Boolean).join(": ") || "-" },
+        { label: tr("Tobacco", "तंबाकू", "Tobacco", "तंबाखू", "புகையிலை"), value: s.smoker === undefined ? tr("Not answered", "जवाब नहीं दिया", "Jawab nahi diya", "उत्तर दिले नाही", "பதில் இல்லை") : s.smoker ? tr("Yes", "हाँ", "Haan", "होय", "ஆம்") : tr("No", "नहीं", "Nahi", "नाही", "இல்லை") },
       ] },
     ],
   };
@@ -862,42 +923,42 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
 // Status
 
 export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "tracker" }> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
   return {
     kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`,
     stages: [
-      { label: tr("Submitted", "जमा", "Submitted"), state: "done", date: at("SUBMITTED") },
-      { label: tr("Under review", "समीक्षा में", "Review mein"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
+      { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
+      { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
       ...(app.status === "NEEDS_INFO" || at("NEEDS_INFO")
-        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
+        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
         : []),
       app.status === "REJECTED"
-        ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua"), state: "rejected", date: at("REJECTED") }
-        : { label: tr("Approved", "स्वीकृत", "Approved"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
-      { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued"), state: app.status === "APPROVED" ? "current" : "todo" },
+        ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua", "मंजूर नाही", "ஏற்கப்படவில்லை"), state: "rejected", date: at("REJECTED") }
+        : { label: tr("Approved", "स्वीकृत", "Approved", "मंजूर", "ஏற்கப்பட்டது"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
+      { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued", "पॉलिसी जारी", "பாலிசி வழங்கப்பட்டது"), state: app.status === "APPROVED" ? "current" : "todo" },
     ],
     next: {
-      NEEDS_INFO: app.infoRequest?.message ?? tr("The underwriter needs a little more information. You can share it right here.", "अंडरराइटर को थोड़ी और जानकारी चाहिए। आप इसे यहीं भेज सकते हैं।", "Ab underwriter ko thodi aur jaankari chahiye. Aap ise yahin bhej sakte hain."),
-      SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai."),
-      UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge."),
-      APPROVED: tr("Pay the first premium to start your cover. Your policy document follows by email.", "कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।", "Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega."),
-      REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain."),
+      NEEDS_INFO: app.infoRequest?.message ?? tr("The underwriter needs a little more information. You can share it right here.", "अंडरराइटर को थोड़ी और जानकारी चाहिए। आप इसे यहीं भेज सकते हैं।", "Ab underwriter ko thodi aur jaankari chahiye. Aap ise yahin bhej sakte hain.", "अंडररायटरला थोडी आणखी माहिती हवी आहे. तुम्ही ती इथेच पाठवू शकता.", "அண்டர்ரைட்டருக்கு இன்னும் கொஞ்சம் தகவல் தேவை. அதை இங்கேயே பகிரலாம்."),
+      SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai.", "अंडररायटर लवकरच तो पाहतील. आत्ता तुम्हाला काहीही करायचे नाही.", "அண்டர்ரைட்டர் விரைவில் இதை எடுத்துக்கொள்வார். இப்போது உங்களிடமிருந்து எதுவும் தேவையில்லை."),
+      UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge.", "अंडररायटर तुमची आरोग्याची उत्तरे आणि उत्पन्न कव्हरच्या तुलनेत तपासत आहेत. साधारणपणे 2 कामकाजाचे दिवस लागतात. काही कमी असल्यास आम्ही इथेच विचारू.", "அண்டர்ரைட்டர் உங்கள் உடல்நலப் பதில்களையும் வருமானத்தையும் காப்பீட்டுடன் ஒப்பிட்டுப் பார்க்கிறார். பொதுவாக 2 வேலை நாட்கள் ஆகும். ஏதாவது குறைந்தால் இங்கேயே கேட்போம்."),
+      APPROVED: tr("Pay the first premium to start your cover. Your policy document follows by email.", "कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।", "Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.", "कव्हर सुरू करण्यासाठी पहिला प्रीमियम भरा. पॉलिसी कागदपत्र ईमेलवर येईल.", "காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்."),
+      REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain.", "सल्लागार निर्णय समजावून सांगू शकतात आणि कमी कव्हरसारखे इतर पर्याय सुचवू शकतात.", "ஆலோசகர் முடிவை விளக்கி, குறைந்த காப்பீடு போன்ற வேறு வழிகளைப் பரிந்துரைக்கலாம்."),
     }[app.status],
   };
 }
 
 export function infoUploadWidget(app: Application, lang: Lang): Widget {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
-  return { kind: "upload", id: newId("info"), docType: "info", applicationId: app.id, title: tr("Share the requested document", "माँगा गया दस्तावेज़ भेजें", "Maanga gaya document bhejiye") };
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  return { kind: "upload", id: newId("info"), docType: "info", applicationId: app.id, title: tr("Share the requested document", "माँगा गया दस्तावेज़ भेजें", "Maanga gaya document bhejiye", "मागितलेले कागदपत्र पाठवा", "கேட்கப்பட்ட ஆவணத்தைப் பகிரவும்") };
 }
 
 async function* infoReply(s: Session, lang: Lang, appId: string, fileName: string): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   yield* step("r", T(lang, STEP.read), 900);
   if (!backendEnabled() || !s.mobile) {
-    yield* say(tr("Thanks, we've got it.", "धन्यवाद, मिल गया।", "Thanks, mil gaya."));
+    yield* say(tr("Thanks, we've got it.", "धन्यवाद, मिल गया।", "Thanks, mil gaya.", "धन्यवाद, मिळाले.", "நன்றி, கிடைத்தது."));
     return;
   }
   try {
@@ -906,27 +967,27 @@ async function* infoReply(s: Session, lang: Lang, appId: string, fileName: strin
     yield* say(tr(
       "Thank you! It's with the underwriter now. We'll tell you here as soon as there's a decision.",
       "धन्यवाद! यह अब अंडरराइटर के पास है। निर्णय होते ही हम यहीं बताएँगे।",
-      "Shukriya! Yeh ab underwriter ke paas hai. Decision hote hi hum yahin batayenge.",
+      "Shukriya! Yeh ab underwriter ke paas hai. Decision hote hi hum yahin batayenge.", "धन्यवाद! ते आता अंडररायटरकडे आहे. निर्णय होताच आम्ही इथेच सांगू.", "நன்றி! இது இப்போது அண்டர்ரைட்டரிடம் உள்ளது. முடிவு வந்தவுடன் இங்கேயே சொல்வோம்.",
     ));
     yield { type: "widget", widget: trackerFor(app, lang) };
   } catch (e) {
     console.error("info reply failed", e);
     yield { type: "avatar", mood: "concerned" };
-    yield* say(tr("Sorry, that didn't go through. Please try uploading again.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया फिर से अपलोड करें।", "Sorry, yeh nahi pahuncha. Phir se upload kijiye."));
+    yield* say(tr("Sorry, that didn't go through. Please try uploading again.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया फिर से अपलोड करें।", "Sorry, yeh nahi pahuncha. Phir se upload kijiye.", "माफ करा, ते पोहोचले नाही. कृपया पुन्हा अपलोड करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. மீண்டும் பதிவேற்றவும்."));
   }
 }
 
 export function trackerChips(lang: Lang): Widget {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   return chips([
-    [tr("What is underwriting?", "अंडरराइटिंग क्या है?", "Underwriting kya hai?"), "faq:underwriting"],
-    [tr("Talk to a human", "किसी व्यक्ति से बात करें", "Insaan se baat karein"), "human"],
-    [tr("Explore more plans", "और प्लान देखें", "Aur plans dekhein"), "newPlan"],
+    [tr("What is underwriting?", "अंडरराइटिंग क्या है?", "Underwriting kya hai?", "अंडररायटिंग म्हणजे काय?", "அண்டர்ரைட்டிங் என்றால் என்ன?"), "faq:underwriting"],
+    [tr("Talk to a human", "किसी व्यक्ति से बात करें", "Insaan se baat karein", "व्यक्तीशी बोला", "ஒருவரிடம் பேசுங்கள்"), "human"],
+    [tr("Explore more plans", "और प्लान देखें", "Aur plans dekhein", "आणखी प्लॅन पाहा", "மேலும் திட்டங்கள்"), "newPlan"],
   ]);
 }
 
 export async function* status(s: Session, lang: Lang, text: string, data: Record<string, unknown>): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (!s.verified) {
     if (data.mobile || data.otp || data.lookupAppId || /\b[6-9]\d{9}\b/.test(text) || /\b\d{6}\b/.test(text)) {
       s.state = "verify";
@@ -937,7 +998,7 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
     yield* askMobile(s, lang, tr(
       "Sure. Please verify your mobile number, or use your application ID and date of birth.",
       "ज़रूर। कृपया मोबाइल नंबर सत्यापित करें, या आवेदन ID और जन्म तिथि से देखें।",
-      "Zaroor. Mobile number verify kijiye, ya application ID aur date of birth se dekhiye.",
+      "Zaroor. Mobile number verify kijiye, ya application ID aur date of birth se dekhiye.", "नक्कीच. कृपया मोबाइल नंबर पडताळा, किंवा अर्ज ID आणि जन्मतारीख वापरा.", "நிச்சயமாக. மொபைல் எண்ணைச் சரிபார்க்கவும், அல்லது விண்ணப்ப ID மற்றும் பிறந்த தேதியைப் பயன்படுத்தவும்.",
     ));
     s.intent = "status";
     return;
@@ -947,18 +1008,18 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
   s.state = "submitted";
   s.outcome = s.outcome ?? "status_check";
   if (!apps.length) {
-    yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?"));
-    yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein"), "explore"]]) };
+    yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?", "या नंबरवर अजून कोणताही अर्ज नाही. प्लॅन पाहायचे आहेत का?", "இந்த எண்ணில் இன்னும் விண்ணப்பம் எதுவும் இல்லை. திட்டங்களைப் பார்க்க விரும்புகிறீர்களா?"));
+    yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein", "प्लॅन पाहा", "திட்டங்களைப் பாருங்கள்"), "explore"]]) };
     s.state = "discover";
     return;
   }
   for (const app of apps) {
     const line = {
-      SUBMITTED: tr("has been received.", "प्राप्त हो गया है।", "receive ho gayi hai."),
-      UNDER_REVIEW: tr("is with an SBI Life underwriter. Decisions usually take up to 2 working days.", "SBI Life अंडरराइटर के पास है। निर्णय में आमतौर पर 2 कार्य-दिवस लगते हैं।", "SBI Life underwriter ke paas hai. Decision mein aam taur par 2 working days lagte hain."),
-      APPROVED: tr("is approved! Next: pay the first premium and your policy will be issued.", "स्वीकृत हो गया है! अगला कदम: पहला प्रीमियम भरें, फिर पॉलिसी जारी होगी।", "approve ho gayi hai! Agla step: pehla premium bhariye, phir policy issue hogi."),
-      NEEDS_INFO: tr("needs a little more information from you.", "के लिए आपसे थोड़ी और जानकारी चाहिए।", "ke liye aapse thodi aur jaankari chahiye."),
-      REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`),
+      SUBMITTED: tr("has been received.", "प्राप्त हो गया है।", "receive ho gayi hai.", "मिळाला आहे.", "பெறப்பட்டது."),
+      UNDER_REVIEW: tr("is with an SBI Life underwriter. Decisions usually take up to 2 working days.", "SBI Life अंडरराइटर के पास है। निर्णय में आमतौर पर 2 कार्य-दिवस लगते हैं।", "SBI Life underwriter ke paas hai. Decision mein aam taur par 2 working days lagte hain.", "SBI Life अंडररायटरकडे आहे. निर्णयाला साधारणपणे 2 कामकाजाचे दिवस लागतात.", "SBI Life அண்டர்ரைட்டரிடம் உள்ளது. முடிவுக்குப் பொதுவாக 2 வேலை நாட்கள் ஆகும்."),
+      APPROVED: tr("is approved! Next: pay the first premium and your policy will be issued.", "स्वीकृत हो गया है! अगला कदम: पहला प्रीमियम भरें, फिर पॉलिसी जारी होगी।", "approve ho gayi hai! Agla step: pehla premium bhariye, phir policy issue hogi.", "मंजूर झाला आहे! पुढे: पहिला प्रीमियम भरा, मग पॉलिसी जारी होईल.", "ஏற்கப்பட்டது! அடுத்து: முதல் பிரீமியத்தைச் செலுத்துங்கள், பிறகு பாலிசி வழங்கப்படும்."),
+      NEEDS_INFO: tr("needs a little more information from you.", "के लिए आपसे थोड़ी और जानकारी चाहिए।", "ke liye aapse thodi aur jaankari chahiye.", "साठी तुमच्याकडून थोडी आणखी माहिती हवी आहे.", "க்கு உங்களிடமிருந்து இன்னும் கொஞ்சம் தகவல் தேவை."),
+      REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`, `मंजूर होऊ शकला नाही. कारण: ${app.customerReason ?? "तुम्हाला पाठवलेले पत्र पाहा"}. सल्लागार पर्याय समजावून सांगू शकतात.`, `ஏற்கப்படவில்லை. காரணம்: ${app.customerReason ?? "உங்களுக்கு அனுப்பிய கடிதத்தைப் பாருங்கள்"}. ஆலோசகர் வழிகளை விளக்க முடியும்.`),
     }[app.status];
     if (app.status === "APPROVED") yield { type: "avatar", mood: "happy" };
     const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
@@ -1018,7 +1079,7 @@ const FAQ: { re: RegExp; productId?: string; a: { en: string; hi: string; hingli
 ];
 
 export async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator<Out> {
-  const tr = (en: string, hi: string, hinglish: string) => T(lang, { en, hi, hinglish });
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (!text) {
     yield* say(tr("How else can Disha help?", "और किस तरह मदद करें?", "Aur kis tarah madad karein?"));
     return;

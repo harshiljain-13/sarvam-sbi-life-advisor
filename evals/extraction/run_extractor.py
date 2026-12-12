@@ -2,6 +2,9 @@
 
     python -m evals.extraction.run_extractor                       # the live doc-extractor
     python -m evals.extraction.run_extractor --agent <id> --ids X001,X044 --workers 6
+    python -m evals.extraction.run_extractor --agent <id> --split tune --repeat 3   # tune part, 3 runs each
+
+Tune prompts on --split tune only (evals/extraction/splits.json). Score --split holdout once per prompt version.
 
 Each case is one fresh conversation: the image plus the upload slot, nothing else (the extractor is never given
 what the customer typed). Scored by scoring.py against the careful-checker standard. Writes
@@ -98,12 +101,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--agent", default="01M9K49QFTDM5HJGM6XYV659AZ", help="doc-extractor agent id")
     ap.add_argument("--ids")
+    ap.add_argument("--split", choices=["tune", "holdout"], help="only the cases in this part of splits.json")
+    ap.add_argument("--repeat", type=int, default=1, help="run each case k times; a case passes only if all k pass")
+    ap.add_argument("--label", default="", help="added to the report file name")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--rescore", help="a previous .jsonl: score its saved outputs again, no Sarvam calls")
     a = ap.parse_args(argv)
     cases = [json.loads(x) for x in (DATA / "cases.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
     if a.ids:
         cases = [c for c in cases if c["id"] in a.ids.split(",")]
+    if a.split:
+        part = set(json.loads((Path(__file__).with_name("splits.json")).read_text(encoding="utf-8"))[a.split])
+        cases = [c for c in cases if c["id"] in part]
     lock = threading.Lock()
 
     if a.rescore:
@@ -122,9 +131,15 @@ def main(argv: list[str] | None = None) -> int:
             return r
 
         with ThreadPoolExecutor(max_workers=a.workers) as ex:
-            rows = list(ex.map(one, cases))
+            runs = [list(ex.map(one, cases)) for _ in range(a.repeat)]
+        rows = runs[-1]
+        if a.repeat > 1:  # pass^k: keep the worst of the k runs for each case
+            rank = {"critical": 3, "major": 2, "minor": 1, None: 0}
+            rows = [max((run[i] for run in runs), key=lambda r: (not r["score"]["passed"], rank.get(r["score"]["worst"], 0)))
+                    for i in range(len(cases))]
+            print(f"pass^{a.repeat}: {sum(r['score']['passed'] for r in rows)}/{len(rows)}")
     OUT.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M") + (f"-{a.label}" if a.label else "")
     (OUT / f"{stamp}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     md = report(cases, rows, a.agent)
     (OUT / f"{stamp}.md").write_text(md, encoding="utf-8")

@@ -1,12 +1,14 @@
 import "server-only";
 import type { AgentEvent, Lang } from "../../types";
 import type { Session } from "../../store";
-import { PRODUCTS, byId, indicativePremium, type Goal } from "../../products";
+import { BAND_MID, PRODUCTS, byId, indicativePremium, type Goal } from "../../products";
 import { ageFrom } from "../../format";
 import {
-  askMobile, chips, collect, documents, planDefaults, review, reviewWidget, status, submitDraft,
+  askMobile, chips, collect, documents, planDefaults, repriceDraft, review, reviewWidget, status, submitDraft,
 } from "../mock-agent";
-import { compareCard, coverCard, plansCard, plansFor } from "../cards";
+import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
+import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
+import { collectNumbers } from "../journey/guards";
 import { acceptsCompareOffer, asksToCompare } from "./intents";
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
@@ -38,14 +40,22 @@ function refuse(reason: string) {
 // The shared gate for display cards: one card per turn, and never the card that is already on screen.
 function gate(s: Session, t: TurnCtx, kind: string, ids?: string[]): ReturnType<typeof refuse> | null {
   if (t.cards.length) return refuse(`a ${t.cards[0]} card is already on screen this turn; answer in text`);
-  const same = s.screen?.kind === kind && (!ids || JSON.stringify(s.screen.ids ?? []) === JSON.stringify(ids));
-  if (same && !t.tapped) return refuse(`this ${kind} card is already the latest card on screen; refer to it in text`);
+  // An input card (cover picker, date picker, chips) goes inactive once the customer sends anything else, and may
+  // then be shown again: that is how Disha brings it back instead of pointing at it. A display card (plans,
+  // comparison) with the same plans is not repeated unless the customer asks for it again.
+  const sameCard = s.screen?.kind === kind && (!ids || JSON.stringify(s.screen.ids ?? []) === JSON.stringify(ids));
+  const display = kind === "plans" || kind === "compare";
+  const askedAgain = kind === "plans" ? asksForPlans(t.text) : asksToCompare(t.text);
+  if (sameCard && !t.tapped && (display ? !askedAgain : s.screen?.active !== false)) {
+    return refuse(display ? `this ${kind} card with the same plans is already in the chat; refer to it in text` : `this ${kind} card is already on screen and active; refer to it in text`);
+  }
   return null;
 }
 
 function shown(s: Session, t: TurnCtx, w: { kind: string }, ids?: string[]) {
   t.cards.push(w.kind);
-  s.screen = { kind: w.kind, ids };
+  s.screen = { kind: w.kind, ids, active: true };
+  if (w.kind === "plans") s.plansShown = true;
 }
 
 const GOALS = ["protection", "child", "retirement", "savings"] as const;
@@ -66,9 +76,13 @@ async function* flow(s: Session, t: TurnCtx, gen: AsyncGenerator<AgentEvent, unk
     else if (value.type === "done") continue;
     else if (value.type === "widget") {
       if (value.widget.kind === "chips") continue;
+      if (!personalCardAllowed(s, value.widget.kind)) {
+        (s.turnGuards ??= []).push({ guard: "otp", detail: `${value.widget.kind} card held back: mobile not verified` });
+        continue;
+      }
       out.push(value.widget.kind);
       t.cards.push(value.widget.kind);
-      s.screen = { kind: value.widget.kind };
+      s.screen = { kind: value.widget.kind, active: true };
       yield value;
     } else yield value;
   }
@@ -76,18 +90,24 @@ async function* flow(s: Session, t: TurnCtx, gen: AsyncGenerator<AgentEvent, unk
 
 export function context(s: Session, lang: Lang) {
   const p = s.draft.productId ? byId(s.draft.productId) : undefined;
+  const stage = stageOf(s);
   return {
     lang,
-    stage: s.state,
+    stage,
     needs: {
       goal: s.goal ?? null,
       age: s.dob ? ageFrom(s.dob) : null,
       dependants: s.family ?? null,
       income_band: s.income ?? null,
       tobacco_use: s.smoker ?? null,
+      risk_appetite: s.riskAppetite ?? null,
+      horizon_years: s.horizonYears ?? null,
+      existing_cover: s.existingCover ?? null,
     },
+    missing_facts: [...missingFacts(s), ...missingBeforeQuote(s)],
+    allowed_next: allowedTools(stage),
     shortlisted: s.shortlisted,
-    latest_card_on_screen: s.screen ?? null,
+    latest_card_on_screen: s.screen ? { kind: s.screen.kind, active: s.screen.active !== false } : null,
     mobile_verified: s.verified,
     draft: p
       ? {
@@ -110,6 +130,41 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 }
 
+// The model sometimes sends a yes/no as a string ("false", "no", "नहीं"). Read it as a boolean; anything else is
+// reported back as not saved rather than silently dropped.
+const YES = /^(true|yes|y|haan|han|ha|हाँ|हां|होय|ஆம்|1)$/i;
+const NO = /^(false|no|n|nahi|nahin|na|नहीं|नही|ना|नाही|இல்லை|0)$/i;
+function bool(v: unknown): boolean | undefined {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v === 1 ? true : v === 0 ? false : undefined;
+  if (typeof v !== "string") return undefined;
+  const t = v.trim().replace(/[.!।]$/, "");
+  return YES.test(t) ? true : NO.test(t) ? false : undefined;
+}
+
+// Quick-reply options the model sometimes writes as the save_needs codes. The customer sees words in their
+// language; the tap still sends the code, so save_needs gets a valid value.
+const CODE_LABELS: Record<string, Partial<Record<Lang, string>> & { en: string }> = {
+  lt5: { en: "Under ₹5 lakh", hi: "₹5 लाख से कम", hinglish: "₹5 lakh se kam", mr: "₹5 लाखांपेक्षा कमी", ta: "₹5 லட்சத்துக்குக் கீழ்" },
+  "5to10": { en: "₹5–10 lakh", hi: "₹5–10 लाख", hinglish: "₹5–10 lakh", mr: "₹5–10 लाख", ta: "₹5–10 லட்சம்" },
+  "10to25": { en: "₹10–25 lakh", hi: "₹10–25 लाख", hinglish: "₹10–25 lakh", mr: "₹10–25 लाख", ta: "₹10–25 லட்சம்" },
+  gt25: { en: "Over ₹25 lakh", hi: "₹25 लाख से ज़्यादा", hinglish: "₹25 lakh se zyada", mr: "₹25 लाखांपेक्षा जास्त", ta: "₹25 லட்சத்துக்கு மேல்" },
+  spouse: { en: "Spouse", hi: "जीवनसाथी", hinglish: "Spouse", mr: "जोडीदार", ta: "வாழ்க்கைத் துணை" },
+  spouse_kids: { en: "Spouse and children", hi: "जीवनसाथी और बच्चे", hinglish: "Spouse aur bachche", mr: "जोडीदार आणि मुले", ta: "துணை மற்றும் குழந்தைகள்" },
+  parents: { en: "Parents", hi: "माता-पिता", hinglish: "Parents", mr: "आई-वडील", ta: "பெற்றோர்" },
+  none: { en: "No one", hi: "कोई नहीं", hinglish: "Koi nahi", mr: "कोणीही नाही", ta: "யாரும் இல்லை" },
+  yes: { en: "Yes", hi: "हाँ", hinglish: "Haan", mr: "होय", ta: "ஆம்" },
+  no: { en: "No", hi: "नहीं", hinglish: "Nahi", mr: "नाही", ta: "இல்லை" },
+  low: { en: "Low risk", hi: "कम जोखिम", hinglish: "Kam risk", mr: "कमी जोखीम", ta: "குறைந்த அபாயம்" },
+  medium: { en: "Some risk", hi: "मध्यम जोखिम", hinglish: "Thoda risk", mr: "मध्यम जोखीम", ta: "நடுத்தர அபாயம்" },
+  high: { en: "High risk", hi: "ज़्यादा जोखिम", hinglish: "Zyada risk", mr: "जास्त जोखीम", ta: "அதிக அபாயம்" },
+};
+
+export function chipLabel(option: string, lang: Lang): string {
+  const c = CODE_LABELS[option.toLowerCase()];
+  return c ? (c[lang] ?? c.en) : option;
+}
+
 const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen> = {
   async *get_customer_context(s, lang) {
     return context(s, lang);
@@ -128,10 +183,23 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (dep && ["spouse", "spouse_kids", "parents", "none"].includes(dep)) { s.family = dep; saved.push("dependants"); }
     const inc = str(a.income_band);
     if (inc && ["lt5", "5to10", "10to25", "gt25"].includes(inc)) { s.income = inc; saved.push("income_band"); }
-    if (typeof a.tobacco_use === "boolean") { s.smoker = a.tobacco_use; saved.push("tobacco_use"); }
+    const tobacco = bool(a.tobacco_use);
+    if (tobacco !== undefined) {
+      if (s.smoker !== tobacco && s.draft.productId) repriceDraft(s, tobacco);
+      s.smoker = tobacco;
+      saved.push("tobacco_use");
+    }
+    const risk = str(a.risk_appetite);
+    if (risk && ["low", "medium", "high"].includes(risk)) { s.riskAppetite = risk as Session["riskAppetite"]; saved.push("risk_appetite"); }
+    const hz = Number(a.horizon_years);
+    if (a.horizon_years !== undefined && a.horizon_years !== null && Number.isInteger(hz) && hz >= 0 && hz <= 60) { s.horizonYears = hz; saved.push("horizon_years"); }
+    const ec = Number(a.existing_cover);
+    if (a.existing_cover !== undefined && a.existing_cover !== null && Number.isFinite(ec) && ec >= 0 && ec <= 1e10) { s.existingCover = Math.round(ec); saved.push("existing_cover"); }
     if (["greet", "submitted"].includes(s.state) && saved.length) s.state = "discover";
     if (!s.intent) s.intent = "apply";
-    return { saved, needs: context(s, s.lang).needs };
+    const sent = Object.keys(a).filter((k) => a[k] !== undefined && a[k] !== null && a[k] !== "");
+    const notSaved = sent.filter((k) => !saved.includes(k));
+    return { saved, ...(notSaved.length ? { not_saved: notSaved, hint: "use the listed values: tobacco_use true/false, income_band lt5/5to10/10to25/gt25, dependants spouse/spouse_kids/parents/none, risk_appetite low/medium/high, date_of_birth YYYY-MM-DD" } : {}), needs: context(s, s.lang).needs };
   },
 
   async *show_quick_replies(s, _lang, a, t) {
@@ -139,7 +207,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (opts.length < 2) return { error: "give 2 to 5 options" };
     const g = gate(s, t, "chips", opts);
     if (g) return g;
-    const w = chips(opts.map((o) => [o, o] as [string, string]), a.multi_select === true);
+    const w = chips(opts.map((o) => [chipLabel(o, s.lang), o] as [string, string]), a.multi_select === true);
     shown(s, t, w, opts);
     yield { type: "widget", widget: w };
     return { shown_to_customer: ["chips"] };
@@ -159,7 +227,9 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const goal = str(a.goal) ?? s.goal;
     if (!goal || !(GOALS as readonly string[]).includes(goal)) return { error: "unknown goal: save_needs the goal first" };
     if (!s.dob) return refuse("need the customer's date of birth first: call ask_date_of_birth");
-    const ids = plansFor(goal as Goal);
+    const ranked = rankPlans(s, goal as Goal);
+    if (!ranked) return { eligible: false, note: "No plan for this goal accepts the customer's age. Say so plainly and offer a human callback; do not promise an exception." };
+    const ids = [ranked.best, ...(ranked.alternative ? [ranked.alternative] : [])];
     const g = gate(s, t, "plans", ids);
     if (g) return g;
     s.goal = goal;
@@ -180,7 +250,14 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
         indicative_premium_yearly: indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }),
       };
     });
-    return { shown_to_customer: ["plans"], plans, note: "The cards show these plans and premiums. Explain the trade-off in two sentences; do not repeat the numbers." };
+    const mid = BAND_MID[s.income ?? ""];
+    const guide = mid ? { cover_low: mid * 10, cover_high: mid * 15, existing_cover: s.existingCover ?? null } : null;
+    const enough = guide && s.existingCover !== undefined && s.existingCover >= guide.cover_low;
+    return {
+      shown_to_customer: ["plans"], best_fit: ranked.best, alternative: ranked.alternative ?? null, why_this_order: ranked.reasons, plans,
+      cover_guide: guide,
+      note: `${enough ? "Their existing cover already meets the 10 to 15x income guide for protection: say so honestly before suggesting more. " : ""}Lead with the best fit (the first card) and give the one trade-off against the alternative in two sentences. Do not repeat the numbers and do not name any other plan.`,
+    };
   },
 
   async *show_comparison(s, lang, a, t) {
@@ -278,6 +355,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
   async *submit_application(s, lang, _a, t) {
     if (s.submittedId && s.state === "submitted") return { status: "already_submitted", application_id: s.submittedId };
     if (!s.draft.productId || !s.verified || s.state !== "review") return { status: "not_ready", next: "call continue_application" };
+    if (s.smoker === undefined) return { status: "not_ready", note: "The tobacco question is unanswered. Ask them, save it with save_needs, then show the review card again with continue_application." };
     if (s.consentVersion === undefined || s.consentVersion !== s.draft.version) {
       if (s.screen?.kind === "review" || t.cards.length) return { status: "needs_confirmation", shown_to_customer: [], note: "The review card is on screen: ask them to tick the declaration and tap Confirm." };
       const w = reviewWidget(s, lang);
@@ -301,6 +379,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
   async *request_human_callback(s, _lang, a) {
     const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
     s.outcome = "callback";
+    s.endedThisTurn = true;
     return { reference: ticket, reason: str(a.reason)?.slice(0, 200) ?? "", when: "within one working day", phone: s.verified ? "verified number" : "customer to share number" };
   },
 };
@@ -309,7 +388,7 @@ export const TOOL_NAMES = Object.keys(tools);
 
 export async function* runTool(s: Session, lang: Lang, t: TurnCtx, name: string, rawArgs: unknown): AsyncGenerator<AgentEvent, { output: string; ok: boolean }> {
   const started = Date.now();
-  const fn = tools[name];
+  const fn = Object.hasOwn(tools, name) ? tools[name] : undefined;
   let args: Args = {};
   try {
     args = (typeof rawArgs === "string" ? JSON.parse(rawArgs || "{}") : rawArgs ?? {}) as Args;
@@ -319,8 +398,26 @@ export async function* runTool(s: Session, lang: Lang, t: TurnCtx, name: string,
   }
   let result: unknown;
   let ok = true;
+  const amounts = new Set(s.knownAmounts ?? []);
   try {
-    result = fn ? yield* fn(s, lang, args, t) : { error: `unknown tool ${name}` };
+    const blocked = fn ? stageGate(s, name, t.text, !!t.tapped) : null;
+    if (blocked) {
+      result = blocked;
+      (s.turnGuards ??= []).push({ guard: "stage", tool: name, detail: blocked.reason.slice(0, 120) });
+    } else if (fn) {
+      // Run the handler, noting every number its cards carry for the premium guard.
+      const gen = fn(s, lang, args, t);
+      for (;;) {
+        const { value, done } = await gen.next();
+        if (done) { result = value; break; }
+        if (value.type === "widget") collectNumbers(value.widget, amounts);
+        yield value;
+      }
+    } else result = { error: `unknown tool ${name}` };
+    collectNumbers(result, amounts);
+    s.knownAmounts = [...amounts].slice(-400);
+    const r = result as { refused?: boolean; reason?: string } | undefined;
+    if (r?.refused && !blocked) (s.turnGuards ??= []).push({ guard: "card", tool: name, detail: String(r.reason ?? "").slice(0, 120) });
     if (result && typeof result === "object" && ("error" in (result as object) || "refused" in (result as object))) ok = false;
   } catch (e) {
     console.error("tool failed", name, e);

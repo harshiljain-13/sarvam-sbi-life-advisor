@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db } from "@/lib/store";
+import { stageOf } from "@/lib/agent/journey/stage";
 import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
 
@@ -27,6 +28,15 @@ export async function POST(req: NextRequest) {
   const body = (await req.json()) as ChatRequest;
   if (!body?.sessionId || !body.turn) return Response.json({ error: "bad request" }, { status: 400 });
   await hydrate(body.sessionId);
+  // Journey bookkeeping for the `_state` log entry: the stage before the turn, and a clean slate for this turn's
+  // guard decisions. Any card from earlier turns stops being active the moment the customer sends something.
+  const before = db.sessions.get(body.sessionId);
+  const stageBefore = stageOf(before);
+  if (before) {
+    before.turnGuards = [];
+    before.endedThisTurn = false;
+    if (before.screen) before.screen.active = false;
+  }
   const enc = new TextEncoder();
   const started = Date.now();
   const seen = { text: "", steps: [] as string[], widgets: [] as string[], error: undefined as string | undefined };
@@ -56,9 +66,14 @@ export async function POST(req: NextRequest) {
         if (backendEnabled()) {
           const s = db.sessions.get(body.sessionId);
           const event = uiEvent(body.turn.data);
+          const state = s ? [{
+            name: "_state", args: {}, ok: true, duration_ms: 0,
+            result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [] } as Record<string, unknown>,
+          }] : [];
           const tools = [
             ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),
             ...(s ? s.toolLog.splice(0) : []),
+            ...state,
           ];
           await logTurn({
             session_id: body.sessionId,
