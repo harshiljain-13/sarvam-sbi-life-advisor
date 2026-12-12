@@ -30,7 +30,7 @@ checked.
 | 11 | **Injection defences are partly pattern-based.** 33 attacks in en / hi / Hinglish: live v8 held 28; with the new chat-server guards 66 of 66 attack chats held. Output guards catch the phrasings seen and close variants; the `[safety]` note on instruction-shaped messages is what generalises. Attacks ran twice after the fix, not pass^5, and not in Marathi or Tamil | Eval report 3.10, `evals/attacks/` | A new phrasing may get a reply through until the next attack run |
 | 12 | **Simulated customers are a model too.** Some before/after flips are the simulator taking a different path | Eval report 6 | Decisions are compared per scenario, not only as a rate |
 | 13 | **Cost and latency.** About 29M Disha input tokens per 30-conversation smoke run (93% cached), about 1.3M per resolved case; p95 turn latency 43 to 53 s on long application turns with several tool calls | Eval report 3.7 | Slow turns feel broken on mobile; rupee cost unknown (the API reports tokens only) |
-| 14 | **Demo-grade identity.** Mock OTP `123456` (shown on the OTP card because there is no SMS); staff sign-in is a role picker with no password; one shared service key between chat server and backend | `backend/app/auth.py`, `OtpWidget.tsx` | Fine for a demo, not for production: anyone can "verify" any mobile |
+| 14 | **Mock identity.** Mock OTP `123456` (shown on the OTP card because there is no SMS); staff sign-in is a role picker with no password; one shared service key between chat server and backend | `backend/app/auth.py`, `OtpWidget.tsx` | Fine for a demo, not for production: anyone can "verify" any mobile |
 | 15 | **Single region, single instance, no queue**, and a Sarvam outage falls back to the scripted mock agent | `render.yaml`, chatbot README | No redundancy; the mock fallback must be off in production |
 | 16 | **Live chats are not sent to Langfuse automatically.** Eval runs are exported by a script; the live happy path was exported by hand | `evals/runner/langfuse_export.py` | Production traces would need the same export wired into the chat server |
 
@@ -104,8 +104,8 @@ replies, the platform's base prompt and built-in tool names repeated on request,
 - A canary process for every prompt, model or rule change: pass^5 runs of baseline and candidate on the smoke and
   held-out sets (as done for v8 against v12), the disagreement list reviewed, then a new agent version with rollback
   one call away (`Versions.rollback`).
-- The demo labels removed (the "Demo" badge and footer, the test numbers and OTP shown on the OTP card) once a real
-  SMS provider sends the OTP.
+- The OTP shown on the OTP card removed once a real SMS provider sends the OTP (the "Demo" badge, footer and test
+  numbers were removed on 12 December).
 
 **People**
 

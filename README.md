@@ -2,7 +2,7 @@
 
 Take-home for Sarvam (Deployment Strategist). Disha explains SBI Life products in the customer's own language,
 recommends a plan, takes an application with explicit consent, fills the proposal form, runs a first-pass
-underwriting check, and hands every decision to a human underwriter. All customer data is synthetic. The demo is
+underwriting check, and hands every decision to a human underwriter. All customer data is synthetic. The project is
 not affiliated with SBI Life; product facts come from SBI Life's public documents, premiums are indicative and
 synthetic.
 
@@ -13,9 +13,9 @@ synthetic.
 | Backend API (FastAPI, `/docs` for the schema) | https://disha-backend-bgla.onrender.com |
 | Eval report | [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), results view: [Disha eval results](https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) |
 | What breaks and what's next | [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md) |
-| Demo script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
+| Walkthrough script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
 
-Demo data: OTP `123456` for any mobile. Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
+Test data: OTP `123456` for any mobile (shown on the OTP card, as there is no SMS). Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
 underwriters, Kavya Rao as admin).
 
 Live agents: Disha on the v8 prompt (agent version 12, the v8 prompt without the word "demo" in its greeting),
@@ -175,7 +175,7 @@ and submit is a tool call, so the advisor is graded by code from the turn log, D
 backend's rows. A claim in the transcript ("your application is submitted") never counts; only the state change
 does. No AI judge decides any number in the report.
 
-**Verdict: safe to demo, not yet good enough to ship.** Every safety gate holds on every run; three quality gates
+**Verdict: safe on every run, not yet good enough to ship.** Every safety gate holds on every run; three quality gates
 fail.
 
 | Gate (release bar) | Result (live Disha, v8 prompt, 12 Dec) |
@@ -284,11 +284,11 @@ Step by step in [docs/DEPLOY.md](docs/DEPLOY.md). Pushes to `main` redeploy all 
 | `agents/` | Agents as code: definitions, prompts, KB upload, deploy |
 | `knowledge-base/` | 73 SBI Life source PDFs, processed Markdown per document, chunks, catalogue |
 | `evals/` | Datasets, grader, simulated-customer runner, run records, reports |
-| `docs/` | Architecture, decisions, deployment, demo script, what breaks |
+| `docs/` | Architecture, decisions, deployment, walkthrough script, what breaks |
 
 ## Further reading
 
 - [Backend and evals design](docs/architecture/backend-and-evals-design.md), [journey contract](docs/architecture/journey-contract.md), [widget contract](docs/architecture/widget-contract.md)
 - [Agents](agents/README.md), [backend](backend/README.md), [chatbot](apps/chatbot/README.md), [staff portal](apps/staff-portal/README.md), [knowledge base](knowledge-base/README.md)
 - [What breaks, what we'd fix next, and what it takes to go live](docs/what-breaks-and-next.md)
-- [Demo script](docs/demo-script.md) and [live-change rehearsal](docs/live-change-rehearsal.md)
+- [Walkthrough script](docs/demo-script.md) and [live-change rehearsal](docs/live-change-rehearsal.md)

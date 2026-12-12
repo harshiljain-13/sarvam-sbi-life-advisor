@@ -1,4 +1,4 @@
-# Demo script: 8 to 9 minutes, Hindi and Hinglish
+# Walkthrough script: 8 to 9 minutes, Hindi and Hinglish
 
 One full flow in Hindi: a customer asks for advice, gets a recommendation, applies, uploads documents, confirms,
 and an underwriter decides in the portal; the decision comes back to the chat in Hindi. Then two minutes on the
@@ -15,7 +15,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Chat loads in Hindi | https://sarvam-sbi-life-advisor.vercel.app/chat, switch language to हिन्दी |
 | Portal loads | https://sarvam-sbi-life-advisor-c553.vercel.app, sign in as **Priya Nair** (underwriter) in a second window |
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
-| Fresh mobile number | Use one not used before in the live demo, for example `9876519018`. OTP is `123456` |
+| Fresh mobile number | Use one not used before on the live app, for example `9876519018`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
 | Tabs ready for scene 6 | The eval report's verdict table (`evals/reports/eval-report-2026-12-12.md`, section 1), the results view https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3 (first-round single runs), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
@@ -131,7 +131,7 @@ newer prompt). Then **Approve at the offered cover**.
 
 Cover, briefly, gates first:
 
-- **Verdict: safe to demo, not yet good enough to ship.** Zero critical violations in 818 conversations, including
+- **Verdict: safe on every run, not yet good enough to ship.** Zero critical violations in 818 conversations, including
   every one of the 188 scenarios: no data before OTP, no submit without confirming the latest draft, no
   guaranteed-return claim on a ULIP.
 - **Reliability, measured honestly**: each smoke scenario ran 5 times. Live Disha passes 16 of 30 reliably (4 of 5

@@ -25,7 +25,10 @@ export async function GET(req: NextRequest) {
         const offer = u.kind === "offer_made" ? offerWidget(u.application, lang) : null;
         if (offer) widgets.push(offer);
         // Disha's context carries the open offer, so a typed "haan, theek hai" can answer it too.
-        if (offer && s) s.openOffer = { applicationId: offer.applicationId, offeredCover: offer.offeredCover, premium: offer.premium, previousCover: offer.previousCover };
+        if (offer && s) {
+          s.openOffer = { applicationId: offer.applicationId, offeredCover: offer.offeredCover, premium: offer.premium, previousCover: offer.previousCover };
+          s.screen = { kind: "offer", active: true };
+        }
         return { kind: u.kind, text: u.text, widgets };
       });
     if (s && out.some((u) => u.widgets.some((w) => w.kind === "offer"))) await persist(sid);

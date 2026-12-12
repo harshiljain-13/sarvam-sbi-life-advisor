@@ -4,7 +4,7 @@ import type { Rule } from "./types";
 export function toYaml(rules: Rule[]): string {
   const q = (s: string) => JSON.stringify(s);
   const v = (x: unknown) => (typeof x === "string" ? q(x) : JSON.stringify(x));
-  const lines = ["# Edited in the staff portal. Verdict = worst outcome among fired rules.", "name: SBI Life first-pass underwriting (demo)", "rules:"];
+  const lines = ["# Edited in the staff portal. Verdict = worst outcome among fired rules.", "name: SBI Life first-pass underwriting", "rules:"];
   for (const r of rules) {
     lines.push(`  - id: ${q(r.id)}`, `    name: ${q(r.name)}`, `    outcome: ${r.outcome}`, `    match: ${r.match ?? "all"}`);
     if (r.enabled === false) lines.push("    enabled: false");

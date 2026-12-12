@@ -7,8 +7,8 @@ const deva = Noto_Sans_Devanagari({ variable: "--font-deva", subsets: ["devanaga
 const tamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Disha · SBI Life AI advisor (demo)",
-  description: "A multilingual life-insurance advisor demo. Not affiliated with SBI Life.",
+  title: "Disha · SBI Life AI advisor",
+  description: "A multilingual life-insurance advisor. Not affiliated with SBI Life.",
 };
 
 export const viewport: Viewport = { themeColor: "#2a2076", width: "device-width", initialScale: 1 };

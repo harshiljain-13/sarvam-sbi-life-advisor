@@ -81,3 +81,44 @@ export function acceptsCallbackOffer(text: string, lastReply: string | undefined
   if (!lastReply || !OFFERED_CALLBACK.test(lastReply) || !/\?/.test(lastReply) || !YES.test(text)) return false;
   return text.trim().split(/\s+/).length <= 8 || OFFERED_CALLBACK.test(text) || /फोन|फ़ोन|phone|number|नंबर/i.test(text);
 }
+
+// ---- Typed answers the live agent has no tool for --------------------------------------------------------------
+// The live Disha version predates respond_to_offer / request_application_change, so these two asks are routed in
+// code (sarvam/index.ts), the same way an unverified "status batao" is.
+
+// A typed yes or no to the lower-cover offer on screen. Only a short, clear answer counts: a question, a mixed turn,
+// or a yes to Disha's callback question goes to Disha instead.
+export function typedOfferAnswer(text: string, lastReply: string | undefined): "accept" | "decline" | null {
+  const t = text.trim();
+  if (!t || t.includes("?") || t.split(/\s+/).length > 12) return null;
+  if (acceptsCallbackOffer(t, lastReply) || asksForPerson(t)) return null;
+  if (/\b(but|lekin|magar|par|however)\b|लेकिन|मगर|पण|ஆனால்/i.test(t)) return null;
+  const yes = acceptsOffer(t), no = declinesOffer(t);
+  if (yes === no) return null;
+  return yes ? "accept" : "decline";
+}
+
+const CHANGE_VERB = /\b(change|changed|update|correct|correction|modify|edit|replace|wrong|galat|badal\w*|badlo|sudhar\w*|theek kar\w*|thik kar\w*)\b|बदल|सुधार|गलत|ग़लत|अपडेट|ठीक कर|चेंज|दुरुस्त|மாற்ற|திருத்த|தவறு/i;
+const WITHDRAW = /\b(withdraw|cancel|wapas le\w*|radd kar\w*)\b|वापस ले|रद्द|मागे घे|திரும்பப் பெற|ரத்து/i;
+// A question about how or when something can be changed is a product question, not a request.
+const HOW_OR_WHEN = /\b(how|kaise|kab|when|later|baad mein|after the policy|in future)\b|कैसे|कब|बाद में|कसे|எப்படி|எப்போது/i;
+const CHANGE_KINDS: [string, RegExp][] = [
+  ["registered_mobile", /\b(mobile|phone)( ?(number|no\.?))?\b|मोबाइल|फ़ोन नंबर|फोन नंबर|மொபைல்|கைபேசி/i],
+  ["nominee", /\bnomin\w*|नॉमिनी|नामिनी|नामांकित|வாரிசு|நாமினி/i],
+  ["address_or_email", /\b(address|e-?mail|pata)\b|पता|पते|ईमेल|पत्ता|முகவரி|மின்னஞ்சல்/i],
+  ["income", /\b(income|salary|aay|aamdani|kamai)\b|आय|आमदनी|सैलरी|वेतन|उत्पन्न|வருமான|சம்பள/i],
+  ["occupation", /\b(occupation|job|naukri|profession|employer|designation)\b|नौकरी|पेशा|व्यवसाय|नोकरी|வேலை|தொழில்/i],
+  ["health", /\b(health|smok\w*|tobacco|disease|bimari|beemari|sehat|diabet\w*|bp|sugar)\b|स्वास्थ्य|बीमारी|धूम्रपान|तंबाकू|सिगरेट|आरोग्य|உடல்நல|புகை/i],
+  ["cover_or_term", /\b(cover|sum assured|term|duration|premium|tenure)\b|कवर|अवधि|बीमा राशि|प्रीमियम|காப்பீட்டுத் தொகை|கால அளவு/i],
+];
+
+// The customer asks to change (or withdraw) an application they already submitted. Returns the change kind
+// request_application_change takes, or null when the turn is not such a request.
+export function changeAsk(text: string): string | null {
+  const t = text.trim();
+  if (!t || HOW_OR_WHEN.test(t)) return null;
+  if (WITHDRAW.test(t) && /\b(application|app|aavedan|avedan|proposal)\b|आवेदन|अर्ज|விண்ணப்ப/i.test(t)) return "withdraw";
+  if (!CHANGE_VERB.test(t)) return null;
+  for (const [kind, re] of CHANGE_KINDS) if (re.test(t)) return kind;
+  return /\b(application|app|aavedan|avedan|form|details?)\b|आवेदन|अर्ज|फ़ॉर्म|फॉर्म|विवरण|जानकारी|விண்ணப்ப|படிவ/i.test(t) ? "other" : null;
+}

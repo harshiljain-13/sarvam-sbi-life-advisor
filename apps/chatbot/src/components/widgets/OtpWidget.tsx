@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Smartphone, KeyRound, Pencil } from "lucide-react";
 import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
-import { cn, fmtDate, maskDob } from "@/lib/format";
+import { cn, maskDob } from "@/lib/format";
 import { DateField } from "./DateField";
 
 const APP_ID_RE = /^SBIL-\d{4}-\d{6}$/;
@@ -55,7 +55,7 @@ export function OtpWidget({ widget, lang, active, onAnswer }: WidgetProps<"otp">
                 onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(0, 10))}
                 className="w-full bg-transparent py-2.5 text-base tracking-wider outline-none" placeholder="98765 00001" />
             </div>
-            <span className={cn("mt-1 block min-h-4 text-[11px]", mobileErr ? "text-bad" : "text-ink-muted")}>{mobileErr || "Demo: 9876500001 (under review) · 9876500002 (saved draft) · any other"}</span>
+            <span className={cn("mt-1 block min-h-4 text-[11px]", mobileErr ? "text-bad" : "text-ink-muted")}>{mobileErr}</span>
             <button type="submit" disabled={!active || !validMobile}
               className="mt-2 w-full rounded-xl bg-indigo py-2.5 text-sm font-semibold text-white transition disabled:opacity-40">{t(lang, "sendOtp")}</button>
             {forStatus && (
@@ -70,7 +70,6 @@ export function OtpWidget({ widget, lang, active, onAnswer }: WidgetProps<"otp">
               className="mt-2 w-full rounded-xl border border-line px-3 py-2.5 text-sm tracking-wide outline-none placeholder:text-ink-muted/50 focus:border-sky focus:ring-2 focus:ring-sky/20" />
             <p id={`${widget.id}-dl`} className="mt-3 text-sm font-semibold">{t(lang, "dobTitle")}</p>
             <div className="mt-1"><DateField lang={lang} id={`${widget.id}-d`} self onChange={setDob} disabled={!active} labelledBy={`${widget.id}-dl`} /></div>
-            <p className="text-[11px] text-ink-muted">Demo: SBIL-2026-004812 · {fmtDate("1988-06-14")}</p>
             <button type="submit" disabled={!active || !APP_ID_RE.test(appId) || !dob}
               className="mt-3 w-full rounded-xl bg-indigo py-2.5 text-sm font-semibold text-white disabled:opacity-40">{t(lang, "verify")}</button>
             <button type="button" onClick={() => setAlt(false)} className="mt-2 w-full text-center text-xs font-medium text-sky-600">← {t(lang, "mobile")}</button>
@@ -133,7 +132,7 @@ export function OtpWidget({ widget, lang, active, onAnswer }: WidgetProps<"otp">
         ))}
       </div>
       <div className="mt-3 flex items-center justify-between text-xs">
-        <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-600">{t(lang, "demoOtp")}: {widget.demoOtp}</span>
+        <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-600">{t(lang, "yourOtp")}: {widget.demoOtp}</span>
         {wait > 0 ? (
           <span className="text-ink-muted">{t(lang, "resendIn")} 0:{String(wait).padStart(2, "0")}</span>
         ) : (

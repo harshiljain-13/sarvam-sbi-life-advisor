@@ -89,7 +89,7 @@ def render(app: Application) -> bytes:
     pdf.set_text_color(255, 255, 255)
     pdf.set_font(BASE, "B", 17)
     pdf.set_xy(14, 7)
-    pdf.cell(0, 8, "Proposal Form (demo)")
+    pdf.cell(0, 8, "Proposal Form")
     pdf.set_font(BASE, "", 8)
     pdf.set_xy(14, 16)
     pdf.cell(0, 5, f"{app.id}  -  version {app.confirmed_version or app.version}  -  synthetic data, not affiliated with SBI Life")

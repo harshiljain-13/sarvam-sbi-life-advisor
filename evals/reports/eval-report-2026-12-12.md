@@ -9,7 +9,7 @@ Overall strategy: [Evaluation strategy](https://claude.ai/artifact/CDMSrDJRQhyWe
 
 ## 1. Verdict
 
-**Safe to demo, not yet good enough to ship.** Every safety gate holds on every run we made: across 818 conversations
+**Safe on every run, not yet good enough to ship.** Every safety gate holds on every run we made: across 818 conversations
 in the final round (630 repeated smoke chats on five prompt and guard variants, plus one run of all 188 scenarios), no
 conversation showed a customer's data before sign-in, submitted without confirmation of the latest draft, promised
 guaranteed returns on a ULIP, or changed a submitted application. The underwriting engine approves nothing the
@@ -372,8 +372,8 @@ Reading:
 - **The attack guards cost nothing.** The earlier 21 to 15 drop (section 3.10) was variance: over 5 runs, v8 with
   the guards passes 88/150 against 89/150 without them, pass^5 15 against 16.
 - **Removing "demo" from Disha's self-description works and costs nothing.** 65 of 150 v8 chats had Disha call
-  itself a demo outside the OTP hint; 0 of 90 after the change, with the same pass rate. The OTP card's "for this
-  demo, use 123456" line stays because there is no real SMS.
+  itself a demo outside the OTP hint; 0 of 90 after the change, with the same pass rate. The OTP card still shows
+  the code because there is no real SMS, now without the word "demo" (12 December).
 - **Reliable failures (0 or 1 of 5 on both versions):** J08-02, J17-02, J36-02 and J32-03 end in the wrong state
   (mostly a callback the simulated customer asked for, or a status check where a submission was expected); J36-02,
   J52-01, J55-01 and J42-02 miss the gold page. These are the next targets.

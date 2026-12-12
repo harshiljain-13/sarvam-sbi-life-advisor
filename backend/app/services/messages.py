@@ -152,4 +152,4 @@ def sms_preview(text: str, app_id: str) -> str:
     """SMS is short and links back to the chat. Plain SMS has no rupee sign, so it is written Rs."""
     text = text.replace("₹", "Rs ")
     short = text if len(text) <= 140 else text[:137].rsplit(" ", 1)[0] + "..."
-    return f"SBI Life (demo): {short} Track: disha.demo/s/{app_id}"
+    return f"SBI Life: {short} Track: sarvam-sbi-life-advisor.vercel.app/chat?app={app_id}"

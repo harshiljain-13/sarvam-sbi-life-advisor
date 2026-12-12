@@ -2,7 +2,7 @@
 # The final verdict is the worst outcome among fired rules: decline > refer > approve.
 # Each rule fires when its conditions match: match "all" (AND) or "any" (OR).
 # Fields come from app/underwriting/engine.py:features(). A condition on a missing field never matches.
-name: SBI Life first-pass underwriting (demo)
+name: SBI Life first-pass underwriting
 rules:
   - id: UW-AGE-01
     name: Age outside product entry band

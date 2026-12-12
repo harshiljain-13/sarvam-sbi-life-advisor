@@ -16,9 +16,9 @@ npm run dev          # http://localhost:3001
 
 `NEXT_PUBLIC_API_URL` points at the backend (default `http://localhost:8000`). It is the only setting, and it is not a secret.
 
-## Demo sign-in
+## Sign-in
 
-The login page is a role picker with seeded staff, no password (demo only):
+The login page is a role picker with seeded staff, no password (no real accounts yet):
 
 | Who | Role |
 |---|---|

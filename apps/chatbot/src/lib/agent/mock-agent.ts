@@ -443,9 +443,9 @@ export async function* explore(s: Session, lang: Lang, text: string, data: Recor
     if (p) {
       yield* step("d", T(lang, STEP.docs), 650);
       yield* say(`${p.tagline[k]}. ${p.highlights[k].join(". ")}. ${tr(
-        `Entry age ${p.minAge}–${p.maxAge} in this demo catalogue. Want to compare it or go ahead with it?`,
+        `Entry age ${p.minAge}–${p.maxAge} in our catalogue. Want to compare it or go ahead with it?`,
         `इस डेमो कैटलॉग में प्रवेश आयु ${p.minAge}–${p.maxAge}। तुलना करें या इसी के साथ आगे बढ़ें?`,
-        `Is demo catalogue mein entry age ${p.minAge}–${p.maxAge}. Compare karein ya isi ke saath aage badhein?`,
+        `Hamare catalogue mein entry age ${p.minAge}–${p.maxAge}. Compare karein ya isi ke saath aage badhein?`,
       )}`);
       yield { type: "sources", items: [sourceFor(p, "Eligibility")] };
       yield { type: "widget", widget: chips([[tr("Compare", "तुलना करें", "Compare karein"), "compare"], [tr("Choose this plan", "यह प्लान चुनें", "Yeh plan chunein"), `choose:${p.id}`]]) };
@@ -591,7 +591,7 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     s.pendingMobile = mobile;
     s.otpAttempts = 0;
     yield* step("v", T(lang, STEP.verify), 400);
-    yield* say(tr(`Code sent to ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)}. For this demo, use 123456.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} पर भेजा गया। इस डेमो में 123456 डालें।`, `Code ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} par bheja gaya. Is demo mein 123456 daaliye.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} वर पाठवला आहे. या डेमोमध्ये 123456 वापरा.`, `குறியீடு ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} எண்ணுக்கு அனுப்பப்பட்டது. இந்த டெமோவில் 123456 பயன்படுத்தவும்.`));
+    yield* say(tr(`Code sent to ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)}. Use the code shown below.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} पर भेजा गया। नीचे दिखाया गया कोड डालें।`, `Code ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} par bheja gaya. Neeche dikhaya code daaliye.`, `कोड ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} वर पाठवला आहे. खाली दाखवलेला कोड वापरा.`, `குறியீடு ${mobile.slice(0, 2)}xxxxxx${mobile.slice(-2)} எண்ணுக்கு அனுப்பப்பட்டது. கீழே காட்டப்பட்ட குறியீட்டைப் பயன்படுத்தவும்.`));
     yield { type: "widget", widget: { kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, mobile } };
     return;
   }
