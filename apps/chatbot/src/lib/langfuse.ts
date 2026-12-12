@@ -158,7 +158,8 @@ export function spansForTurn(t: TurnTrace) {
         ...common, "langfuse.observation.type": "generation",
         "langfuse.observation.model.name": "disha-advisor",
         "langfuse.observation.usage_details": {
-          input: u.inputTokens ?? 0, output: u.outputTokens ?? 0,
+          // Sarvam's inputTokens include the cached ones; Langfuse sums every key into the total, so split them.
+          input: Math.max(0, (u.inputTokens ?? 0) - (u.cachedInputTokens ?? 0)), output: u.outputTokens ?? 0,
           ...(u.cachedInputTokens ? { input_cached: u.cachedInputTokens } : {}),
         },
         "langfuse.observation.metadata.usage": u,
