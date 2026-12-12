@@ -191,7 +191,7 @@ Known failures and follow-ups, including AI judge calibration, are in
 ## Setup
 
 Checked from a fresh clone on 2026-12-12 (Python 3.13, Node 22): every step below runs as written, all test suites
-pass (backend 142, chatbot 151, evals 268), and the chat works in mock mode with no keys at all.
+pass (backend 145, chatbot 152, evals 268), and the chat works in mock mode with no keys at all.
 
 You need Python 3.12+ and Node 20+. A Sarvam Managed Agents service token is needed only for the live agents; without
 it the chat runs a scripted mock agent. The token lives only in server environments (the chat server, the backend
