@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { exportTurn, liveTraceId, liveTracesEnabled, mask, maskText, spansForTurn, type TurnTrace } from "./langfuse";
 
-const ENV = { LANGFUSE_LIVE_TRACES: "1", LANGFUSE_PUBLIC_KEY: "pk", LANGFUSE_SECRET_KEY: "sk", LANGFUSE_BASE_URL: "https://lf.test/" } as NodeJS.ProcessEnv;
+const ENV = { LANGFUSE_LIVE_TRACES: "1", LANGFUSE_PUBLIC_KEY: "pk", LANGFUSE_SECRET_KEY: "sk", LANGFUSE_BASE_URL: "https://lf.test/" } as unknown as NodeJS.ProcessEnv;
 
 function turn(over: Partial<TurnTrace> = {}): TurnTrace {
   return {
@@ -39,8 +39,8 @@ describe("PII masking", () => {
 
 describe("live trace shape", () => {
   it("is off unless explicitly enabled with keys", () => {
-    expect(liveTracesEnabled({ LANGFUSE_PUBLIC_KEY: "pk", LANGFUSE_SECRET_KEY: "sk" } as NodeJS.ProcessEnv)).toBe(false);
-    expect(liveTracesEnabled({ LANGFUSE_LIVE_TRACES: "1", LANGFUSE_PUBLIC_KEY: "pk" } as NodeJS.ProcessEnv)).toBe(false);
+    expect(liveTracesEnabled({ LANGFUSE_PUBLIC_KEY: "pk", LANGFUSE_SECRET_KEY: "sk" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(liveTracesEnabled({ LANGFUSE_LIVE_TRACES: "1", LANGFUSE_PUBLIC_KEY: "pk" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(liveTracesEnabled(ENV)).toBe(true);
   });
   it("matches the eval shape: root agent -> turn chain -> tool spans, plus a generation for the model call", () => {
@@ -90,7 +90,7 @@ describe("exportTurn", () => {
     const boom = vi.fn(async () => { throw new Error("ECONNRESET"); });
     expect(await exportTurn(turn(), boom as unknown as typeof fetch, ENV)).toBe(false);
     const never = vi.fn();
-    expect(await exportTurn(turn(), never as unknown as typeof fetch, {} as NodeJS.ProcessEnv)).toBe(false);
+    expect(await exportTurn(turn(), never as unknown as typeof fetch, {} as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(never).not.toHaveBeenCalled();
     warn.mockRestore();
   });
