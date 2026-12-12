@@ -292,6 +292,8 @@ class Session:
                 "existingCover": str(p["existing_cover"] or 0), "nomineeName": p["nominee_name"],
                 "nomineeRelation": opt(f, rel_i), "nomineeDob": p["nominee_dob"], "height": "170", "weight": "70",
                 "conditions": ", ".join(opt(f, cond_i[c]) for c in p["conditions"]), "alcohol": opt(f, 0),
+                # The health step's tobacco question (options Yes, No): answered from the persona, not the first option.
+                "tobacco": opt(f, 0 if p.get("smoker") else 1),
             }.get(key)
             if v is None:
                 v = opt(f, 0) if f.get("options") else ""
