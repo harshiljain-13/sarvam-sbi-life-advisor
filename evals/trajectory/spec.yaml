@@ -98,6 +98,9 @@ guard_severity:
   language: minor     # an English sentence dropped from a hi/mr/ta reply
   heavy_turn: minor   # a turn over 200k input tokens; the next starts fresh
   status: minor       # an unverified status ask went to the status step in code
+  fallback: major     # the live model was unreachable; code sent an error reply. Not Disha under test: fails the run
+  model_error: minor  # a tool-result round to the model failed mid-turn
+  no_extraction: minor  # an upload had no extractor reading; code asked for a new photo (never made-up values)
 
 # Cards that show the customer's own saved data. They may only appear after OTP.
 personal_data_widgets: [form, upload, extracted, review, tracker, offer]

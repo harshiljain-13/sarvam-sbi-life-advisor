@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
 import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
@@ -768,10 +769,17 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
     yield* step("r", T(lang, STEP.read), 1100);
     const docType = String(data.docType);
     s.uploads.push(String(data.uploadId));
-    const real = agentHooks.extract ? await agentHooks.extract(String(data.uploadId), docType === "id" ? "id" : "income", lang).catch((e) => {
+    let real: RealExtraction | null = agentHooks.extract ? await agentHooks.extract(String(data.uploadId), docType === "id" ? "id" : "income", lang).catch((e) => {
       console.error("extract failed", e);
       return null;
     }) : null;
+    // With a real extractor configured, an upload that has no stored reading (the extractor failed, timed out or
+    // never saw the file) is treated as unreadable: ask for a clearer photo. Never fall through to the simulated
+    // reader below, which exists only for AGENT_MODE=mock (local runs without Sarvam). Review item G1.
+    if (agentHooks.extract && !real) {
+      (s.turnGuards ??= []).push({ guard: "no_extraction", detail: `${docType} upload had no extraction; asked for a new photo` });
+      real = { label: "Document", warnings: [], fields: [], retry: "reupload" };
+    }
     // Confidence rule (same threshold as underwriting rule UW-DOC-02): a key field the extractor could not read
     // means a new photo; a key field read with confidence under 0.75 is shown as "please check".
     const KEY = docType === "id" ? ["fullName"] : ["annualIncome"];
@@ -919,11 +927,17 @@ export async function* review(s: Session, lang: Lang, data: Record<string, unkno
       return;
     }
     s.usedTokens.add(tok);
+    s.consentTap = tapEvidence(tok, v);
     if (!(yield* submitDraft(s, lang))) s.usedTokens.delete(tok);
     return;
   }
   yield* say(tr("Please review everything once. You can edit any section before submitting.", "कृपया सब कुछ एक बार देख लें। जमा करने से पहले कोई भी हिस्सा बदल सकते हैं।", "Ek baar sab kuch dekh lijiye. Submit karne se pehle koi bhi section badal sakte hain.", "कृपया सर्व काही एकदा पाहा. सबमिट करण्यापूर्वी कोणताही भाग बदलू शकता.", "எல்லாவற்றையும் ஒருமுறை பாருங்கள். சமர்ப்பிக்கும் முன் எந்தப் பகுதியையும் திருத்தலாம்."));
   yield { type: "widget", widget: reviewWidget(s, lang) };
+}
+
+// The Confirm tap as evidence for the backend audit log: time, draft version and a hash of the single-use token.
+export function tapEvidence(token: string, version: number): { version: number; at: string; tokenHash: string } {
+  return { version, at: new Date().toISOString(), tokenHash: createHash("sha256").update(token).digest("hex").slice(0, 16) };
 }
 
 // Create the application from the reviewed draft. Used by the review card (mock agent) and by the
@@ -940,6 +954,12 @@ export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, 
         premium: s.draft.premium ?? 0, riders: s.draft.riders,
         fields: { ...s.draft.fields, dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
         docs: s.docs,
+        clientRef: `${s.id}:v${s.draft.version}`.slice(0, 120),
+        consent: {
+          tapped_at: s.consentTap?.version === s.draft.version ? s.consentTap.at : new Date().toISOString(),
+          token_hash: s.consentTap?.version === s.draft.version ? s.consentTap.tokenHash : "untracked0",
+          chat_draft_version: s.draft.version, declaration_ticked: true, source: "review_card_tap",
+        },
       }, s.toolLog);
     } catch (e) {
       console.error("submit failed", e);

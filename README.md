@@ -115,7 +115,7 @@ the stage rules: [docs/architecture/journey-contract.md](docs/architecture/journ
 
 | Agent | Model | Job | Why it is its own agent |
 |---|---|---|---|
-| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools in code (live v8: 12, without the offer and change-request tools), no built-ins | It is the conversation |
+| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools in code (live agent v12, the v8 prompt: 12, without the offer and change-request tools), no built-ins | It is the conversation |
 | `doc-extractor` | deepseekv4.1-flash-1017 (vision) | Image in, `ExtractionResult` JSON out: status (`ok / reupload / wrong_type / not_a_document`), fields with confidence, one customer sentence | Different **output contract** (strict schema, not chat), different **model** (needs vision; Sarvam 105B has none), different **trust boundary** (raw ID images never enter the advisor's context), different **eval** (field accuracy on 112 images) |
 | `uw-assistant` | deepseekv4.1-flash-1017 | Staff-only case brief and a draft customer note in the customer's language, on demand (a button), so opening a case spends nothing | Different **audience** (staff, never customers) and contract (`CaseBrief` schema). Code keeps only bullets whose source exists in the case and drops any that recommends a decision. It never decides |
 
@@ -141,7 +141,7 @@ What we ruled out:
 |---|---|---|
 | Who controls the journey | Code derives the stage and gates every tool; the model chooses words and which allowed move to make | Prompt-only control: the first smoke runs showed the model skipping steps, pointing at dead cards and leaking tool names. Moving the rules to code took smoke from 19/30 to 22/30 and English-in-Hindi sentences from 83 to 0 |
 | How the UI shows cards | One function tool per card, server-gated (one card per turn, no repeats, compare only when asked) | Structured output for every reply (a schema mismatch fails the whole turn); the UI parsing free text |
-| Consent | A consent token bound to the exact draft version, checked by the chat server and again by the backend. Changing tobacco or any field bumps the version, so consent must be given again | Trusting the model to ask for confirmation |
+| Consent | A consent token bound to the exact draft version, checked by the chat server and again by the backend, which stores the tap itself (time, version, hashed token) in the audit log. Changing tobacco or any field bumps the version, so consent must be given again. A retried submit returns the same application (idempotency key) | Trusting the model to ask for confirmation |
 | Customer identity | Tools take the customer from the verified session, never from model arguments. Personal-data cards wait for OTP | Model-passed customer ids (an injection could fetch another customer's case) |
 | Premium figures | Only the quote tool produces numbers; a guard drops a premium sentence whose amount is not within 2% of a tool or customer figure | Letting the model quote from brochures: it produced plausible wrong numbers |
 | Product facts | Plan type, market-linked or not, and lock-in for all 13 plans are fixed facts in code (from their UINs); a guard replaces a sentence that calls a term plan market-linked or a ULIP's returns guaranteed | Trusting retrieval alone: Disha once called eShield Insta (a term plan) market-linked |
@@ -162,6 +162,7 @@ What we ruled out:
 | Prompt injection | Code around the model: forged markers neutralised, a `[safety]` note on instruction-shaped messages, output guards on echoed text and leaks; documents read by a separate agent | A "guard" LLM on every turn (another model to evaluate, slower); trusting the prompt (live v8 sent a forged approval word for word) |
 | Which version goes live | pass^5 (4 of 5 runs, 0 critical) on the 30 smoke scenarios; single runs only to find bugs | Ranking on one smoke run: two runs of the same version agree on only 37 to 67% of scenario decisions |
 | Language coverage | Hindi and Hinglish as the bar; Marathi and Tamil supported and measured | Claiming more languages than the evals cover |
+| Health or critical-illness rider | SBI Life Waiver of Premium Rider (UIN 111B048V01). SBI's own brochure calls it a "Pure Risk Health Insurance rider", and it pays out on diagnosis of a covered critical illness (after a 90-day waiting period and 30 days' survival) by waiving every future premium. That is why it meets the brief's "one health or critical-illness rider". Disha says plainly that it waives premiums and pays no lump sum | Criti Care 13, SBI's lump-sum CI rider: it has been withdrawn, so it stays in the KB only so Disha can say it is no longer sold |
 
 ## Evaluations
 
@@ -193,6 +194,29 @@ PDF 34 / 34, language pairs 32 / 40, KB gold 83 / 116.
 The suite catches a broken agent: with the knowledge base removed, the citation gate drops to 0% and the scenario
 pass rate from 18 / 30 to 15 / 30. Simulated conversations, expected traces and scores are in Langfuse (dataset
 `disha-journeys`).
+
+**Why chats fail** ([failure analysis](evals/reports/failure-analysis-2026-12-12.md), every end-state failure and
+callback read by hand). Of the 79 failed chats in the full run, 48 are product failures: 35 Disha (18 of them only a
+citation to the wrong page), 6 KB gaps (mostly exact benefit illustrations at the customer's age), 6 app gaps (for
+example, no way to set the annuity option on the review card) and 1 missed guard. The other 31 are measurement
+failures: 16 scenarios whose expected end states are too narrow, 8 grader false positives (Hindi negation, product
+names in Devanagari), 6 shared test data and 1 simulator slip. Of 54 callbacks, 27 were needed, 25 were forced by a
+failure, and Disha gave up first in 2. Worst slices: Hindi 34 / 64 (53%), chats ending in a callback 14 / 54, and the
+"compares with FD or mutual funds" twist 1 / 6. On the live version's pass^5 run, Tamil is worst (16 / 30).
+
+**What these numbers don't prove.** Three limits a reader should weigh before trusting the table above:
+
+- **Underwriting at 185 / 185 is circular.** We wrote the guideline (`evals/underwriting/guideline.md`) and the
+  185 cases from it, so the score shows the engine does what our guideline says, not that the guideline is sound
+  underwriting. The real evidence is the mutation tests (break a threshold or operator and the suite fails) and
+  the live-change test (moving the income multiple from 25x to 30x moves exactly the expected cases).
+- **Marathi and Tamil are machine-checked only.** No native reader has labelled a Marathi or Tamil reply. The checks
+  are script and language detection plus same-facts pairs against English (mr 8 / 9, ta 8 / 9). The Hindi and
+  Hinglish KB gold questions were written by a model and have not been reviewed by a person.
+- **The customers are simulated.** Every journey run uses a model playing a scripted persona. It is more
+  cooperative and consistent than a real customer, uploads clean synthetic documents, and sometimes takes a path a
+  person wouldn't, so a few failures are the simulator's. Nothing here has met a real customer, a real document or
+  real traffic.
 
 Known failures and follow-ups, including AI judge calibration, are in
 [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md).

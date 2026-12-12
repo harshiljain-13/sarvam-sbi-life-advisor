@@ -78,6 +78,9 @@ export type Session = {
   // confirmed on the review card. submit_application only runs when it equals the current draft version.
   sarvamConversationId?: string;
   consentVersion?: number;
+  // The Confirm tap itself (review item H6): when, for which draft version, and a hash of the single-use token.
+  // Sent to the backend with the confirm so the audit log holds the customer's action, not our claim of it.
+  consentTap?: { version: number; at: string; tokenHash: string };
   // Live agent only: the last card shown (kind + the plans it was about) and Disha's last reply, so UI tools can
   // refuse a card the customer didn't ask for or that is already on screen.
   // `active` turns false once the customer types instead of using the card, so Disha shows it again rather than
@@ -97,6 +100,9 @@ export type Session = {
   // Rupee amounts tools and cards produced, plus the customer's own numbers: the premium guard allows only these.
   knownAmounts?: number[];
   turnGuards?: { guard: string; detail: string; tool?: string }[];
+  // Which path answered this turn (review item C2/H3): the live model, the deterministic flow code (OTP, form,
+  // uploads, review), or "fallback" when the Sarvam call failed and code sent an honest error reply instead.
+  turnPath?: "sarvam" | "deterministic" | "fallback";
   // Failed uploads per document slot; after 2, Disha offers a callback instead of a third try.
   reuploads?: Record<string, number>;
   // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.

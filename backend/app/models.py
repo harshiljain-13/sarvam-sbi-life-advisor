@@ -104,6 +104,9 @@ class Application(Base):
     id: Mapped[str] = mapped_column(String(24), primary_key=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)
     session_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    # Idempotency key from the chat server (chat session + confirmed draft version): a retried create after a lost
+    # response returns this application instead of making a second one (review item M1).
+    client_ref: Mapped[str | None] = mapped_column(String(120), unique=True)
     product_id: Mapped[str] = mapped_column(String(60))
     product_name: Mapped[str] = mapped_column(String(120))
     product_kind: Mapped[str] = mapped_column(String(30), default="term")

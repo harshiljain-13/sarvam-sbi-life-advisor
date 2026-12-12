@@ -74,12 +74,14 @@ def get(db: Session, app_id: str) -> Application:
 
 
 def create_draft(db: Session, *, mobile: str, lang: str, session_id: str | None, product_id: str, sum_assured: int,
-                 term: int, premium: int, riders: list[str], fields: dict[str, Any], app_id: str | None = None) -> Application:
+                 term: int, premium: int, riders: list[str], fields: dict[str, Any], app_id: str | None = None,
+                 client_ref: str | None = None) -> Application:
     p = product(product_id)
     cust = get_customer(db, mobile, name=fields.get("fullName", ""), dob=fields.get("dob"), lang=lang)
     app = Application(id=app_id or next_id(db), customer_id=cust.id, session_id=session_id, product_id=product_id,
                       product_name=p["name"], product_kind=p["kind"], sum_assured=sum_assured, term=term,
-                      premium=premium, riders=riders, fields=fields, lang=lang, status=m.DRAFT, version=1)
+                      premium=premium, riders=riders, fields=fields, lang=lang, status=m.DRAFT, version=1,
+                      client_ref=client_ref)
     db.add(app)
     db.flush()
     audit.record(db, "application.draft_created", "application", app.id, actor_type="customer", actor_id=mobile,
@@ -107,15 +109,22 @@ def snapshot(app: Application) -> dict[str, Any]:
             "riders": app.riders, "fields": app.fields, "version": app.version}
 
 
-def confirm(db: Session, app: Application, version: int, actor: str) -> Application:
-    """Called when the customer taps Confirm on the review card. Binds consent to one exact version."""
+def confirm(db: Session, app: Application, version: int, actor: str,
+            evidence: dict[str, Any] | None = None) -> Application:
+    """Called when the customer taps Confirm on the review card. Binds consent to one exact version.
+
+    `evidence` is the tap as the chat server recorded it (time, hashed single-use token, version, declaration);
+    it goes into the audit log so the consent is evidenced by the customer's action, not asserted (review item H6).
+    """
     if version != app.version:
         raise HTTPException(409, "The details changed after review; show the review card again")
     move(app, m.CONFIRMED)
     app.confirmed_version = version
-    db.add(ApplicationVersion(application_id=app.id, version=version, snapshot=snapshot(app)))
+    db.add(ApplicationVersion(application_id=app.id, version=version,
+                              snapshot={**snapshot(app), **({"consent": evidence} if evidence else {})}))
     audit.record(db, "application.confirmed", "application", app.id, actor_type="customer", actor_id=actor,
-                 actor_name=app.customer.name or actor, after={"version": version})
+                 actor_name=app.customer.name or actor, after={"version": version},
+                 meta={"consent": evidence} if evidence else None)
     return app
 
 

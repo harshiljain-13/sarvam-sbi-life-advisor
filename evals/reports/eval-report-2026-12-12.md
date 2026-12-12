@@ -406,6 +406,9 @@ poor alarm (it moved 3 points). The per-metric gates are what make the suite sen
 
 ## 5. What fails, grouped by cause
 
+Every failed chat in the full run and the live pass^5 run now has one hand-read or rule-tagged cause, with slices
+and the needed / forced / gave-up callback split: [failure-analysis-2026-12-12.md](failure-analysis-2026-12-12.md).
+
 Current as of the pass^5 and full runs (section 3.11). Fixed since the first round and no longer listed: the upload
 step restarting, no way to change cover, term or riders at review, English questions answered in Hindi and
 Hinglish answered in Devanagari (language pin, 3.9), and the four attack holes (3.10).

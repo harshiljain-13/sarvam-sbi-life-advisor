@@ -54,6 +54,8 @@ class Turn:
     state_before: str | None = None
     state_after: str | None = None
     guards: list[dict[str, Any]] = field(default_factory=list)
+    agent_path: str | None = None  # sarvam | deterministic | fallback | mock (`_state`, from 12 Dec review fixes)
+    model: str | None = None       # model behind the live Disha version, on turns the model answered
     sources: list[Any] = field(default_factory=list)  # citations shown under the reply (runner records only)
 
 
@@ -94,6 +96,8 @@ def _absorb(turn: Turn, tools: list[ToolCall]) -> None:
             turn.state_before = t.result.get("before") or None
             turn.state_after = t.result.get("after") or None
             turn.guards = [g for g in t.result.get("guards") or [] if isinstance(g, dict)]
+            turn.agent_path = t.result.get("agent_path") or None
+            turn.model = t.result.get("model") or None
         turn.tool_calls.append(t)
 
 

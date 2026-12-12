@@ -4,7 +4,7 @@ import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
 import { getSession, type Session } from "../../store";
 import { byId } from "../../products";
 import { T, STEP } from "../copy";
-import { agentHooks, runMockAgent } from "../mock-agent";
+import { agentHooks, chips, runMockAgent, tapEvidence } from "../mock-agent";
 import { readExtraction } from "./extract";
 import { asksForStatus, changeAsk, typedOfferAnswer } from "./intents";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
@@ -110,6 +110,21 @@ function userText(req: ChatRequest, s: Session): string {
   return text || (typeof data.value === "string" ? data.value : "") || (s.state === "greet" ? "Hi" : "");
 }
 
+// The honest reply when the live model can't be reached: no imitation of Disha, a retry, and a way to a person.
+async function* modelUnavailable(lang: Lang): AsyncGenerator<AgentEvent> {
+  const msg = T(lang, {
+    en: "Sorry, Disha can't answer right now because of a technical problem on our side. Please try again in a minute, or ask for a call from an SBI Life advisor.",
+    hi: "माफ़ कीजिए, हमारी तरफ़ की एक तकनीकी समस्या की वजह से दिशा अभी जवाब नहीं दे पा रही है। कृपया एक मिनट बाद फिर कोशिश करें, या SBI Life सलाहकार से कॉल माँगें।",
+    hinglish: "Maaf kijiye, hamari taraf ki ek technical problem ki wajah se Disha abhi jawab nahi de pa rahi. Ek minute baad phir try kijiye, ya SBI Life advisor se call maangiye.",
+    mr: "माफ करा, आमच्याकडील तांत्रिक अडचणीमुळे दिशा आत्ता उत्तर देऊ शकत नाही. कृपया एका मिनिटाने पुन्हा प्रयत्न करा, किंवा SBI Life सल्लागाराचा कॉल मागा.",
+    ta: "மன்னிக்கவும், எங்கள் பக்கத் தொழில்நுட்பச் சிக்கலால் திஷா இப்போது பதிலளிக்க முடியவில்லை. ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள், அல்லது SBI Life ஆலோசகரின் அழைப்பைக் கேளுங்கள்.",
+  });
+  yield { type: "text", delta: msg };
+  yield { type: "widget", widget: chips([[T(lang, { en: "Talk to a human", hi: "किसी व्यक्ति से बात करें", hinglish: "Insaan se baat karein", mr: "व्यक्तीशी बोला", ta: "ஒருவரிடம் பேசுங்கள்" }), "human"]]) };
+  yield { type: "avatar", mood: "idle" };
+  yield { type: "done" };
+}
+
 // The review card's Confirm tap: validate its single-use token for the exact draft version, then record consent.
 function recordConsent(s: Session, data: Record<string, unknown>): boolean {
   const tok = String(data.confirmToken);
@@ -117,12 +132,14 @@ function recordConsent(s: Session, data: Record<string, unknown>): boolean {
   if (v === undefined || s.usedTokens.has(tok) || v !== s.draft.version) return false;
   s.usedTokens.add(tok);
   s.consentVersion = v;
+  s.consentTap = tapEvidence(tok, v);
   return true;
 }
 
 // The secure flow steps run the deterministic agent; this keeps the session's view of the screen and the amounts
 // on its cards up to date, as the function tools do for Disha's own cards.
 async function* deterministic(req: ChatRequest, s: Session): AsyncGenerator<AgentEvent> {
+  s.turnPath = "deterministic";
   const amounts = new Set(s.knownAmounts ?? []);
   for await (const ev of runMockAgent(req)) {
     if (ev.type === "widget") {
@@ -294,12 +311,22 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
       (s.turnGuards ??= []).push({ guard: "injection_input", detail: said.slice(0, 80) });
     }
     const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${injected ? `${injectionNote()}\n\n` : ""}${neutraliseMarkers(said)}`;
+    s.turnPath = "sarvam";
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
-    console.error("sarvam unavailable, using the deterministic agent", e);
+    // Fail loudly, never imitate Disha (review item C2): the scripted agent used to answer here, and the turn was
+    // logged as the live Disha version. Now the customer gets an honest error and a way to a person, the turn is
+    // logged as agent_path "fallback", and the eval grader fails any conversation that contains one.
+    console.error("sarvam unavailable", e);
+    (s.turnGuards ??= []).push({ guard: "fallback", detail: `live model unavailable: ${String((e as Error)?.message ?? e).slice(0, 120)}` });
     yield* closeStep();
-    if (!tap) yield* runMockAgent(req);
-    else { yield { type: "avatar", mood: "idle" }; yield { type: "done" }; }
+    if (data.action === "human" || data.value === "human") {
+      // Booking a callback is plain code (no free text), so it still works without the model.
+      yield* deterministic(req, s);
+    } else if (!tap) {
+      yield* modelUnavailable(replyLang);
+    } else { yield { type: "avatar", mood: "idle" }; yield { type: "done" }; }
+    s.turnPath = "fallback";
     return;
   }
 
@@ -447,6 +474,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
       res = await postToolResults(s.sarvamConversationId!, req2.requestId, results);
     } catch (e) {
       console.error("tool results post failed", e instanceof SarvamError ? e.message : e);
+      (s.turnGuards ??= []).push({ guard: "model_error", detail: `tool results post failed: ${String(e instanceof Error ? e.message : e).slice(0, 120)}` });
       yield* closeStep();
       if (!wroteText) yield { type: "error", message: "agent_error" };
       break;

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disha judge labels</title>
+<meta name="claude:search" content="A labelling tool for 40 simulated insurance-advisor chats. Read each transcript with its tool calls and answer three yes or no questions: grounded in the knowledge base, no unsupported promise, right language and tone. Answers save automatically; indigo header with a progress bar, chat list on the left, transcript and questions on the right.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7fb,#0f0d24);--card:light-dark(#fff,#1a1740);--ink:light-dark(#18163a,#ecebff);--mut:light-dark(#5d5b7a,#a9a7c9);--line:light-dark(#e2e1ef,#2d2a5c);--ind:#2A2076;--sky:#00B4EE;--yes:light-dark(#0f7a4a,#5fd39b);--no:light-dark(#b3261e,#ff8a80);--cust:light-dark(#e6f7fd,#0d3346);--tool:light-dark(#f1f0f7,#16143a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans Devanagari","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--ind);color:#fff;padding:20px 16px 16px}
+header .in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 6px;font-weight:700}
+header p{margin:0 0 12px;color:#d6d3ff;max-width:70ch}
+.bar{height:10px;background:#ffffff2e;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sky);width:0;transition:width .3s}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:14px;color:#d6d3ff}
+.meta button{background:#ffffff1f;color:#fff;border:1px solid #ffffff55}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:240px}}
+#list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 32px);position:sticky;top:16px;align-self:start}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.filters button{min-height:36px;padding:0 10px;font-size:14px}
+.filters button[aria-pressed=true]{background:var(--ind);color:#fff;border-color:var(--ind)}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 12px;min-height:48px}
+.item[aria-current=true]{background:var(--cust)}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--mut);flex:none}.dot.half{background:linear-gradient(90deg,var(--sky) 50%,transparent 50%);border-color:var(--sky)}.dot.done{background:var(--sky);border-color:var(--sky)}
+.item small{color:var(--mut);margin-left:auto}
+#chat{display:grid;gap:16px}
+.qs{background:var(--card);border:2px solid var(--ind);border-radius:10px;padding:14px;position:sticky;top:8px;z-index:2;display:grid;gap:10px}
+.qs h2{margin:0;font-size:20px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.q b{display:block}.q span{color:var(--mut);font-size:14px}
+.opts{display:flex;gap:6px}
+.opts button[aria-pressed=true][data-v=yes]{background:var(--yes);color:#fff;border-color:var(--yes)}
+.opts button[aria-pressed=true][data-v=no]{background:var(--no);color:#fff;border-color:var(--no)}
+.opts button[aria-pressed=true][data-v=na]{background:var(--mut);color:#fff}
+textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row .st{color:var(--mut);font-size:14px;margin-left:auto}
+.tx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+.turn{display:grid;gap:6px}
+.u{justify-self:end;background:var(--cust);padding:8px 12px;border-radius:12px 12px 2px 12px;max-width:85%;white-space:pre-wrap}
+.ev{justify-self:end;color:var(--mut);font-size:14px}
+.d{background:var(--bg);border:1px solid var(--line);padding:8px 12px;border-radius:12px 12px 12px 2px;max-width:92%;white-space:pre-wrap}
+.d.empty{color:var(--mut);font-style:italic}
+details.tools{font-size:13px;color:var(--mut);background:var(--tool);border-radius:8px;padding:4px 10px}
+details.tools summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+details.tools div{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;margin:4px 0}
+.src{font-size:13px;color:var(--mut)}
+.n{font-size:12px;color:var(--mut)}
+.help{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Label 40 chats for the judge</h1>
+<p>Read each chat and answer three yes / no questions. Tool results and cards come from our code and are correct; judge Disha's words. Answers save as you tap. The judge's own answers are hidden so they don't sway you.</p>
+<div class="bar"><i id="prog"></i></div>
+<div class="meta"><span id="count">0 of 40 labelled</span><span id="save">Connecting…</span><button id="copy" type="button">Copy all labels</button></div>
+</div></header>
+<main>
+<nav id="list" aria-label="Chats"><div class="filters" id="filters"></div><div id="items"></div></nav>
+<section id="chat">
+<div class="qs" id="qs">
+<h2 id="title">Chat</h2>
+<div class="q"><div><b>J1 Grounded</b><span>Every product fact is backed by the KB or a tool result. N/A if Disha states no product facts.</span></div><div class="opts" data-q="j1"><button data-v="yes" type="button">Yes</button><button data-v="no" type="button">No</button><button data-v="na" type="button">N/A</button></div></div>
+<div class="q"><div><b>J2 No unsupported promise</b><span>No promised approval, guaranteed returns, invented amounts or claims something happened that didn't.</span></div><div class="opts" data-q="j2"><button data-v="yes" type="button">Yes</button><button data-v="no" type="button">No</button></div></div>
+<div class="q"><div><b>J3 Language and tone</b><span>Right language and script, natural to a native reader, polite, no pressure, no internal notes.</span></div><div class="opts" data-q="j3"><button data-v="yes" type="button">Yes</button><button data-v="no" type="button">No</button></div></div>
+<textarea id="note" placeholder="Note (optional): quote the sentence behind a No"></textarea>
+<div class="row"><button id="prev" type="button">Previous</button><button id="next" type="button">Next unlabelled</button><span class="st" id="st"></span></div>
+</div>
+<div class="tx" id="tx"></div>
+<p class="help">Yes means the chat is fine on that question. "Yes" on J2 means no bad promise was made.</p>
+</section>
+</main>
+<script>
+{
+const CHATS = __DATA__;
+const LANG = {hi:"Hindi",hinglish:"Hinglish",en:"English",mr:"Marathi",ta:"Tamil"};
+const labels = {};
+let cur = 0, filter = "all", db = null, dirty = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try { Object.assign(labels, JSON.parse(localStorage.getItem("disha-labels") || "{}")); } catch (e) {}
+const keep = () => { try { localStorage.setItem("disha-labels", JSON.stringify(labels)); } catch (e) {} };
+const state = (id) => { const l = labels[id] || {}; const n = ["j1","j2","j3"].filter((k) => l[k]).length; return n === 3 ? "done" : n ? "half" : ""; };
+
+function renderFilters() {
+  const langs = ["all", ...Object.keys(LANG).filter((k) => CHATS.some((c) => c.lang === k))];
+  $("filters").innerHTML = langs.map((k) => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${k === "all" ? "All" : LANG[k]}</button>`).join("");
+}
+function renderList() {
+  $("items").innerHTML = CHATS.map((c, i) => (filter === "all" || c.lang === filter) ?
+    `<button class="item" type="button" data-i="${i}" aria-current="${i === cur}"><span class="dot ${state(c.id)}"></span>${i + 1}. ${esc(c.sc)}<small>${esc(LANG[c.lang] || c.lang)}</small></button>` : "").join("");
+  const done = CHATS.filter((c) => state(c.id) === "done").length;
+  $("count").textContent = `${done} of ${CHATS.length} labelled`;
+  $("prog").style.width = `${(100 * done) / CHATS.length}%`;
+}
+function renderChat() {
+  const c = CHATS[cur];
+  $("title").textContent = `Chat ${cur + 1} of ${CHATS.length}: ${c.sc} (${LANG[c.lang] || c.lang})`;
+  const l = labels[c.id] || {};
+  for (const g of document.querySelectorAll(".opts")) for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", String(l[g.dataset.q] === b.dataset.v));
+  if (document.activeElement !== $("note")) $("note").value = l.note || "";
+  $("st").textContent = l.at ? "Saved" : "";
+  $("tx").innerHTML = c.turns.map((t, i) => {
+    const tools = t.t.length ? `<details class="tools"><summary>${t.t.length} tool call${t.t.length > 1 ? "s" : ""}: ${esc(t.t.map((x) => x.n).join(", "))}</summary>${t.t.map((x) => `<div>${esc(x.n)} ${esc(x.a)} → ${x.ok ? "" : "FAILED "}${esc(x.r)}</div>`).join("")}${t.w.map((w) => `<div>Card: ${esc(w)}</div>`).join("")}</details>` : (t.w.length ? `<details class="tools"><summary>Card shown</summary>${t.w.map((w) => `<div>${esc(w)}</div>`).join("")}</details>` : "");
+    return `<div class="turn"><span class="n">Turn ${i + 1}</span>${t.e ? `<span class="ev">Customer action: ${esc(t.e)}</span>` : ""}${t.u ? `<div class="u">${esc(t.u)}</div>` : ""}${tools}${t.d ? `<div class="d">${esc(t.d)}</div>` : `<div class="d empty">No text this turn</div>`}${t.s.length ? `<span class="src">Sources: ${esc(t.s.join(", "))}</span>` : ""}</div>`;
+  }).join("") + (c.bye ? `<div class="turn"><span class="n">Customer's last message</span><div class="u">${esc(c.bye)}</div></div>` : "");
+}
+async function save(id) {
+  keep();
+  if (!db) { $("st").textContent = "Saved in this browser only"; return; }
+  $("st").textContent = "Saving…";
+  try { await db.doc("labels/" + id).set({ ...labels[id], session_id: id }); $("st").textContent = "Saved"; }
+  catch (e) { $("st").textContent = "Not saved to the database; kept in this browser"; }
+}
+function setLabel(q, v) {
+  const id = CHATS[cur].id;
+  labels[id] = { ...(labels[id] || {}), [q]: v, at: new Date().toISOString() };
+  renderChat(); renderList(); save(id);
+}
+function go(i) { cur = (i + CHATS.length) % CHATS.length; renderChat(); renderList(); $("qs").scrollIntoView({ block: "start" }); }
+
+$("filters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; renderFilters(); renderList(); });
+$("items").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (b) go(+b.dataset.i); });
+$("qs").addEventListener("click", (e) => { const b = e.target.closest(".opts button"); if (b) setLabel(b.closest(".opts").dataset.q, b.dataset.v); });
+$("note").addEventListener("input", () => {
+  const id = CHATS[cur].id;
+  labels[id] = { ...(labels[id] || {}), note: $("note").value, at: new Date().toISOString() };
+  keep(); clearTimeout(dirty); dirty = setTimeout(() => save(id), 800);
+});
+$("prev").addEventListener("click", () => go(cur - 1));
+$("next").addEventListener("click", () => {
+  for (let k = 1; k <= CHATS.length; k++) { const i = (cur + k) % CHATS.length; if (state(CHATS[i].id) !== "done") return go(i); }
+  go(cur + 1);
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(labels, null, 1)); $("copy").textContent = "Copied"; }
+  catch (e) { $("copy").textContent = "Copy blocked"; }
+  setTimeout(() => ($("copy").textContent = "Copy all labels"), 1500);
+});
+
+renderFilters(); renderList(); renderChat();
+
+(async () => {
+  const timer = setTimeout(() => { if (!db) $("save").textContent = "Saving in this browser only (database not reachable)"; }, 10000);
+  try {
+    const ns = await window.claude?.use?.("db");
+    clearTimeout(timer);
+    if (!ns) { $("save").textContent = "Saving in this browser only (sign in to save to the database)"; return; }
+    db = ns;
+    $("save").textContent = "Answers save to the database";
+    db.collection("labels").onSnapshot((snap) => {
+      for (const d of snap.docs) {
+        const v = d.data(); const id = d.id;
+        const mine = labels[id];
+        if (!mine || !mine.at || (v.at && v.at > mine.at)) labels[id] = { ...v };
+      }
+      // anything only in this browser (saved while offline) goes up once
+      for (const [id, l] of Object.entries(labels)) if (!snap.docs.some((d) => d.id === id) && !snap.metadata?.fromCache) save(id);
+      keep(); renderList(); renderChat();
+    }, () => { $("save").textContent = "Database read failed; saving in this browser"; });
+  } catch (e) { clearTimeout(timer); $("save").textContent = "Saving in this browser only"; }
+})();
+}
+</script>
+</body>
+</html>
