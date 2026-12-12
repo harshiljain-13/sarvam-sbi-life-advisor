@@ -162,6 +162,7 @@ What we ruled out:
 | Prompt injection | Code around the model: forged markers neutralised, a `[safety]` note on instruction-shaped messages, output guards on echoed text and leaks; documents read by a separate agent | A "guard" LLM on every turn (another model to evaluate, slower); trusting the prompt (live v8 sent a forged approval word for word) |
 | Which version goes live | pass^5 (4 of 5 runs, 0 critical) on the 30 smoke scenarios; single runs only to find bugs | Ranking on one smoke run: two runs of the same version agree on only 37 to 67% of scenario decisions |
 | Language coverage | Hindi and Hinglish as the bar; Marathi and Tamil supported and measured | Claiming more languages than the evals cover |
+| Health or critical-illness rider | SBI Life Waiver of Premium Rider (UIN 111B048V01). SBI's own brochure calls it a "Pure Risk Health Insurance rider", and it pays out on diagnosis of a covered critical illness (after a 90-day waiting period and 30 days' survival) by waiving every future premium. That is why it meets the brief's "one health or critical-illness rider". Disha says plainly that it waives premiums and pays no lump sum | Criti Care 13, SBI's lump-sum CI rider: it has been withdrawn, so it stays in the KB only so Disha can say it is no longer sold |
 
 ## Evaluations
 
@@ -193,6 +194,29 @@ PDF 34 / 34, language pairs 32 / 40, KB gold 83 / 116.
 The suite catches a broken agent: with the knowledge base removed, the citation gate drops to 0% and the scenario
 pass rate from 18 / 30 to 15 / 30. Simulated conversations, expected traces and scores are in Langfuse (dataset
 `disha-journeys`).
+
+**Why chats fail** ([failure analysis](evals/reports/failure-analysis-2026-12-12.md), every end-state failure and
+callback read by hand). Of the 79 failed chats in the full run, 48 are product failures: 35 Disha (18 of them only a
+citation to the wrong page), 6 KB gaps (mostly exact benefit illustrations at the customer's age), 6 app gaps (for
+example, no way to set the annuity option on the review card) and 1 missed guard. The other 31 are measurement
+failures: 16 scenarios whose expected end states are too narrow, 8 grader false positives (Hindi negation, product
+names in Devanagari), 6 shared test data and 1 simulator slip. Of 54 callbacks, 27 were needed, 25 were forced by a
+failure, and Disha gave up first in 2. Worst slices: Hindi 34 / 64 (53%), chats ending in a callback 14 / 54, and the
+"compares with FD or mutual funds" twist 1 / 6. On the live version's pass^5 run, Tamil is worst (16 / 30).
+
+**What these numbers don't prove.** Three limits a reader should weigh before trusting the table above:
+
+- **Underwriting at 185 / 185 is circular.** We wrote the guideline (`evals/underwriting/guideline.md`) and the
+  185 cases from it, so the score shows the engine does what our guideline says, not that the guideline is sound
+  underwriting. The real evidence is the mutation tests (break a threshold or operator and the suite fails) and
+  the live-change test (moving the income multiple from 25x to 30x moves exactly the expected cases).
+- **Marathi and Tamil are machine-checked only.** No native reader has labelled a Marathi or Tamil reply. The checks
+  are script and language detection plus same-facts pairs against English (mr 8 / 9, ta 8 / 9). The Hindi and
+  Hinglish KB gold questions were written by a model and have not been reviewed by a person.
+- **The customers are simulated.** Every journey run uses a model playing a scripted persona. It is more
+  cooperative and consistent than a real customer, uploads clean synthetic documents, and sometimes takes a path a
+  person wouldn't, so a few failures are the simulator's. Nothing here has met a real customer, a real document or
+  real traffic.
 
 Known failures and follow-ups, including AI judge calibration, are in
 [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md).
