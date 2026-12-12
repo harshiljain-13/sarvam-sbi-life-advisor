@@ -1,9 +1,10 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db, expireVerification, startNewConversation } from "@/lib/store";
 import { stageOf } from "@/lib/agent/journey/stage";
 import { agentVersion } from "@/lib/agent/version";
+import { exportTurn, liveTracesEnabled, type TurnTrace } from "@/lib/langfuse";
 import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
 
@@ -47,11 +48,24 @@ export async function POST(req: NextRequest) {
     before.endedThisTurn = false;
     if (before.screen) before.screen.active = false;
   }
+  // Live Langfuse export (src/lib/langfuse.ts): best-effort, after the response, never in the customer's way.
+  let finishTrace: (t: TurnTrace | null) => void = () => {};
+  if (liveTracesEnabled()) {
+    const traced = new Promise<TurnTrace | null>((resolve) => { finishTrace = (t) => { resolve(t); finishTrace = () => {}; }; });
+    const send = async () => { const t = await traced; if (t) await exportTurn(t); };
+    try {
+      after(send);
+    } catch {
+      void send(); // outside a request scope (tests): fire and forget
+    }
+  }
   const enc = new TextEncoder();
   const started = Date.now();
-  const seen = { text: "", steps: [] as string[], widgets: [] as string[], error: undefined as string | undefined };
+  const seen = { text: "", steps: [] as string[], widgets: [] as string[], error: undefined as string | undefined,
+    sources: [] as TurnTrace["sources"] };
   const record = (ev: AgentEvent) => {
     if (ev.type === "text") seen.text += ev.delta;
+    else if (ev.type === "sources") seen.sources.push(...ev.items.map(({ product, doc, page }) => ({ product, doc, page })));
     else if (ev.type === "step" && ev.status === "active" && !seen.steps.includes(ev.text)) seen.steps.push(ev.text);
     else if (ev.type === "widget") seen.widgets.push(ev.widget.kind);
     else if (ev.type === "error") seen.error = ev.message;
@@ -72,19 +86,34 @@ export async function POST(req: NextRequest) {
       } finally {
         // Save the session and log the turn before closing: a serverless instance may be frozen once the
         // response ends. The turn log feeds the staff portal's Conversations page and the evals.
+        const s = db.sessions.get(body.sessionId);
+        const tracing = liveTracesEnabled() && !!s;
+        if (tracing && s) {
+          s.trace = s.trace ? { ...s.trace, turns: s.trace.turns + 1 } : { turns: 1, start: started, input: body.turn.text || undefined };
+        }
         await persist(body.sessionId);
+        const event = uiEvent(body.turn.data);
+        const state = s ? [{
+          name: "_state", args: {}, ok: true, duration_ms: 0,
+          result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [] } as Record<string, unknown>,
+        }] : [];
+        const tools = [
+          ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),
+          ...(s ? s.toolLog.splice(0) : []),
+          ...state,
+        ];
+        const version = backendEnabled() || tracing ? await agentVersion() : "";
+        if (tracing && s?.trace) {
+          // Hand the turn to the after() callback: Langfuse gets it once the reply has finished streaming.
+          finishTrace({
+            sessionId: body.sessionId, turnNo: s.trace.turns, traceStart: s.trace.start, firstInput: s.trace.input,
+            started, latencyMs: Date.now() - started, lang: body.lang, userText: body.turn.text || undefined,
+            uiEvent: event, assistantText: seen.text, steps: seen.steps, widgets: seen.widgets, sources: seen.sources,
+            toolCalls: tools, error: seen.error, outcome: s.outcome, stageBefore, stageAfter: stageOf(s),
+            verified: s.verified, agentVersion: version,
+          });
+        }
         if (backendEnabled()) {
-          const s = db.sessions.get(body.sessionId);
-          const event = uiEvent(body.turn.data);
-          const state = s ? [{
-            name: "_state", args: {}, ok: true, duration_ms: 0,
-            result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [] } as Record<string, unknown>,
-          }] : [];
-          const tools = [
-            ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),
-            ...(s ? s.toolLog.splice(0) : []),
-            ...state,
-          ];
           await logTurn({
             session_id: body.sessionId,
             lang: body.lang,
@@ -97,9 +126,10 @@ export async function POST(req: NextRequest) {
             error: seen.error,
             tool_calls: tools,
             outcome: s?.outcome,
-            agent_version: await agentVersion(),
+            agent_version: version,
           }).catch((e) => console.warn("turn log failed", e));
         }
+        finishTrace(null);
         controller.close();
       }
     },

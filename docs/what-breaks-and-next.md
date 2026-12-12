@@ -96,7 +96,7 @@ repeated on request, and party-political commentary (now blocked in code, eval r
   the public chat.
 - Mock fallback switched off: on a Sarvam outage the chat says so and offers a callback.
 - Monitoring on the signals the evals already produce: guard firings, tool refusals, callbacks, heavy turns and
-  language-guard drops per day, with alerts. Langfuse is already wired for traces.
+  language-guard drops per day, with alerts. Every live chat turn is already exported to Langfuse (one trace per session, linked from the portal's conversation page); dashboards and alerts on top of it are not built.
 - A canary process for every prompt, model or rule change: paired baseline vs candidate runs on the smoke and
   held-out sets (as done for v8 vs v11), the disagreement list reviewed, then a new agent version with rollback one
   call away (`Versions.rollback`).
