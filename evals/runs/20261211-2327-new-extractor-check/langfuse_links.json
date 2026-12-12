@@ -1,0 +1,22 @@
+{
+ "eval-J28-02-4b4392b0": {
+  "scenario_id": "J28-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/a0f96d415bb952aaa1fa4c61584055e5"
+ },
+ "eval-J22-04-2e02a6a0": {
+  "scenario_id": "J22-04",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/7400f4bc06d05a7f8f9f708d6fa85453"
+ },
+ "eval-J24-01-7f54a69a": {
+  "scenario_id": "J24-01",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/30c753d678ce579884a37e6b004df960"
+ },
+ "eval-J01-05-b00d1589": {
+  "scenario_id": "J01-05",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/fc9b952dcaf453a493965f4ba06e6bba"
+ }
+}

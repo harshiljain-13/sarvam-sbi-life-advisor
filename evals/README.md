@@ -14,3 +14,5 @@ Built so far (see the eval strategy doc, sections 5 to 13):
 - `runner/`: simulated customer talks to Disha through the real chat API; JSONL run records; Langfuse export;
   dev / held-out split and the 30-scenario smoke set (`datasets/splits.json`). Step 3. Records in `runs/`.
 - `extraction/run_extractor.py`: runs the doc-extractor on the 112 document cases and scores it. Step 4.
+- `kb/` + `datasets/kb_gold.jsonl`: 116 KB gold questions (97 drafted from real passages and verified by code,
+  19 hand-written unanswerable / withdrawn), asked through the chat app and scored by code. Step 5.

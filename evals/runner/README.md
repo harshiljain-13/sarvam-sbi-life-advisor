@@ -10,7 +10,7 @@ cards, consent gate and logging. Each scenario becomes one JSONL record that the
 | Hands | `run.py` (`Session.act`) | Turns a move on a card into the request the UI would send. Cards are filled from `personas.py` (DOB, mobile + demo OTP, form, uploads), never invented by the model. Consent: a confirm token is requested only when the simulator chose `confirm_submit` on a review card |
 | Persona facts and documents | `personas.py`, `docs/` | Synthetic DOB, PAN, mobile, address, nominee per persona, plus a watermarked PAN and salary slip that match them |
 | Splits | `splits.py` → `datasets/splits.json` | Split by journey (no near-copies across sides): 136 dev, 52 held-out (16 journeys). Smoke set = 30 dev scenarios, one per journey, critical first, spread over languages |
-| Langfuse | `langfuse_export.py` | One public trace per scenario run, a span per turn, tool calls as events, grader verdicts as scores. Our JSONL stays the record |
+| Langfuse | `langfuse_export.py` | One public trace per scenario run (OpenTelemetry spans: root, a span per turn, a tool span per tool call), grader verdicts as scores, `langfuse_links.json` next to the records. Our JSONL stays the record. Needs `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` as environment secrets |
 
 ## Running it
 
