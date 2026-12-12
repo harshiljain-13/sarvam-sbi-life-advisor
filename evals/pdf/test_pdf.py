@@ -10,9 +10,10 @@ import json
 import pytest
 
 pytest.importorskip("pypdf", reason="pip install pypdf to run the PDF eval")
+pytest.importorskip("sqlalchemy", reason="the PDF eval renders with the backend: pip install -r backend/requirements.txt")
 
-from . import cases as C  # noqa: E402
-from .evaluate import check, indian, load_cases, present, run  # noqa: E402
+from . import cases as C
+from .evaluate import check, indian, load_cases, present, run
 
 # Renderer gaps found on the first run (2026-12-12). A new failing case fails this suite; fixing one only needs its
 # line removed. Owner: backend/app/services/pdf.py.
