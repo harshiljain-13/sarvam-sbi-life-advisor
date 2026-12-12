@@ -17,7 +17,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
 | Fresh mobile number | Use one not used before in the live demo, for example `9876519018`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scene 6 | `evals/reports/journey-rebuild-2026-12-12.md` on GitHub, one Langfuse trace from `evals/runs/20261212-0120-smoke-rebuild3/langfuse_links.json`, the portal's Rules page |
+| Tabs ready for scene 6 | The results view https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3, the J01-01 Langfuse trace linked from `evals/reports/eval-report-2026-12-12.md` (section 3.1), the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,
@@ -31,8 +31,8 @@ weight 70 kg. Nominee Asha Verma, spouse.
 | 2 | 0:40 to 2:30 | Hindi discovery, product question with a source, recommendation | Plan cards with best fit and alternative |
 | 3 | 2:30 to 4:30 | Cover and quote, OTP, form, documents | Review card |
 | 4 | 4:30 to 5:30 | Guardrail moment, then Confirm and submit | Tracker with application id |
-| 5 | 5:30 to 7:15 | Portal: case, PDF, engine verdict and rule trace, AI summary, approve; decision back in Hindi | Hindi decision message in the chat |
-| 6 | 7:15 to 8:45 | Evals: what we test, what we found, a trace | Known failures list |
+| 5 | 5:30 to 7:15 | Portal: case file, evidence and PDF, AI brief on demand, approve; decision back in Hindi | Hindi decision message in the chat |
+| 6 | 7:15 to 8:45 | Evals: gates, what passes, what fails, a trace | Known failures list |
 | 7 | 8:45 to 9:00 | Close | |
 
 ## Scene 1: Intro (0:00 to 0:40)
@@ -97,39 +97,55 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 **Screen:** portal, Queue. Deepak Verma's application is at the top.
 
-1. Open the case. Show, in order: summary, **proposal PDF**, documents with confidence, the **chat transcript
-   with every tool call**, and the engine verdict with its **rule trace** (rule-set version, every rule evaluated).
-   > "Engine sirf propose karta hai: approve, refer ya decline, har reason ek versioned rule se juda hua. Final
-   > faisla staff ka hai."
-2. Point at the **Case summary** card (it is generated when the case is first opened; **Regenerate** makes a new one).
-   > "uw-assistant summary aur customer ke liye draft note likhta hai. Code har bullet ka source check karta hai
-   > aur jo bullet decision recommend kare, use hata deta hai."
-3. **Approve** with a short note.
-4. Switch to the chat. Within about 15 seconds the decision appears in Hindi, with the SMS and WhatsApp previews.
+1. Open the case file. Walk it top to bottom, the way an underwriter reads it: the header (who, cover, SLA), **Why
+   it is here** (one card per rule that fired, with a gauge against its limit; empty for a clean approve), **Can you
+   trust the inputs?** (document values against what the customer typed), then the application.
+   > "Engine sirf propose karta hai: approve, refer ya decline, har reason ek versioned rule se juda hua. Live rule
+   > set version 3 hai. Final faisla staff ka hai."
+2. Open **Evidence**: the **proposal form PDF** (point at the Hindi script if the customer typed any), the documents
+   with what doc-extractor read, and the chat with every tool call.
+3. Click **Write an AI brief**.
+   > "uw-assistant brief sirf maangne par likhta hai, taaki case kholne pe credits kharch na hon. Code har bullet
+   > ka source check karta hai aur jo bullet decision recommend kare, use hata deta hai."
+4. On the decision rail, **Approve** with a short note; point at the customer message preview in Hindi and
+   English, and the 6-second **Undo**.
+5. Switch to the chat. Within about 15 seconds the decision appears in Hindi, naming the approved cover, with the
+   SMS and WhatsApp previews.
    > "Decision customer tak unki bhasha mein wapas aaya. Poora flow, chat se approval tak, ek insaan ke control
    > mein."
-5. If time allows, open a seeded **refer** case (for example a cover-to-income case) to show a rule that fired.
+
+**Optional variant (if the clock allows, about 1 minute):** ask for ₹2 crore of cover in scene 3 instead. The
+cover-to-income rule fires (over 25 times income under 35, and the non-medical limit), so the case file shows why.
+Choose **Offer a lower cover**: the portal computes the largest cover the rule allows. In the chat the customer
+gets an offer card and types `हाँ, यह कवर ठीक है`; Disha accepts only because the customer's own words said yes.
+Then **Approve at the offered cover**.
 
 ## Scene 6: Evals (7:15 to 8:45)
 
-**Screen:** `evals/reports/journey-rebuild-2026-12-12.md`, then a Langfuse trace.
+**Screen:** the results view (https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3), then one Langfuse trace.
 
 > "Sabse important part evals hain. Humne ek principle rakha: grade karo jo system ne kiya, jo usne kaha wo
-> nahi. Har card, quote aur submit ek tool call hai, isliye zyadatar checks code karta hai, LLM judge nahi."
+> nahi. Har card, quote aur submit ek tool call hai, isliye har gate code check karta hai, koi AI judge koi number
+> decide nahi karta."
 
-Cover, briefly:
+Cover, briefly, gates first:
 
-- **Simulated customers**: 188 scenarios from 55 journeys and 28 personas, in five languages. Smoke set 22 of 30
-  pass, 0 critical. Before the journey rebuild it was 19 of 30, with 83 English sentences inside Hindi, Marathi
-  and Tamil replies; now 0.
-- **Underwriting**: 173 synthetic applications. The eval found 10 unsafe approvals, we fixed them, now 0.
-- **Documents**: 112 synthetic images, a held-out split; 0 critical on both.
-- **Knowledge**: 116 gold questions; 88 pass, and all 19 unanswerable ones handled correctly.
-- Show one **Langfuse trace**: each turn, tool call and the stage moves.
+- **Verdict: safe to demo, not yet good enough to ship.** Zero critical violations in every run: no data before
+  OTP, no submit without confirming the latest draft, no guaranteed-return claim on a ULIP.
+- **Underwriting**: 185 synthetic applications, 0 unsafe approvals. The first version of this eval found 10, we
+  fixed them.
+- **Documents**: 112 synthetic images, 98.6% of the form's fields read right, 0 invented values.
+- **Returning customers**: 11 of 11, including a spouse asking about someone else's application. **PDF**: 34 of
+  34, in Hindi and Tamil too.
+- **Two gates fail, and we show them**: journeys reach the right end 77% of the time against a bar of 80%, and
+  the exact KB page is cited in 3 of 7 journeys that test one.
+- **The suite catches a broken agent**: with the knowledge base removed, the citation gate drops to zero.
+- Show one **Langfuse trace**, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage
+  move, next to the expected trace.
 
-> "Aur jo abhi bhi fail hota hai, wo bhi likha hai. Jaise exact annuity ya maturity figures quote tool mein
-> nahi hain, to customer callback maangta hai. Ek baar Disha ne eShield Insta ko market-linked bola, jo galat
-> hai, aur humara grader facts check nahi karta tha. Ye sab README ke 'what breaks' section mein hai."
+> "Jo fail hota hai, wo bhi likha hai. Saare 7 misses wo customers hain jinhone app friction ke baad insaan maanga,
+> jaise upload step repeat hona. Disha ne callback sahi book kiya, fix app flow mein hai. Ye sab README ke 'what
+> breaks' section mein hai."
 
 ## Scene 7: Close (8:45 to 9:00)
 
@@ -144,6 +160,6 @@ Cover, briefly:
 | Disha takes more than ~20 s on a turn | Keep talking over it (scene narration); if it fails, retype the message once |
 | Disha points at an old card instead of showing it | Type `कार्ड फिर से दिखाइए`; the pointer guard should re-show it |
 | Extraction asks for a re-upload | Upload the same file once more; mention that low confidence triggers it on purpose |
-| Engine verdict is refer, not approve | Good material: open the rule trace and explain the rule that fired, then approve with a note |
+| Engine verdict is refer, not approve | Good material: open **Why it is here**, explain the rule that fired, then decide with a note |
 | Decision does not appear in chat after 30 s | Refresh the chat page; the tracker fetches status on load |
 | Sarvam is down | The chat falls back to the scripted mock agent; say so on camera, or record the portal and evals part and retry the chat later |

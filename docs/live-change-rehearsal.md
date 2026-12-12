@@ -31,9 +31,12 @@ Ground rules for the live change:
 1. Portal > **Rules** > `UW-FIN-01A` > change `cover_to_income > 25` to `> 30` > **Save as draft**.
 2. **Simulate** against past applications: the panel sees which cases move (the seeded data has 3 refers that
    become approves) and that nothing else moves.
-3. **Publish**. The next submission is assessed on the new version; old assessments keep the version they used.
+3. **Publish** (live is rule set v3 today, see `docs/underwriting-rules.md`). The next submission is assessed on the
+   new version; old assessments keep the version they used, and an open case whose verdict would change shows a
+   drift banner with **Re-assess**.
 4. Prove it with the eval: `python -m evals.underwriting.evaluate --rules <exported draft>.yaml`. The live-change
-   test in the report already checks exactly this case: 6 cases move, 6 expected, nothing else.
+   test in the report already checks exactly this case and moves only the expected cases. On a local backend,
+   `python scripts/functional_check.py` runs draft, simulate, publish, re-assess and roll back end to end.
 5. Undo: publish the previous version from the Rules page (rollback = publishing an older version).
 
 Talking point: rule changes are versioned, simulated before they apply, audited, and every assessment records
@@ -47,7 +50,8 @@ customer has no nominee".
 1. Check the field exists in `features()` (`backend/app/underwriting/engine.py`): age, cover, cover_to_income,
    premium_to_income_pct, bmi, smoker, conditions, occupation, document checks. Fields available include `age`, `sum_assured`, `cover_to_income`,
    `premium_to_income_pct`, `bmi`, `smoker`, `alcohol_regular`, `conditions`, `hazardous_occupation`, `income`,
-   `doc_mismatch_count`, `min_income_confidence`. If the field exists, no code change.
+   `doc_mismatch_count`, `min_income_confidence`. Then add a journey to `evals/underwriting/journeys.yaml`, run by
+   `backend/tests/test_uw_journeys.py`. If the field exists, no code change.
 2. Portal > Rules > **YAML view**, append the rule, for example:
    ```yaml
    - id: UW-NML-02
@@ -74,14 +78,14 @@ customer has no nominee".
 1. Edit `agents/prompts/disha.md` (one or two lines; keep the change narrow).
 2. Deploy to the **candidate** only:
    ```bash
-   python -c "from agents.client import api_client; from agents.definitions import disha; \
-   from sarvam_agents.compose import deploy; print(deploy(disha(name='disha-advisor-candidate'), client=api_client(), publish_bindings=True))"
+   python -m agents.deploy disha-advisor --candidate     # deploys to disha-advisor-candidate, live agent untouched
    ```
 3. Check on the local chat (which points at the candidate): one conversation in Hindi that hits the changed
    behaviour. Then run 3 smoke scenarios that touch it:
    `python -m evals.runner.run --ids J01-01,J07-02,J26-03 --max-turns 28` and grade them with
    `python -m evals.trajectory.grade ...`. Expect no new critical or major findings.
-4. If it holds: `python -m agents.deploy disha-advisor` (new live version). Rollback:
+4. If it holds: `python -m agents.deploy disha-advisor --not-live` saves the version, then switch it live with
+   `Versions.rollback(agent_id, <new version>)` (or `python -m agents.deploy disha-advisor` to deploy straight). Rollback:
    `Versions(api_client()).rollback("01M9K49M96Q56EQCX7GB8KCFFC", <previous version>)` from
    `sarvam_agents.compose.versions`.
 
@@ -142,7 +146,7 @@ Say what would still be missing: no gold questions or simulated customers in tha
 name='disha-advisor-candidate')`). Run a slice of the KB gold set and 3 smoke scenarios, compare against the
 baseline numbers. Expected talking point: the model is a variable we measure, not a belief.
 
-## 9. Change the message the customer gets after a staff decision (about 3 minutes)
+## 9. Change the message the customer gets after a staff decision or an offer (about 3 minutes)
 
 Templates in `backend/app/services/messages.py` (chat, SMS, WhatsApp). The uw-assistant's draft note is checked
 by `backend/app/services/assist.py`; a note that contradicts the underwriter's action or names a rule id falls

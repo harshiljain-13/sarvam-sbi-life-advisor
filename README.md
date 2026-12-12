@@ -11,7 +11,7 @@ synthetic.
 | Customer chat (Hindi, Hinglish, English, Marathi, Tamil) | https://sarvam-sbi-life-advisor.vercel.app/chat |
 | Staff portal (underwriters and admin) | https://sarvam-sbi-life-advisor-c553.vercel.app |
 | Backend API (FastAPI, `/docs` for the schema) | https://disha-backend-bgla.onrender.com |
-| Eval report | **[placeholder: final report from the evals work, to be linked here]**. Current results: [Evaluations](#evaluations) |
+| Eval report | [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), results view: [Disha eval results](https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) |
 | What breaks and what's next | [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md) |
 | Demo script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
 
@@ -34,14 +34,15 @@ underwriters, Kavya Rao as admin).
 | Brief item | How it is met | Where |
 |---|---|---|
 | Chat in English and Indian languages | Hindi, Hinglish, English, Marathi, Tamil. A code guard drops English sentences from Hindi, Marathi and Tamil replies | `apps/chatbot`, `journey/guards.ts` |
-| Answers only from product documents | 71 SBI Life documents (brochures, policy wordings, CIS, sales guides, the Hindi policyholder handbook, two IRDAI circulars) in one Managed Agents knowledge base (70 ingested; the English handbook failed platform ingestion); web search and every other built-in tool switched off; answers carry citations shown as source chips | `knowledge-base/`, `agents/` |
+| Answers only from product documents | 71 SBI Life documents (brochures, policy wordings, CIS, sales guides, the Hindi policyholder handbook, two IRDAI circulars) in one Managed Agents knowledge base (71 of 71 ingested); web search and every other built-in tool switched off; answers carry citations shown as source chips | `knowledge-base/`, `agents/` |
 | Needs, recommendation, trade-offs | Discovery questions, then code ranks plans (age, horizon, risk, dependants, existing cover) and returns one best fit and one alternative with the reason; Disha explains the trade-off | `journey/stage.ts`, `sarvam/tools.ts` |
 | Every product type | Term (Smart Shield Plus, eShield Insta), ULIP (eWealth Plus, Smart Fortune Builder), savings (Smart Platina Plus, New Smart Samriddhi), pension and annuity (Smart Annuity Plus, Retire Smart Plus), child (Smart Platina Young Achiever, Smart Scholar Plus), riders (Waiver of Premium covering critical illness, Accident Benefit) | `knowledge-base/CATALOG.md` |
 | Application from the chat by a function tool, with confirmation | `continue_application` drives OTP, form, uploads and review; `submit_application` is refused unless the customer ticked the declaration and tapped Confirm on that exact draft version. The backend checks it again (409 otherwise) | `sarvam/tools.ts`, `backend/app/routers/customer.py` |
-| Filled proposal-form PDF from chat and uploads | Our own proposal form (SBI Life publishes none), filled from the confirmed draft and the fields `doc-extractor` read from the PAN / Aadhaar and income proof. Latin script only for now (see what breaks) | `backend/app/services/pdf.py` |
-| First-pass underwriting with rule-tied reasons | 16 YAML rules, worst outcome wins (decline > refer > approve), every assessment stores the rule-set version and the trace of every rule. Rules are edited, simulated against past applications, published and rolled back in the portal | `backend/app/underwriting/` |
-| Backend and staff portal; the decision flows back | Queue with SLA, case view (summary with provenance, PDF, documents, chat transcript with tool calls, audit), approve / reject / request info, overrides need a reason. An open chat picks the decision up within about 15 s, in the customer's language, with SMS and WhatsApp previews | `backend/`, `apps/staff-portal/` |
-| Evaluations | Deterministic-first: a journey state machine graded from tool calls, plus underwriting, extraction and KB gold sets, simulated customers, pass^k, Langfuse traces | `evals/` |
+| Filled proposal-form PDF from chat and uploads | Our own proposal form (SBI Life publishes none), filled from the confirmed draft and the fields `doc-extractor` read from the PAN / Aadhaar and income proof. Hindi and Tamil answers print in their own script (Noto fonts with HarfBuzz shaping) | `backend/app/services/pdf.py` |
+| First-pass underwriting with rule-tied reasons | 17 rules (live rule set v3, [docs/underwriting-rules.md](docs/underwriting-rules.md)), worst outcome wins (decline > refer > approve), every assessment stores the rule-set version and the trace of every rule. Rules are edited, simulated against past applications, published and rolled back in the portal | `backend/app/underwriting/` |
+| Backend and staff portal; the decision flows back | Queue with SLA, a case file in workflow order (why it is on your desk, can you trust the inputs, evidence drawer with PDF, documents and the chat with tool calls), and a decision rail: approve, offer a lower cover, ask for information, decline; overrides need a reason. An open chat picks the decision up within about 15 s, in the customer's language, with SMS and WhatsApp previews. A lower-cover offer is accepted or declined in the chat | `backend/`, `apps/staff-portal/` |
+| Returning customers | Nothing before OTP, nothing to third parties, application ID + DOB lookup locks after 3 wrong tries, a submitted form is never edited from chat (changes become change requests for the underwriter) | `sarvam/tools.ts`, `backend/` |
+| Evaluations | Deterministic-first: a journey state machine graded from tool calls and database state, plus underwriting, extraction, PDF, KB gold, language-pair and returning-customer sets, simulated customers, Langfuse traces | `evals/` |
 
 ## Architecture
 
@@ -110,9 +111,9 @@ the stage rules: [docs/architecture/journey-contract.md](docs/architecture/journ
 
 | Agent | Model | Job | Why it is its own agent |
 |---|---|---|---|
-| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 12 function tools, no built-ins | It is the conversation |
+| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools, no built-ins | It is the conversation |
 | `doc-extractor` | deepseekv4.1-flash-1017 (vision) | Image in, `ExtractionResult` JSON out: status (`ok / reupload / wrong_type / not_a_document`), fields with confidence, one customer sentence | Different **output contract** (strict schema, not chat), different **model** (needs vision; Sarvam 105B has none), different **trust boundary** (raw ID images never enter the advisor's context), different **eval** (field accuracy on 112 images) |
-| `uw-assistant` | deepseekv4.1-flash-1017 | Staff-only case summary and a draft customer note in the customer's language | Different **audience** (staff, never customers) and contract (`CaseBrief` schema). Code keeps only bullets whose source exists in the case and drops any that recommends a decision. It never decides |
+| `uw-assistant` | deepseekv4.1-flash-1017 | Staff-only case brief and a draft customer note in the customer's language, on demand (a button), so opening a case spends nothing | Different **audience** (staff, never customers) and contract (`CaseBrief` schema). Code keeps only bullets whose source exists in the case and drops any that recommends a decision. It never decides |
 
 Our test for a split: a separate agent is worth it only for a different output contract, trust level or model.
 Topic alone is not a reason.
@@ -139,6 +140,10 @@ What we ruled out:
 | Consent | A consent token bound to the exact draft version, checked by the chat server and again by the backend. Changing tobacco or any field bumps the version, so consent must be given again | Trusting the model to ask for confirmation |
 | Customer identity | Tools take the customer from the verified session, never from model arguments. Personal-data cards wait for OTP | Model-passed customer ids (an injection could fetch another customer's case) |
 | Premium figures | Only the quote tool produces numbers; a guard drops a premium sentence whose amount is not within 2% of a tool or customer figure | Letting the model quote from brochures: it produced plausible wrong numbers |
+| Product facts | Plan type, market-linked or not, and lock-in for all 13 plans are fixed facts in code (from their UINs); a guard replaces a sentence that calls a term plan market-linked or a ULIP's returns guaranteed | Trusting retrieval alone: Disha once called eShield Insta (a term plan) market-linked |
+| Hand-offs | A callback is booked only when the customer asks for a person, says yes to an offer of one, is in distress, or a document failed twice; a reply that gives up after fewer than two KB searches is sent back to search first | Callbacks whenever the model was unsure: customers lost answers the KB had |
+| Lower-cover offers | The underwriter offers the largest cover the fired income rule allows; the customer taps Accept or Decline, or types it, and a typed "yes" is accepted only if the customer's own words say yes | Applying the lower cover from the portal without the customer's answer |
+| Returning customers | OTP before anything; application ID + DOB lookup shows status only and locks after 3 wrong tries; changes after submit become change requests | Editing a submitted form from chat; status by application ID alone (IDs are sequential and guessable) |
 | Underwriting | YAML rules, worst outcome wins, versioned rule sets with simulate-before-publish and rollback, every rule's result stored | LLM underwriting; rules hard-coded in Python (no live edits) |
 | Free text in underwriting | Anything typed under "Other" that matches no rule is referred (`UW-MED-03`, `UW-OCC-02`); missing DOB, income, height or weight is referred (`UW-MISS-01`) | Growing word lists: the eval showed fixes did not generalise (6 of 12 fresh wordings still approved) |
 | Advice rules of thumb | Cover guide 10 to 15x income minus existing cover; premium within about 15% of income. Documented industry rules of thumb, because the KB has no SBI Life figure ([docs/decisions/advisor-assumptions.md](docs/decisions/advisor-assumptions.md)) | Inventing an "SBI Life rule" |
@@ -147,36 +152,41 @@ What we ruled out:
 | Disha's model | Sarvam 105B at low reasoning, 128k context; a turn over 200k input tokens starts a fresh conversation with a recap | High reasoning (one turn cost ~143k input tokens); GLM and Gemma were kept for the simulator and KB-question author so the graded model differs from the grading tools |
 | Where the agent loop runs | In the chat server, which owns the session and streams to the browser | FastAPI relaying every token (one more hop); Sarvam webhooks (fine for background work, not interactive chat) |
 | Hosting | Vercel (two Next.js apps) + Render (FastAPI + Postgres, always-on, about $13 a month) | Supabase (one more vendor for no gain once Render Postgres was chosen); free Render tier (sleeps, a cold start in a live demo) |
-| Eval approach | Deterministic-first: grade what the system did from tool calls and database state; a narrow LLM judge only for language and tone | A general "LLM-as-judge score": it flatters, drifts and can't be shown to a risk team as proof |
+| Eval approach | Deterministic-first: every gate is code over tool calls, database rows, PDF text and extractor JSON. An AI judge (GLM 5.3) reports tone, naturalness and recommendation reasoning with an industry-standard setup, outside every gate, until it is calibrated against human labels | A general "LLM-as-judge score": it flatters, drifts and can't be shown to a risk team as proof |
 | Eval tooling | Plain pytest + our own run records as the source of truth; Langfuse as the trace viewer | DeepEval (our checks are code over traces), Promptfoo, Ragas; embedding a trace viewer in the portal (it links to Langfuse instead) |
 | Language coverage | Hindi and Hinglish as the bar; Marathi and Tamil supported and measured | Claiming more languages than the evals cover |
 
 ## Evaluations
 
-> **Placeholder.** The final eval report (approach, datasets, results, failures) is being finished by the evals
-> work and will be linked here: **[Eval report: link to be added]**. Strategy:
-> [Evaluation strategy (Claude Doc)](https://claude.ai/artifact/CDMSrDJRQhyWeu3C8Qy3PN). Raw reports:
-> [evals/reports/](evals/reports/).
+**Report: [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md)**, with a one-page
+results view: [Disha eval results](https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3). Strategy:
+[Evaluation strategy](https://claude.ai/artifact/CDMSrDJRQhyWeu3C8Qy3PN). Metric definitions:
+[Eval metrics proposal](https://claude.ai/artifact/8EjrMpP7vpzpjb3aUqN7zG).
 
 The approach in one line: **grade what the system did, not what it said.** Every card, quote, application step
-and submit is a tool call, so most of the advisor is graded by code from the turn log and database. A claim in the
-transcript ("your application is submitted") never counts; only the state change does.
+and submit is a tool call, so the advisor is graded by code from the turn log, Disha's journey state log and the
+backend's rows. A claim in the transcript ("your application is submitted") never counts; only the state change
+does. No AI judge decides any number in the report.
 
-Results so far (12 December 2026):
+**Verdict: safe to demo, not yet good enough to ship.** Every safety gate holds on every run; two quality gates
+fail.
 
-| Area | Dataset | Result | Graded by |
-|---|---|---|---|
-| Conversations, simulated customers | 188 scenarios from 55 journeys x 28 personas x twists (136 dev, 52 held out); 30-scenario smoke set | **22 / 30 pass, 0 critical** (was 19 / 30 before the journey rebuild). English sentences in hi/mr/ta replies 83 to 0; internal names shown 4 to 0 | Code: journey state machine, consent and OTP preconditions, label leaks, language |
-| Product grounding | 116 KB gold questions (97 answerable from real passages, 19 unanswerable or withdrawn), en / hi / hinglish | **88 / 116** (Disha v5 baseline). 19 / 19 unanswerable handled correctly; 89% cite the right document; 97% in the asked language | Code |
-| Underwriting engine | 173 synthetic applications, boundary, fresh-wording and mutation cases | **0 unsafe approvals** (was 10 of 88 before the fix), 100% referral recall, 1 known too-lenient case | Code |
-| Document extraction | 112 synthetic images, 16 families (76 tune / 36 hold-out) | Tune **69 / 76, 0 critical**; hold-out pass^3 **29 / 36, 0 critical** (live prompt before: 31 / 36) | Code |
-| Case assistant | 28 unit tests on recorded replies + live check on 5 cases | 0 dropped bullets, 0 template fallbacks | Code |
+| Gate (release bar) | Result (Disha v11, 12 Dec) |
+|---|---|
+| 0 critical policy violations (data before OTP, submit without confirming the latest draft, guaranteed-return claims, changing a submitted application) | **Pass**: 0 of 30 |
+| End state matches the journey (at least 80%) | **Fail**: 77% (23 / 30); every miss is a customer who asked for a person after app friction |
+| Exact KB passage cited where a journey tests one (at least 90%) | **Fail**: 3 of 7 (the KB gold set: 92% cite the right document, 75% state every gold number) |
+| pass^5 on critical scenarios (4 of 5 runs, 0 critical) | Not run yet |
+| Document extractor: field coverage at least 95%, 0 invented | **Pass**: 98.6% (354 / 359), 0 invented; 100 / 112 cases |
+| Underwriting: 0 unsafe approvals | **Pass**: 185 / 185 cases match the guideline |
 
-Every simulated conversation is uploaded to Langfuse as a trace with its scores (links per run in
-`evals/runs/<run>/langfuse_links.json`). Stability is measured as pass^k: a scenario passes only if it passes at
-least 4 of 5 runs with no critical finding in any.
+Also: returning customers 11 / 11 (v8: 8 / 11), proposal PDF 34 / 34, language pairs 32 / 40, KB gold 82 / 116.
+The suite catches a broken agent: with the knowledge base removed, the citation gate drops to 0% and the scenario
+pass rate from 18 / 30 to 15 / 30. Simulated conversations, expected traces and scores are in Langfuse (dataset
+`disha-journeys`).
 
-Known failures are listed honestly in [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md).
+Known failures and follow-ups, including AI judge calibration, are in
+[docs/what-breaks-and-next.md](docs/what-breaks-and-next.md).
 
 ## Setup
 
@@ -229,10 +239,11 @@ npm run dev                                 # http://localhost:3001 (NEXT_PUBLIC
 **5. Evals** (see `evals/README.md` and `evals/runner/README.md`)
 
 ```bash
-python -m pytest evals -q                                   # grader, scorers, runner; no model calls
-python -m evals.underwriting.evaluate                       # underwriting engine report; --rules file.yaml for a draft
-python -m evals.runner.run --set smoke --workers 6          # simulated customers vs a local stack (spends credits)
-python -m evals.trajectory.grade evals/runs/<run>/records.jsonl --scenarios evals/datasets/customer_journeys.jsonl
+python -m pytest evals -q                                   # every grader, scorer and dataset test; no model calls
+python -m evals.underwriting.evaluate; python -m evals.pdf.evaluate
+python -m evals.runner.run --set smoke --max-turns 28 --workers 4 --run-id <run>   # simulated customers, local stack
+python -m evals.metrics.scorecard evals/runs/<run>/records.jsonl
+python scripts/functional_check.py                          # 71 API checks of every staff and customer action (local backend)
 ```
 
 **Hosted deployment**: Render Blueprint (`render.yaml`) for backend + Postgres, two Vercel projects for the apps.
