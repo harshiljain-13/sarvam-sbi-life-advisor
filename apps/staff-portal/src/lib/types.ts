@@ -43,7 +43,7 @@ export type Detail = QueueRow & {
   version: number;
   confirmed_version: number | null;
   product_kind: string;
-  info_request: { items: string[]; message: string; requested_at: string; by: string; answered_at?: string; reply?: string } | null;
+  info_request: { kind?: "counter_offer"; offer?: Offer; items: string[]; message: string; requested_at: string; by: string; answered_at?: string; reply?: string } | null;
   picked_up_at: string | null;
   decided_at: string | null;
   documents: { id: number; doc_type: string; label: string; filename: string; extracted: Extracted[]; created_at: string }[];
@@ -57,9 +57,13 @@ export type Detail = QueueRow & {
   audit: AuditRow[];
   ai_summary: { output: AiSummary; agent_version: string; created_at: string } | null;
   can_decide: boolean;
+  offer: Offer | null;
+  live_preview: { ruleset_version: number; verdict: Verdict; fired: string[]; stopped: string[]; started: string[] } | null;
   reject_reasons: Record<string, string>;
   info_items: Record<string, string>;
 };
+
+export type Offer = { sum_assured: number; premium: number; multiple: number; rule: string };
 
 export type AiSummary = { bullets: { text: string; source: string }[]; questions: string[]; suggested_action: string };
 

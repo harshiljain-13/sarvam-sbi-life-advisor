@@ -1,374 +1,739 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, FileText, Image as ImageIcon, MessageSquare, User, Wrench } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Clock, FileText, MessageSquare, MessageSquareReply, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
-import { cn } from "@/lib/cn";
-import { ageFrom, dateOnly, dateTime, inr, inrExact, LANGS, slaLeft } from "@/lib/format";
-import type { Detail, Extracted } from "@/lib/types";
+import { useEffect, useMemo, useState } from "react";
+import { api, errorText } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { docRows, evidence, firstName, isMismatch, fixes, gapText, gauge, reasonFor, ruleField, type Fix, type Src } from "@/lib/caseModel";
+import { ago, ageFrom, dateOnly, dateTime, inr, inrExact, LANGS, slaLeft } from "@/lib/format";
+import { avatarColor, initials } from "@/lib/people";
+import type { AiSummary, Detail, TraceItem } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
-import { AiSummaryCard, DecisionPanel, VerdictCard } from "@/components/application/RightPane";
-import { AuditList } from "@/components/AuditList";
-import { Badge, Empty, ErrorNote, Skeleton, StatusBadge, Tabs } from "@/components/ui";
+import { AiBadge, DecisionRail, defaultDraft, type Draft } from "@/components/case/DecisionRail";
+import { EvidenceDrawer } from "@/components/case/Evidence";
+import { Button, ErrorNote, Skeleton, StatusBadge, useToast, VerdictBadge } from "@/components/ui";
 
-type LeftTab = "summary" | "pdf" | "documents" | "chat" | "audit";
+// The case file is laid out in the order an underwriter works:
+// 1 orient (header: who, what they asked for, how urgent, sources)
+// 2 why it is here (each flag: by how much, the evidence, ways to resolve)
+// 3 can the inputs be trusted (documents against the form, exceptions first)
+// 4 everything else on the application (folded, a summary line per group)
+// 5 decide (right rail, always visible, submit pinned)
 
-export default function ApplicationPage() {
+const clean = (s: string) => s.replace(/ \(synthetic\)/, "");
+
+export default function CasePage() {
   const { id } = useParams<{ id: string }>();
+  const { data: d, error, loading, reload } = useApi<Detail>(`/v1/staff/applications/${id}`, { poll: 30000 });
+  if (error && !d)
+    return (
+      <div className="wrap">
+        <ErrorNote text={error} onRetry={reload} />
+      </div>
+    );
+  if (loading && !d)
+    return (
+      <div className="wrap space-y-3">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-[480px]" />
+      </div>
+    );
+  if (!d) return null;
+  return <CaseView key={d.id} d={d} reload={reload} />;
+}
+
+function CaseView({ d, reload }: { d: Detail; reload: () => void }) {
   const router = useRouter();
-  const { data: d, error, loading, reload } = useApi<Detail>(`/v1/staff/applications/${id}`, { poll: 20000 });
-  const [tab, setTab] = useState<LeftTab>("summary");
-  const [nav, setNav] = useState<{ prev?: string; next?: string }>({});
+  const { user } = useAuth();
+  const push = useToast();
+  const [src, setSrc] = useState<Src | null>(null);
+  const [nav, setNav] = useState<{ ids: string[]; i: number }>({ ids: [], i: -1 });
+  const fired = useMemo(() => d.assessment?.trace.filter((t) => t.fired) ?? [], [d.assessment]);
+  const first = fired[0];
+  const [draft, setDraftState] = useState<Draft>(() => defaultDraft(d, reasonFor(first), first ? fixes(d, first).find((f) => f.item)?.item : undefined));
+  const setDraft = (f: (x: Draft) => Draft) => setDraftState(f);
 
   useEffect(() => {
     try {
       const ids: string[] = JSON.parse(sessionStorage.getItem("uw_queue_ids") ?? "[]");
-      const i = ids.indexOf(id);
-      // Prev/next follow the queue as last filtered, kept in session storage.
+      // Prev/next follow the queue as last filtered.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNav(i >= 0 ? { prev: ids[i - 1], next: ids[i + 1] } : {});
+      setNav({ ids, i: ids.indexOf(d.id) });
     } catch {}
-  }, [id]);
+  }, [d.id]);
+  const prev = nav.i > 0 ? nav.ids[nav.i - 1] : undefined;
+  const next = nav.i >= 0 && nav.i < nav.ids.length - 1 ? nav.ids[nav.i + 1] : undefined;
 
-  if (error && !d) {
-    return (
-      <div className="p-6">
-        <ErrorNote text={error} onRetry={reload} />
-      </div>
-    );
-  }
-  if (loading && !d) {
-    return (
-      <div className="space-y-3 p-6">
-        <Skeleton className="h-16" />
-        <div className="grid grid-cols-[1fr_420px] gap-4">
-          <Skeleton className="h-[600px]" />
-          <Skeleton className="h-[600px]" />
-        </div>
-      </div>
-    );
-  }
-  if (!d) return null;
-  const sla = slaLeft(d.sla_due);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || document.querySelector(".drawer")) return;
+      if (e.key === "j" && next) router.push(`/applications/${next}`);
+      if (e.key === "k" && prev) router.push(`/applications/${prev}`);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, prev, router]);
+
+  const f = d.fields;
+  const age = ageFrom(f.dob ?? d.customer_full.dob);
   const open = d.status === "underwriting_done" || d.status === "in_review";
+  const decided = d.status === "approved" || d.status === "rejected";
+  const mine = !!user && d.assignee?.id === user.id && open;
+  const sla = slaLeft(d.sla_due);
+  const income = Number(d.assessment?.features.annual_income ?? f.annualIncome);
+
+  const pickFix = (x: Fix) =>
+    setDraft((s) => ({
+      ...s,
+      act: x.act,
+      reason: x.reason ?? s.reason,
+      items: x.item ? (s.act === "request_info" && s.items.includes(x.item) ? s.items : [...(s.act === "request_info" ? s.items : []), x.item]) : s.items,
+    }));
+
+  const onCite = (source: string) => {
+    if (source.startsWith("rule:")) document.getElementById(`t-${source.slice(5)}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else if (source.startsWith("document:")) {
+      const key = source.slice(9);
+      const doc = d.documents.find((x) => x.extracted.some((e) => e.key === key)) ?? d.documents[0];
+      setSrc(doc ? `doc:${doc.id}` : "form");
+    } else if (source === "chat") setSrc("chat");
+    else setSrc("form");
+  };
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href="/queue" className="inline-flex items-center gap-1 text-[13px] text-slate-500 hover:text-slate-900">
-            <ArrowLeft className="size-4" /> Queue
-          </Link>
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-base font-semibold text-slate-900">{d.customer}</h1>
-            <span className="font-mono text-xs text-slate-500">{d.id}</span>
+    <div className="cv">
+      <header className="ch2">
+        <div className="ctop">
+          <div className="cwho">
+            <h1 className="t">{d.customer}</h1>
+            <p className="meta">
+              {[age != null && `${age}`, f.gender, f.occupation, f.city].filter(Boolean).join(" · ")} · <span title="Customer's language">{LANGS[d.lang] ?? d.lang}</span>
+            </p>
           </div>
+          <div className="nav">
+            {nav.i >= 0 && (
+              <span className="mute sm">
+                {nav.i + 1} of {nav.ids.length}
+              </span>
+            )}
+            <Link className={`pill sm ico${prev ? "" : " pointer-events-none opacity-40"}`} href={prev ? `/applications/${prev}` : "#"} aria-label="Previous case (K)" aria-disabled={!prev}>
+              <ChevronLeft />
+            </Link>
+            <Link className={`pill sm ico${next ? "" : " pointer-events-none opacity-40"}`} href={next ? `/applications/${next}` : "#"} aria-label="Next case (J)" aria-disabled={!next}>
+              <ChevronRight />
+            </Link>
+          </div>
+        </div>
+        <div className="cstat">
           <StatusBadge status={d.status} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
-            <span>{d.product}</span>
-            <span className="tabular">SA {inr(d.sum_assured)}</span>
-            <span className="tabular">{inrExact(d.premium)}/yr</span>
-            <span>{LANGS[d.lang] ?? d.lang}</span>
-            <span>
-              Assignee: <span className="font-medium text-slate-800">{d.assignee?.name ?? "Unassigned"}</span>
+          {open && d.sla_due && (
+            <span className={`tag ${sla.breached ? "r" : sla.soon ? "a" : ""}`}>
+              <Clock aria-hidden />
+              SLA {sla.text}
             </span>
-            {open && <span className={cn("tabular", sla.breached ? "font-medium text-red-600" : sla.soon ? "text-amber-700" : "")}>SLA {sla.text}</span>}
-          </div>
-          <div className="ml-auto flex items-center gap-1">
-            <button disabled={!nav.prev} onClick={() => nav.prev && router.push(`/applications/${nav.prev}`)} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label="Previous application">
-              <ChevronLeft className="size-4" />
+          )}
+          <span className="mono mute sm">{d.id}</span>
+          <span className="mute sm">Applied in chat {ago(d.submitted_at)}</span>
+          <span className="grow" />
+          {d.assignee ? (
+            <span className="owner">
+              <span className="av sm" style={{ background: avatarColor(d.assignee.id) }} aria-hidden>
+                {initials(d.assignee.name)}
+              </span>
+              {d.assignee.id === user?.id ? "You" : d.assignee.name}
+            </span>
+          ) : (
+            <span className="mute sm">Unassigned</span>
+          )}
+        </div>
+        <div className="frow2">
+          <dl className="facts">
+            <div>
+              <dt>Plan</dt>
+              <dd>{d.product}</dd>
+            </div>
+            <div>
+              <dt>Cover</dt>
+              <dd>{inr(d.sum_assured)}</dd>
+            </div>
+            <div>
+              <dt>Term</dt>
+              <dd>{d.term} years</dd>
+            </div>
+            <div>
+              <dt>Premium</dt>
+              <dd>
+                {inrExact(d.premium)}
+                <small> /yr</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Income</dt>
+              <dd>
+                {inr(income)}
+                <small> /yr</small>
+              </dd>
+            </div>
+          </dl>
+          <div className="srcs">
+            <span className="mute sm">Sources</span>
+            <button className="src" onClick={() => setSrc("form")}>
+              <FileText aria-hidden />
+              Proposal form
             </button>
-            <button disabled={!nav.next} onClick={() => nav.next && router.push(`/applications/${nav.next}`)} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40" aria-label="Next application">
-              <ChevronRight className="size-4" />
+            {d.documents.map((x) => (
+              <button key={x.id} className="src" onClick={() => setSrc(`doc:${x.id}`)}>
+                <FileText aria-hidden />
+                {clean(x.label)}
+              </button>
+            ))}
+            <button className="src" onClick={() => setSrc("chat")}>
+              <MessageSquare aria-hidden />
+              Chat <span className="mute">{d.transcript.length}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 p-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 rounded-lg border border-slate-200 bg-white">
-          <Tabs
-            className="px-2"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: "summary", label: "Summary" },
-              { value: "pdf", label: "Proposal PDF" },
-              { value: "documents", label: "Documents", count: d.documents.length },
-              { value: "chat", label: "Chat", count: d.transcript.length },
-              { value: "audit", label: "Audit", count: d.audit.length },
-            ]}
-          />
-          <div className="p-4">
-            {tab === "summary" && <SummaryTab d={d} />}
-            {tab === "pdf" && <PdfTab d={d} />}
-            {tab === "documents" && <DocumentsTab d={d} />}
-            {tab === "chat" && <ChatTab d={d} />}
-            {tab === "audit" && <AuditList rows={d.audit} compact />}
-          </div>
+      <div className="cbody">
+        <div className="cvm">
+          {d.info_request?.answered_at && open && (
+            <section className="sec">
+              <div className="callout">
+                <MessageSquareReply aria-hidden />
+                <div>
+                  <b>
+                    {firstName(d)} replied {ago(d.info_request.answered_at)}
+                  </b>
+                  {d.info_request.kind === "counter_offer" && d.info_request.offer ? (
+                    <> and accepted the offer of {inr(d.info_request.offer.sum_assured)}.</>
+                  ) : (
+                    <>
+                      {" "}
+                      to your request for {d.info_request.items.map((i) => (d.info_items[i] ?? i).toLowerCase()).join(", ")}.
+                    </>
+                  )}
+                  {d.info_request.reply && <p className="ink2" style={{ margin: "6px 0 0" }}>&ldquo;{d.info_request.reply}&rdquo;</p>}
+                </div>
+              </div>
+            </section>
+          )}
+          <SummarySection d={d} onCite={onCite} />
+          <FlagsSection d={d} fired={fired} mine={mine} decided={decided} draft={draft} onFix={pickFix} onSrc={setSrc} reload={reload} push={push} />
+          <TrustSection d={d} onSrc={setSrc} />
+          <DetailsSection d={d} fired={fired} onSrc={setSrc} />
+          <ActivitySection d={d} />
         </div>
-        <aside className="space-y-4 xl:sticky xl:top-[72px] xl:max-h-[calc(100vh-88px)] xl:self-start xl:overflow-y-auto">
-          <VerdictCard d={d} />
-          <AiSummaryCard d={d} />
-          <DecisionPanel d={d} onChange={reload} />
-        </aside>
+        <DecisionRail d={d} draft={draft} setDraft={setDraft} onDone={reload} next={next} />
       </div>
+      {mine && (
+        <a className="decbar pill blk" href="#decision">
+          Decide on this case
+        </a>
+      )}
+      <EvidenceDrawer d={d} src={src} onSrc={setSrc} onClose={() => setSrc(null)} />
     </div>
   );
 }
 
-// --- Summary ------------------------------------------------------------------------------------
+// --- 1b AI summary ----------------------------------------------------------------------------------
 
-function provenance(d: Detail): Record<string, Extracted & { doc: string }> {
-  const out: Record<string, Extracted & { doc: string }> = {};
-  for (const doc of d.documents) for (const x of doc.extracted) out[x.key] = { ...x, doc: doc.label };
-  return out;
-}
-
-type Prov = ReturnType<typeof provenance>;
-
-function Row({ k, label, value, prov, f }: { k?: string; label: string; value: React.ReactNode; prov: Prov; f: Record<string, string> }) {
-    const p = k ? prov[k] : undefined;
-    const mismatch = p && p.customer_value != null && p.customer_value !== "" && String(p.customer_value).toLowerCase() !== String(p.value).toLowerCase();
-    return (
-      <div className={cn("grid grid-cols-[160px_1fr] items-start gap-3 px-3 py-1.5", mismatch && "rounded bg-amber-50")}>
-        <dt className="text-[13px] text-slate-500">{label}</dt>
-        <dd className="flex flex-wrap items-center gap-1.5 text-[13px] text-slate-900">
-          <span className="break-words">{value || <span className="text-slate-400">-</span>}</span>
-          {p ? (
-            <Badge tone={mismatch ? "amber" : "sky"} className="font-normal">
-              <FileText className="size-3" /> From document · {Math.round(p.confidence * 100)}%
-            </Badge>
-          ) : k && f[k] ? (
-            <Badge className="font-normal">
-              <User className="size-3" /> Customer
-            </Badge>
-          ) : null}
-          {mismatch && (
-            <span className="text-xs text-amber-800">
-              Customer typed <b>{k === "annualIncome" ? inrExact(p.customer_value!) : p.customer_value}</b>, document says <b>{k === "annualIncome" ? inrExact(p.value) : p.value}</b>
-            </span>
-          )}
-        </dd>
-      </div>
-    );
-  }
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function SummarySection({ d, onCite }: { d: Detail; onCite: (s: string) => void }) {
+  const [out, setOut] = useState<AiSummary | null>(d.ai_summary?.output ?? null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api<{ output: AiSummary }>(`/v1/staff/applications/${d.id}/ai/summary`, { method: "POST" });
+      setOut(r.output);
+    } catch (e) {
+      setErr(`The assistant didn't respond: ${errorText(e)}. The rest of the case still works.`);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <section>
-      <h3 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
-      <dl className="divide-y divide-slate-50">{children}</dl>
+    <section className="sec ai2" aria-labelledby="sum-h">
+      <div className="sh">
+        <h2 id="sum-h">Summary</h2>
+        {out && <AiBadge />}
+      </div>
+      {out ? (
+        <>
+          <p>
+            {out.bullets.map((b, n) => (
+              <span key={n}>
+                {b.text}
+                <button className="cite" onClick={() => onCite(b.source)} aria-label={`Source ${n + 1}: ${b.source}`} title={b.source}>
+                  {n + 1}
+                </button>{" "}
+              </span>
+            ))}
+          </p>
+          {out.questions.length > 0 && (
+            <details className="fold">
+              <summary>
+                <ChevronRight className="chev" aria-hidden />
+                Questions worth asking
+                <span className="mute sm">{out.questions.length}</span>
+              </summary>
+              <ul style={{ padding: "10px 14px 12px 32px", margin: 0 }}>
+                {out.questions.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      ) : (
+        <>
+          <p>
+            {factSummary(d).map(([text, source], n) => (
+              <span key={n}>
+                {text}
+                <button className="cite" onClick={() => onCite(source)} aria-label={`Source ${n + 1}`}>
+                  {n + 1}
+                </button>{" "}
+              </span>
+            ))}
+          </p>
+          <div className="row">
+            <span className="mute sm">Written from the case data. The AI brief adds questions worth asking.</span>
+            <Button size="sm" onClick={run} loading={busy}>
+              <Sparkles aria-hidden />
+              Write an AI brief
+            </Button>
+          </div>
+        </>
+      )}
+      {err && <ErrorNote text={err} onRetry={run} />}
     </section>
   );
 }
 
-function SummaryTab({ d }: { d: Detail }) {
-  const f = d.fields;
-  const prov = provenance(d);
-  const feats = d.assessment?.features ?? {};
-  const age = ageFrom(f.dob ?? d.customer_full.dob);
-  return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Section title="Proposer and life assured">
-        <Row prov={prov} f={f} k="fullName" label="Name" value={f.fullName ?? d.customer} />
-        <Row prov={prov} f={f} k="dob" label="Date of birth" value={f.dob ? `${dateOnly(f.dob)} (${age} yrs)` : "-"} />
-        <Row prov={prov} f={f} label="Gender" value={f.gender} />
-        <Row prov={prov} f={f} label="Marital status" value={f.maritalStatus} />
-        <Row prov={prov} f={f} k="pan" label="PAN" value={f.pan} />
-        <Row prov={prov} f={f} label="Mobile" value={d.customer_full.mobile} />
-        <Row prov={prov} f={f} label="Email" value={f.email} />
-        <Row prov={prov} f={f} label="Address" value={[f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ")} />
-      </Section>
-      <Section title="Cover">
-        <Row prov={prov} f={f} label="Product" value={d.product} />
-        <Row prov={prov} f={f} label="Sum assured" value={inrExact(d.sum_assured)} />
-        <Row prov={prov} f={f} label="Term" value={`${d.term} years`} />
-        <Row prov={prov} f={f} label="Premium" value={`${inrExact(d.premium)} / year`} />
-        <Row prov={prov} f={f} label="Riders" value={d.riders.length ? d.riders.join(", ") : "None"} />
-        <Row prov={prov} f={f} label="Confirmed version" value={d.confirmed_version ? `v${d.confirmed_version} (consent recorded)` : "Not confirmed"} />
-      </Section>
-      <Section title="Financials">
-        <Row prov={prov} f={f} label="Occupation" value={[f.occupation, f.occupationOther].filter(Boolean).join(": ")} />
-        <Row prov={prov} f={f} k="employer" label="Employer" value={f.employer} />
-        <Row prov={prov} f={f} k="annualIncome" label="Annual income" value={inrExact(f.annualIncome)} />
-        <Row prov={prov} f={f} label="Existing cover" value={f.existingCover ? inrExact(f.existingCover) : "-"} />
-        <Row prov={prov} f={f} label="Cover to income" value={feats.cover_to_income != null ? `${feats.cover_to_income}x` : "-"} />
-        <Row prov={prov} f={f} label="Premium to income" value={feats.premium_to_income_pct != null ? `${feats.premium_to_income_pct}%` : "-"} />
-      </Section>
-      <Section title="Health and lifestyle">
-        <Row prov={prov} f={f} label="Height / weight" value={`${f.height ?? "-"} cm / ${f.weight ?? "-"} kg`} />
-        <Row prov={prov} f={f} label="BMI" value={feats.bmi != null ? String(feats.bmi) : "-"} />
-        <Row prov={prov} f={f} label="Conditions" value={[f.conditions, f.conditionsOther].filter(Boolean).join(": ")} />
-        <Row prov={prov} f={f} label="Alcohol" value={f.alcohol} />
-        <Row prov={prov} f={f} label="Tobacco" value={feats.smoker ? "Yes" : "No"} />
-      </Section>
-      <Section title="Nominee">
-        <Row prov={prov} f={f} label="Name" value={f.nomineeName} />
-        <Row prov={prov} f={f} label="Relationship" value={f.nomineeRelation} />
-        <Row prov={prov} f={f} label="Date of birth" value={f.nomineeDob ? dateOnly(f.nomineeDob) : "-"} />
-        {f.appointeeName && <Row prov={prov} f={f} label="Appointee" value={`${f.appointeeName} (${f.appointeeRelation ?? "-"})`} />}
-      </Section>
-      {d.info_request && (
-        <Section title="Information request">
-          <Row prov={prov} f={f} label="Asked for" value={d.info_request.items.map((i) => d.info_items[i] ?? i).join(", ")} />
-          <Row prov={prov} f={f} label="Asked by" value={`${d.info_request.by}, ${dateTime(d.info_request.requested_at)}`} />
-          <Row prov={prov} f={f} label="Customer replied" value={d.info_request.answered_at ? `${dateTime(d.info_request.answered_at)}${d.info_request.reply ? `: "${d.info_request.reply}"` : ""}` : "Not yet"} />
-        </Section>
-      )}
-    </div>
-  );
+/** A plain, code-written orientation used until an AI brief exists: what they want, what fired, whether income is backed. */
+function factSummary(d: Detail): [string, string][] {
+  const name = firstName(d);
+  const fired = d.assessment?.trace.filter((t) => t.fired) ?? [];
+  const out: [string, string][] = [[`${name} wants ${inr(d.sum_assured)} of cover for ${d.term} years on ${d.product}.`, "field:sum_assured"]];
+  if (fired.length) {
+    const lc = (t: string) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+    out.push([`${fired.length === 1 ? "One check is" : `${fired.length} checks are`} flagged: ${fired.map((t) => lc((t.reason ?? t.name).replace(/\.$/, ""))).join("; ")}.`, `rule:${fired[0].id}`]);
+  } else out.push([`Every check passed on rules v${d.assessment?.ruleset_version ?? "-"}.`, "rule:"]);
+  const inc = d.documents.flatMap((x) => x.extracted).find((x) => x.key === "annualIncome");
+  if (!inc) out.push(["No income document was uploaded; income is as typed.", "field:annualIncome"]);
+  else if (isMismatch(inc)) out.push(["The income document disagrees with the income typed in chat.", "document:annualIncome"]);
+  else out.push([`Income is backed by the uploaded document, read at ${Math.round(inc.confidence * 100)}% confidence.`, "document:annualIncome"]);
+  return out;
 }
 
-// --- PDF ----------------------------------------------------------------------------------------
+// --- 2 Why it is here ---------------------------------------------------------------------------
 
-function PdfTab({ d }: { d: Detail }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let u: string | null = null;
-    api<Blob>(`/v1/staff/applications/${d.id}/pdf`)
-      .then((b) => {
-        u = URL.createObjectURL(b);
-        setUrl(u);
-      })
-      .catch(() => setErr("Couldn't load the PDF."));
-    return () => {
-      if (u) URL.revokeObjectURL(u);
-    };
-  }, [d.id]);
+const LEDE = { approve: "The engine would approve; a person still signs off.", refer: "The engine cannot settle it, so it is referred to you.", decline: "The engine would decline; a person confirms before anyone is told." };
+
+function FlagsSection({
+  d,
+  fired,
+  mine,
+  decided,
+  draft,
+  onFix,
+  onSrc,
+  reload,
+  push,
+}: {
+  d: Detail;
+  fired: TraceItem[];
+  mine: boolean;
+  decided: boolean;
+  draft: Draft;
+  onFix: (f: Fix) => void;
+  onSrc: (s: Src) => void;
+  reload: () => void;
+  push: ReturnType<typeof useToast>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const a = d.assessment;
+  if (!a) return null;
+  const passed = a.trace.filter((t) => !t.fired);
+  const lp = d.live_preview;
+  const head = fired.length ? `${fired.length === 1 ? "1 check" : `${fired.length} checks`} flagged on rules v${a.ruleset_version}` : `Nothing flagged on rules v${a.ruleset_version}`;
+  const reassess = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ verdict: string; ruleset_version: number }>(`/v1/staff/applications/${d.id}/reassess`, { method: "POST" });
+      push(`Re-assessed on rules v${r.ruleset_version}: ${r.verdict}.`);
+      reload();
+    } catch (e) {
+      push(errorText(e), "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const sel = (x: Fix) => draft.act === x.act && (!x.item || draft.items.includes(x.item)) && (!x.reason || draft.reason === x.reason);
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-[13px] text-slate-600">
-          Proposal form generated from the confirmed version <b>v{d.confirmed_version ?? d.version}</b>.
-        </p>
-        {url && (
-          <a href={url} download={`${d.id}.pdf`} className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">
-            <Download className="size-4" /> Download
-          </a>
-        )}
+    <section className="sec" id="flags" aria-labelledby="fl-h">
+      <div className="sh">
+        <h2 id="fl-h">{decided ? "What the engine found" : "Why it is on your desk"}</h2>
+        <span className="eng">
+          Engine: <VerdictBadge verdict={a.verdict} />
+        </span>
       </div>
-      {err && <ErrorNote text={err} />}
-      {url ? <iframe title="Proposal PDF" src={url} className="h-[720px] w-full rounded-md border border-slate-200" /> : !err && <Skeleton className="h-[720px]" />}
+      <p className="lede">
+        {head}. {LEDE[a.verdict]}
+      </p>
+      {lp && !decided && (
+        <div className="drift">
+          <AlertTriangle aria-hidden />
+          <div>
+            <b>
+              Live rules v{lp.ruleset_version} would give {lp.verdict}.
+            </b>{" "}
+            {[...lp.stopped.map((x) => `${x} no longer fires`), ...lp.started.map((x) => `${x} now fires`)].join("; ")}.
+            <div style={{ marginTop: 8 }}>
+              <Button size="sm" onClick={reassess} loading={busy}>
+                Re-assess on v{lp.ruleset_version}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {fired.map((t) => {
+        const g = gauge(t);
+        const gap = gapText(d, t);
+        const fx = mine ? fixes(d, t) : [];
+        return (
+          <article key={t.id} className={`flag ${t.outcome}`} id={`t-${t.id}`}>
+            <div className="fh">
+              <h3>{t.reason ?? t.name}</h3>
+              <VerdictBadge verdict={t.outcome} />
+            </div>
+            {g && <Gauge g={g} />}
+            {gap && <p className="gap">{gap}</p>}
+            <div className="evs">
+              {evidence(d, t).map((e, i) =>
+                "quote" in e ? (
+                  <blockquote key={i} className="evq">
+                    <p lang={d.lang === "hinglish" ? "en" : d.lang}>{e.quote}</p>
+                    {e.en && d.lang !== "en" && <p className="gl">{e.en}</p>}
+                    <button className="src sm" onClick={() => onSrc("chat")}>
+                      <MessageSquare aria-hidden />
+                      {e.lab}
+                    </button>
+                  </blockquote>
+                ) : (
+                  <div key={i} className="evr">
+                    <span className="k">{e.k}</span>
+                    <span className="v">{e.v}</span>
+                    <button className="src sm" onClick={() => onSrc(e.src)}>
+                      <FileText aria-hidden />
+                      {e.lab}
+                    </button>
+                  </div>
+                ),
+              )}
+            </div>
+            {fx.length > 0 && (
+              <div className="fx">
+                <span className="mute sm">Ways to resolve</span>
+                {fx.map((x) => (
+                  <button key={x.label} className={`pill sm${sel(x) ? " sel" : ""}`} aria-pressed={sel(x)} onClick={() => onFix(x)}>
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <details className="rid">
+              <summary>
+                <ChevronRight className="chev" aria-hidden />
+                Rule {t.id}
+              </summary>
+              <p className="mute sm">
+                {t.name}. Outcome: {t.outcome}. Matched {t.match === "all" ? "all of" : "any of"}:{" "}
+                {t.conditions.map((c, i) => (
+                  <span key={i}>
+                    {i > 0 && ", "}
+                    <span className="mono">
+                      {c.field} {c.op} {String(c.value)}
+                    </span>{" "}
+                    (actual {typeof c.actual === "number" ? Math.round(c.actual * 100) / 100 : String(c.actual)}
+                    {c.matched ? ", matched" : ""})
+                  </span>
+                ))}
+                .
+              </p>
+            </details>
+          </article>
+        );
+      })}
+      <details className="passed">
+        <summary>
+          <ChevronRight className="chev" aria-hidden />
+          {passed.length} other checks passed
+        </summary>
+        <ul>
+          {passed.map((t) => (
+            <li key={t.id}>
+              <span className="ok">
+                <Check aria-hidden />
+              </span>
+              {t.name}
+              <span className="mono mute">{t.id}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+function Gauge({ g }: { g: NonNullable<ReturnType<typeof gauge>> }) {
+  const hi = Math.max(g.value, g.limit) * 1.3 || 1;
+  const pv = Math.min(100, (g.value / hi) * 100);
+  const pl = (g.limit / hi) * 100;
+  return (
+    <div className={`gauge${g.low ? " low" : ""}`} role="img" aria-label={`${g.value}${g.unit} against a ${g.low ? "minimum" : "limit"} of ${g.limit}${g.unit}`}>
+      <div className="bar">
+        <i style={{ width: `${pv}%` }} />
+        <b style={{ left: `${pl}%` }} />
+      </div>
+      <div className="mlab">
+        <span className="lim" style={{ left: `${pl}%` }}>
+          {g.low ? "Needs" : "Limit"} {g.limit}
+          {g.unit}
+        </span>
+        <span className="mv" style={{ left: `${pv}%` }}>
+          {g.value}
+          {g.unit}
+        </span>
+      </div>
     </div>
   );
 }
 
-// --- Documents ----------------------------------------------------------------------------------
+// --- 3 Can you trust the inputs? -------------------------------------------------------------------
 
-function DocumentsTab({ d }: { d: Detail }) {
-  const [open, setOpen] = useState<number | null>(d.documents[0]?.id ?? null);
-  if (!d.documents.length) return <Empty title="No documents" body="The customer hasn't uploaded anything yet." />;
-  const doc = d.documents.find((x) => x.id === open) ?? d.documents[0];
-  return (
-    <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-      <ul className="space-y-2">
-        {d.documents.map((x) => (
-          <li key={x.id}>
-            <button
-              onClick={() => setOpen(x.id)}
-              className={cn("flex w-full items-center gap-3 rounded-md border p-2 text-left", x.id === doc.id ? "border-brand/40 bg-brand-50/50" : "border-slate-200 hover:bg-slate-50")}
-            >
-              <div className="flex h-12 w-10 items-center justify-center rounded bg-slate-100 text-slate-400">
-                <ImageIcon className="size-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-slate-900">{x.label}</p>
-                <p className="text-[11px] text-slate-500">{dateTime(x.created_at)}</p>
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-center">
-          <ImageIcon className="size-8 text-slate-300" />
-          <p className="mt-2 text-[13px] font-medium text-slate-600">{doc.label}</p>
-          <p className="text-xs text-slate-400">{doc.filename || "synthetic sample"} · image preview arrives with Supabase storage</p>
+function TrustSection({ d, onSrc }: { d: Detail; onSrc: (s: Src) => void }) {
+  const rows = docRows(d);
+  if (!rows.length)
+    return (
+      <section className="sec" aria-labelledby="tr-h">
+        <div className="sh">
+          <h2 id="tr-h">Can you trust the inputs?</h2>
         </div>
-        <div>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Extracted by doc-extractor</h3>
-          <table className="w-full text-[13px]">
-            <thead className="text-left text-[11px] text-slate-500">
+        <p className="warn">
+          <AlertTriangle aria-hidden />
+          <span>No documents were uploaded. Everything on this case is what the customer typed.</span>
+        </p>
+      </section>
+    );
+  const bad = rows.filter((r) => r.mismatch || r.low);
+  const low = rows.reduce((m, r) => (r.x.confidence < m.x.confidence ? r : m));
+  const sorted = [...bad, ...rows.filter((r) => !bad.includes(r))];
+  return (
+    <section className="sec" aria-labelledby="tr-h">
+      <div className="sh">
+        <h2 id="tr-h">Can you trust the inputs?</h2>
+      </div>
+      <details className={`fold${bad.length ? " warnf" : ""}`} open={bad.length > 0}>
+        <summary>
+          <ChevronRight className="chev" aria-hidden />
+          <span className={bad.length ? "bad" : "okt"}>
+            {bad.length ? <AlertTriangle aria-hidden /> : <Check aria-hidden />}
+            {bad.length ? `${bad.length} of ${rows.length} fields need a look` : `All ${rows.length} fields on ${d.documents.length} documents match the form`}
+          </span>
+          <span className="mute sm">
+            Lowest confidence {Math.round(low.x.confidence * 100)}%, {low.x.label.toLowerCase()} on the {clean(low.doc.label).toLowerCase()}
+          </span>
+        </summary>
+        <div className="scroll">
+          <table className="tb stack">
+            <thead>
               <tr>
-                <th className="py-1 font-medium">Field</th>
-                <th className="py-1 font-medium">Document</th>
-                <th className="py-1 font-medium">Customer typed</th>
-                <th className="py-1 text-right font-medium">Conf.</th>
+                <th>Field</th>
+                <th>Document</th>
+                <th>On the document</th>
+                <th>Customer typed</th>
+                <th className="num">Read at</th>
               </tr>
             </thead>
             <tbody>
-              {doc.extracted.map((x) => {
-                const mism = x.customer_value != null && x.customer_value !== "" && String(x.customer_value).toLowerCase() !== String(x.value).toLowerCase();
-                return (
-                  <tr key={x.key} className={cn("border-t border-slate-100", mism && "bg-amber-50")}>
-                    <td className="py-1.5 pr-2 text-slate-500">{x.label}</td>
-                    <td className="py-1.5 pr-2 font-medium text-slate-900">{x.key === "annualIncome" ? inrExact(x.value) : x.value}</td>
-                    <td className={cn("py-1.5 pr-2", mism ? "font-medium text-amber-800" : "text-slate-500")}>{x.customer_value ? (x.key === "annualIncome" ? inrExact(x.customer_value) : x.customer_value) : "-"}</td>
-                    <td className={cn("py-1.5 text-right tabular", x.confidence < 0.75 ? "font-medium text-red-600" : "text-slate-600")}>{Math.round(x.confidence * 100)}%</td>
-                  </tr>
-                );
-              })}
+              {sorted.map((r) => (
+                <tr key={`${r.doc.id}-${r.x.key}`} className={r.mismatch || r.low ? "hl" : ""}>
+                  <td data-l="Field">{r.x.label}</td>
+                  <td data-l="Document">
+                    <button className="lnk" onClick={() => onSrc(`doc:${r.doc.id}`)}>
+                      {clean(r.doc.label)}
+                    </button>
+                  </td>
+                  <td data-l="On the document">{r.x.key === "annualIncome" ? inrExact(r.x.value) : r.x.value}</td>
+                  <td data-l="Customer typed">{(() => { const v = r.x.customer_value ?? d.fields[r.x.key]; return v ? (r.x.key === "annualIncome" ? inrExact(v) : v) : "-"; })()}</td>
+                  <td data-l="Read at" className="num">
+                    {r.mismatch ? <span className="tag r">Mismatch</span> : r.low ? <span className="tag a">Low</span> : null} {Math.round(r.x.confidence * 100)}%
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </details>
+    </section>
   );
 }
 
-// --- Chat ---------------------------------------------------------------------------------------
+// --- 4 The rest of the application -----------------------------------------------------------------
 
-function ChatTab({ d }: { d: Detail }) {
-  const [english, setEnglish] = useState(false);
-  const hasEn = d.transcript.some((t) => t.text_en);
-  if (!d.transcript.length) return <Empty icon={<MessageSquare className="size-5" />} title="No transcript" body="This application was not linked to a chat session." />;
-  type Item = { at: string; kind: "turn"; t: Detail["transcript"][number] } | { at: string; kind: "tool"; t: Detail["tool_calls"][number] };
-  const items: Item[] = [...d.transcript.map((t) => ({ at: t.at, kind: "turn" as const, t })), ...d.tool_calls.map((t) => ({ at: t.at, kind: "tool" as const, t }))].sort((a, b) =>
-    a.at < b.at ? -1 : a.at > b.at ? 1 : 0,
-  );
+function Group({ title, line, rows, open }: { title: string; line: string; rows: [string, React.ReactNode][]; open: boolean }) {
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between text-[13px] text-slate-600">
-        <span>
-          Conversation in <b>{LANGS[d.lang] ?? d.lang}</b>
-        </span>
-        <label className={cn("inline-flex items-center gap-2", !hasEn && "opacity-50")} title={hasEn ? "" : "No English translation stored for this transcript yet"}>
-          <input type="checkbox" disabled={!hasEn} checked={english} onChange={(e) => setEnglish(e.target.checked)} className="accent-brand" />
-          Show English
-        </label>
+    <details className="fold grp" open={open}>
+      <summary>
+        <ChevronRight className="chev" aria-hidden />
+        <b>{title}</b>
+        <span className="mute sm">{line}</span>
+      </summary>
+      <dl className="kv">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v || "-"}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function DetailsSection({ d, fired, onSrc }: { d: Detail; fired: TraceItem[]; onSrc: (s: Src) => void }) {
+  const f = d.fields;
+  const feats = d.assessment?.features ?? {};
+  const fs = fired.map(ruleField);
+  const age = ageFrom(f.dob ?? d.customer_full.dob);
+  const cond = [f.conditions, f.conditionsOther].filter(Boolean).join(": ");
+  const noCond = !cond || /^(none|कोई नहीं|no)$/i.test(cond.trim());
+  const has = (...k: string[]) => fs.some((x) => k.some((y) => x.includes(y)));
+  return (
+    <section className="sec" aria-labelledby="ap-h">
+      <div className="sh">
+        <h2 id="ap-h">Application</h2>
+        <button className="lnk" onClick={() => onSrc("form")}>
+          Open the proposal form
+        </button>
       </div>
-      <ol className="space-y-2.5">
-        {items.map((it, i) =>
-          it.kind === "tool" ? (
-            <li key={i} className="flex justify-center">
-              <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px]", it.t.ok ? "border-slate-200 bg-slate-50 text-slate-600" : "border-red-200 bg-red-50 text-red-700")}>
-                <Wrench className="size-3" /> {it.t.name} · {it.t.duration_ms} ms
-              </span>
-            </li>
-          ) : (
-            <li key={i} className={cn("flex", it.t.role === "user" ? "justify-end" : "justify-start")}>
-              <div
-                className={cn(
-                  "max-w-[75%] rounded-lg px-3 py-2 text-[13px] leading-relaxed",
-                  it.t.role === "user" ? "bg-brand text-white" : it.t.role === "staff" ? "border border-sky-200 bg-sky-50 text-slate-900" : "bg-slate-100 text-slate-900",
-                )}
-              >
-                {it.t.role === "staff" && <p className="mb-0.5 text-[11px] font-medium text-sky-700">Underwriter message</p>}
-                <p className="whitespace-pre-wrap">{english && it.t.text_en ? it.t.text_en : it.t.text}</p>
-                <p className={cn("mt-1 text-[10px]", it.t.role === "user" ? "text-white/70" : "text-slate-400")}>
-                  {dateTime(it.t.at)}
-                  {it.t.latency_ms ? ` · ${(it.t.latency_ms / 1000).toFixed(1)} s` : ""}
-                </p>
+      <Group
+        title="Life assured"
+        line={[age != null && `${age}`, f.gender?.toLowerCase(), f.city].filter(Boolean).join(", ")}
+        open={has("age_", "dob")}
+        rows={[
+          ["Name", f.fullName ?? d.customer],
+          ["Date of birth", f.dob ? `${dateOnly(f.dob)} (${age})` : ""],
+          ["Gender", f.gender],
+          ["Marital status", f.maritalStatus],
+          ["PAN", f.pan && <span className="mono">{f.pan}</span>],
+          ["Mobile", d.customer_full.mobile],
+          ["Email", f.email],
+          ["Address", [f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ")],
+        ]}
+      />
+      <Group
+        title="Income and work"
+        line={`${f.occupation ?? "-"}, ${inr(Number(feats.annual_income ?? f.annualIncome))} a year, cover ${feats.cover_to_income ?? "-"}× income`}
+        open={has("cover_to_income", "premium", "occupation", "doc_", "income")}
+        rows={[
+          ["Occupation", [f.occupation, f.occupationOther].filter(Boolean).join(": ")],
+          ["Employer", f.employer],
+          ["Annual income", inrExact(f.annualIncome)],
+          ["Existing cover", f.existingCover && f.existingCover !== "0" ? inrExact(f.existingCover) : "None"],
+          ["Cover to income", feats.cover_to_income != null ? `${feats.cover_to_income}×` : ""],
+          ["Premium to income", feats.premium_to_income_pct != null ? `${feats.premium_to_income_pct}%` : ""],
+        ]}
+      />
+      <Group
+        title="Health and lifestyle"
+        line={`BMI ${feats.bmi ?? "-"}, ${noCond ? "no conditions disclosed" : cond}, ${feats.smoker ? "smoker" : "non-smoker"}`}
+        open={has("has_", "bmi", "condition", "height")}
+        rows={[
+          ["Height, weight", `${f.height ?? "-"} cm, ${f.weight ?? "-"} kg`],
+          ["BMI", String(feats.bmi ?? "")],
+          ["Conditions", noCond ? "None disclosed" : cond],
+          ["Tobacco", feats.smoker ? "Yes" : "No"],
+          ["Alcohol", f.alcohol],
+        ]}
+      />
+      <Group
+        title="Cover, nominee and consent"
+        line={`${f.nomineeName ?? "No nominee"}${f.nomineeRelation ? ` (${f.nomineeRelation.toLowerCase()})` : ""}, ${d.confirmed_version ? `consent v${d.confirmed_version} confirmed` : "consent not confirmed"}`}
+        open={false}
+        rows={[
+          ["Plan", d.product],
+          ["Sum assured", inrExact(d.sum_assured)],
+          ["Term", `${d.term} years`],
+          ["Premium", `${inrExact(d.premium)} a year`],
+          ["Riders", d.riders.length ? d.riders.join(", ") : "None"],
+          ["Nominee", [f.nomineeName, f.nomineeRelation && `(${f.nomineeRelation})`].filter(Boolean).join(" ")],
+          ["Nominee DOB", f.nomineeDob ? dateOnly(f.nomineeDob) : ""],
+          ...(f.appointeeName ? [["Appointee", `${f.appointeeName} (${f.appointeeRelation ?? "-"})`] as [string, string]] : []),
+          ["Consent", d.confirmed_version ? `Version ${d.confirmed_version}, confirmed in chat` : "Not confirmed"],
+        ]}
+      />
+    </section>
+  );
+}
+
+// --- Activity ----------------------------------------------------------------------------------------
+
+const EVENT: Record<string, string> = {
+  "application.created": "Application created in chat",
+  "application.submitted": "Submitted by the customer",
+  "underwriting.assessed": "Assessed by the rules engine",
+  "assessment.rerun": "Re-assessed on new rules",
+  "application.picked_up": "Picked up",
+  "application.reassigned": "Reassigned",
+  "decision.approve": "Approved",
+  "decision.reject": "Declined",
+  "decision.request_info": "Asked the customer for information",
+  "decision.offer_made": "Offered a lower cover",
+  "decision.override": "Went against the engine",
+  "application.terms_changed": "Cover changed to the accepted offer",
+  "application.info_answered": "Customer replied",
+};
+
+function ActivitySection({ d }: { d: Detail }) {
+  if (!d.audit.length) return null;
+  const last = d.audit[0];
+  const label = (e: string) => EVENT[e] ?? e.replace(/[._]/g, " ");
+  return (
+    <section className="sec" aria-labelledby="ac-h">
+      <div className="sh">
+        <h2 id="ac-h">Activity</h2>
+      </div>
+      <details className="fold">
+        <summary>
+          <ChevronRight className="chev" aria-hidden />
+          <span>
+            {label(last.event_type)} · {last.actor_name}
+          </span>
+          <span className="mute sm">
+            {ago(last.at)} · {d.audit.length} events
+          </span>
+        </summary>
+        <ol className="tl">
+          {d.audit.map((e) => (
+            <li key={e.id} className="ev">
+              <i />
+              <div>
+                <b>{label(e.event_type)}</b> <span className="mute">· {e.actor_name} · {dateTime(e.at)}</span>
+                <div className="mono mute sm">{e.event_type}</div>
               </div>
             </li>
-          ),
-        )}
-      </ol>
-    </div>
+          ))}
+        </ol>
+      </details>
+    </section>
   );
 }
 

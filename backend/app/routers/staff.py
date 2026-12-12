@@ -157,9 +157,9 @@ def kpis(staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db
     breaching = sum(1 for a in waiting if a.submitted_at and _aware(a.submitted_at) + timedelta(hours=sla) < nowt)
     start = nowt.replace(hour=0, minute=0, second=0, microsecond=0)
     decs = db.scalars(select(StaffDecision).where(StaffDecision.created_at >= nowt - timedelta(days=7))).all()
-    decided_today = sum(1 for d in decs if _aware(d.created_at) >= start and d.action != "request_info")
+    decided_today = sum(1 for d in decs if _aware(d.created_at) >= start and d.action not in ("request_info", "counter_offer"))
     # Agreement counts only cases where the engine made a call (approve or decline); refer means "a human decides".
-    comparable = [d for d in decs if d.engine_verdict in ("approve", "decline") and d.action != "request_info"]
+    comparable = [d for d in decs if d.engine_verdict in ("approve", "decline") and d.action not in ("request_info", "counter_offer")]
     agree = sum(1 for d in comparable if (d.engine_verdict, d.action) in (("approve", "approve"), ("decline", "reject")))
     return {
         "waiting": len(waiting), "breaching": breaching, "decided_today": decided_today,
@@ -206,6 +206,8 @@ def application_detail(app_id: str, staff: StaffUser = Depends(current_staff), d
         "audit": [audit_out(e) for e in events],
         "ai_summary": {"output": gens.output, "agent_version": gens.agent_version, "created_at": _iso(gens.created_at)} if gens else None,
         "can_decide": a.assignee_id == staff.id and a.status in (m.IN_REVIEW, m.UNDERWRITING_DONE),
+        "offer": svc.offer_for(a) if a.status in OPEN else None,
+        "live_preview": svc.live_preview(db, a),
         "reject_reasons": messages.REJECT_REASON_LABELS, "info_items": messages.INFO_ITEM_LABELS,
     }
 
@@ -233,7 +235,8 @@ def pick_up(app_id: str, body: PickUpIn | None = None, staff: StaffUser = Depend
 
 
 class DecisionIn(BaseModel):
-    action: Literal["approve", "reject", "request_info"]
+    action: Literal["approve", "reject", "request_info", "counter_offer"]
+    apply_offer: bool = False
     note: str
     reason_code: str | None = None
     items: list[str] = []
@@ -247,6 +250,34 @@ def decide(app_id: str, body: DecisionIn, staff: StaffUser = Depends(current_sta
     d = svc.decide(db, a, staff, **body.model_dump())
     db.commit()
     return {"status": a.status, "override": d.override, "customer_message": d.customer_message}
+
+
+@router.post("/applications/{app_id}/reassess")
+def reassess(app_id: str, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    a = svc.get(db, app_id)
+    r = svc.reassess(db, a, staff)
+    db.commit()
+    return {"verdict": r.verdict, "ruleset_version": r.ruleset_version}
+
+
+class PreviewIn(BaseModel):
+    action: Literal["approve", "reject", "request_info", "counter_offer"]
+    reason_code: str | None = None
+    items: list[str] = []
+
+
+@router.post("/applications/{app_id}/message-preview")
+def message_preview(app_id: str, body: PreviewIn, _: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    """The default customer message for a decision, in the customer's language and in English."""
+    a = svc.get(db, app_id)
+
+    def text(lang: str) -> str:
+        if body.action == "counter_offer":
+            o = svc.offer_for(a)
+            return messages.counter_offer(lang, a.id, a.sum_assured, o["sum_assured"], o["premium"]) if o else ""
+        return messages.default_message(body.action, lang, a.id, a.product_name, body.reason_code, body.items)
+
+    return {"lang": a.lang, "text": text(a.lang), "english": text("en")}
 
 
 class DraftNoteIn(BaseModel):

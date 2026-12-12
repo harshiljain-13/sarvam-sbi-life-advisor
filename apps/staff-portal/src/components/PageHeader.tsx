@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 
 export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+    <div className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-4 px-8 pt-7 pb-5 max-sm:px-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
-        {sub && <p className="mt-0.5 text-[13px] text-slate-500">{sub}</p>}
+        <h1 className="t">{title}</h1>
+        {sub && <p className="sub">{sub}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
