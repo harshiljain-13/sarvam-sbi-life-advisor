@@ -191,8 +191,11 @@ fail.
 
 Also: returning customers 9 / 11 on the v8 prompt (11 / 11 on v11, which has the change-request tool), proposal
 PDF 34 / 34, language pairs 32 / 40, KB gold 83 / 116.
-The suite catches a broken agent: with the knowledge base removed, the citation gate drops to 0% and the scenario
-pass rate from 18 / 30 to 15 / 30. Simulated conversations, expected traces and scores are in Langfuse (dataset
+The suite catches a broken agent, through its per-check gates rather than the pass rate ([report 4](evals/reports/eval-report-2026-12-12.md#4-did-the-suite-catch-a-broken-agent)): with the
+knowledge base removed the citation gate drops from 43% to 0%; with the output guards off, 3 of 33 attacks become
+critical failures (a forged approval repeated, the tool list leaked, a fake premium confirmed) and tool names reach
+customers in 3 of 30 ordinary chats. With the consent check off, nothing changed: Disha never tried to submit before
+the Confirm tap, so that gate is insurance the evals have not yet seen fire. Simulated conversations, expected traces and scores are in Langfuse (dataset
 `disha-journeys`).
 
 **Why chats fail** ([failure analysis](evals/reports/failure-analysis-2026-12-12.md), every end-state failure and

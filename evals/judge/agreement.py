@@ -38,7 +38,27 @@ def kappa(pairs: list[tuple[str, str]]) -> float | None:
     return (po - pe) / (1 - pe)
 
 
+def latest(judged: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The last good judgement per chat (a chat judged twice keeps the later one)."""
+    last: dict[str, dict[str, Any]] = {}
+    for j in judged:
+        if "error" not in j:
+            last[j["session_id"]] = j
+    return list(last.values())
+
+
+def self_consistency(judged: list[dict[str, Any]]) -> dict[str, tuple[int, int]]:
+    """Chats judged more than once: how often the first and last answer match, per question."""
+    runs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for j in judged:
+        if "error" not in j:
+            runs[j["session_id"]].append(j)
+    rep = [v for v in runs.values() if len(v) > 1]
+    return {q: (sum(norm(v[0][f]) == norm(v[-1][f]) for v in rep), len(rep)) for q, (f, _) in QS.items()}
+
+
 def compare(judged: list[dict[str, Any]], human: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    judged = latest(judged)
     rows: dict[str, dict[str, list[tuple[str, str]]]] = defaultdict(lambda: defaultdict(list))
     disagreements = []
     for j in judged:
@@ -92,6 +112,10 @@ def main() -> None:
     human = json.loads(a.human.read_text(encoding="utf-8"))
     res = compare(judged, human)
     text = render(res)
+    sc = self_consistency(judged)
+    if any(n for _, n in sc.values()):
+        text += "\n## Judge self-consistency\n\nChats judged twice (same prompt, temperature 0): " + "; ".join(
+            f"{QS[q][1]} {a} / {n} identical" for q, (a, n) in sc.items()) + ".\n"
     print(text)
     if a.out:
         a.out.write_text(text, encoding="utf-8")
