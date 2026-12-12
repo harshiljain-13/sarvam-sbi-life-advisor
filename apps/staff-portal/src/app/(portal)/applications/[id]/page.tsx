@@ -692,6 +692,16 @@ function DetailsSection({ d, fired, onSrc }: { d: Detail; fired: TraceItem[]; on
 
 const EVENT: Record<string, string> = {
   "application.created": "Application created in chat",
+  "application.draft_created": "Application created in chat",
+  "application.confirmed": "Confirmed by the customer",
+  "document.uploaded": "Document uploaded",
+  "decision.approved": "Approved",
+  "decision.rejected": "Declined",
+  "decision.info_requested": "Asked the customer for information",
+  "customer.info_provided": "Customer replied",
+  "customer.offer_accepted": "Customer accepted the lower cover",
+  "customer.offer_declined": "Customer declined the lower cover",
+  "customer.notified": "Customer notified in chat, SMS and WhatsApp",
   "application.submitted": "Submitted by the customer",
   "underwriting.assessed": "Assessed by the rules engine",
   "assessment.rerun": "Re-assessed on new rules",
