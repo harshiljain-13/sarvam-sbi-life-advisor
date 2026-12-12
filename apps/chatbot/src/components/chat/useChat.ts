@@ -85,7 +85,7 @@ export function useChat(initialLang: Lang = "hinglish") {
       setBusy(true);
       setMood("thinking");
       slowTimer.current = setTimeout(() => {
-        patchLast((m) => (m.text ? m : { ...m, steps: [...m.steps, { id: "slow", text: lang === "hi" ? "थोड़ा समय लग रहा है…" : lang === "hinglish" ? "Thoda waqt lag raha hai…" : "This is taking a little longer…", status: "active" }] }));
+        patchLast((m) => (m.text ? m : { ...m, steps: [...m.steps.map((x) => (x.status === "active" ? { ...x, status: "done" as const } : x)), { id: "slow", text: lang === "hi" ? "थोड़ा समय लग रहा है…" : lang === "hinglish" ? "Thoda waqt lag raha hai…" : "This is taking a little longer…", status: "active" }] }));
       }, 8000);
       try {
         const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid, lang, turn, ...(fresh ? { fresh: true } : {}) }) });

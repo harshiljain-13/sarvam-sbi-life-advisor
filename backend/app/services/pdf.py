@@ -66,6 +66,19 @@ def _inr(n: object) -> str:
     return f"₹{sign}{head + ',' if head else ''}{tail}"
 
 
+def _yes_no(v: object) -> object:
+    """English yes/no stored in lower case reads as "Yes"/"No"; any other answer stays as the customer gave it."""
+    return str(v).capitalize() if str(v).lower() in ("yes", "no") else v
+
+
+def _doc_value(x: dict) -> str:
+    """An extracted amount prints in rupees; everything else as read."""
+    v = x.get("value")
+    if x.get("key") == "annualIncome" and str(v).isdigit():
+        return _inr(v)
+    return str(v)
+
+
 def render(app: Application) -> bytes:
     d = app.fields
     pdf = _new_pdf()
@@ -139,12 +152,12 @@ def render(app: Application) -> bytes:
     head("Health declaration")
     row("Height / weight", f"{d.get('height') or '-'} cm / {d.get('weight') or '-'} kg")
     row("Medical conditions", ": ".join(str(x) for x in (d.get("conditions"), d.get("conditionsOther")) if x))
-    row("Tobacco in the last 12 months", d.get("tobacco"))
+    row("Tobacco in the last 12 months", _yes_no(d.get("tobacco")))
     row("Alcohol", d.get("alcohol"))
     if app.documents:
         head("Documents")
         for doc in app.documents:
-            row(doc.label, ", ".join(f"{x.get('label')}: {x.get('value')}" for x in doc.extracted) or doc.filename)
+            row(doc.label, ", ".join(f"{x.get('label')}: {_doc_value(x)}" for x in doc.extracted) or doc.filename)
     pdf.ln(4)
     pdf.set_font(BASE, "", 8)
     pdf.set_text_color(*GREY)

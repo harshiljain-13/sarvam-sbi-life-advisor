@@ -114,13 +114,22 @@ def info_requested(lang: str, app_id: str, items: list[str], ask: str = "") -> s
     return f"{base} {ask}".strip()
 
 
+def _grouped(n: float) -> str:
+    """Indian digit grouping: 149690 -> 1,49,690."""
+    digits = str(int(n))
+    head, tail = digits[:-3], digits[-3:]
+    while len(head) > 2:
+        tail, head = f"{head[-2:]},{tail}", head[:-2]
+    return f"{head + ',' if head else ''}{tail}"
+
+
 def fmt_amount(n: float) -> str:
-    return f"Rs {n / 1e7:g} crore" if n >= 1e7 else f"Rs {n / 1e5:g} lakh" if n >= 1e5 else f"Rs {int(n):,}"
+    return f"₹{n / 1e7:g} crore" if n >= 1e7 else f"₹{n / 1e5:g} lakh" if n >= 1e5 else f"₹{_grouped(n)}"
 
 
 def counter_offer(lang: str, app_id: str, old_sa: float, sa: float, premium: float) -> str:
     """Offer a lower cover the rules allow. The customer accepts in chat; the underwriter then approves."""
-    o, n, p = fmt_amount(old_sa), fmt_amount(sa), f"Rs {int(premium):,}"
+    o, n, p = fmt_amount(old_sa), fmt_amount(sa), f"₹{_grouped(premium)}"
     return {
         "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Tap Accept or Decline here, or ask us about it first.",
         "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। यहीं स्वीकार या अस्वीकार करें, या पहले हमसे इसके बारे में पूछें।",
@@ -140,6 +149,7 @@ def default_message(action: str, lang: str, app_id: str, product: str, reason_co
 
 
 def sms_preview(text: str, app_id: str) -> str:
-    """SMS is short and links back to the chat."""
+    """SMS is short and links back to the chat. Plain SMS has no rupee sign, so it is written Rs."""
+    text = text.replace("₹", "Rs ")
     short = text if len(text) <= 140 else text[:137].rsplit(" ", 1)[0] + "..."
     return f"SBI Life (demo): {short} Track: disha.demo/s/{app_id}"
