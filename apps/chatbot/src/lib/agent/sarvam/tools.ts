@@ -11,8 +11,15 @@ import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalC
 import { collectNumbers } from "../journey/guards";
 import { factsFor, productsNamed } from "../journey/product-facts";
 import { acceptsCompareOffer, acceptsOffer, asksToCompare, declinesOffer } from "./intents";
-import { backendEnabled, listApplications } from "../../backend";
+import { appsFor } from "../../store";
+import { backendEnabled, listApplications, requestChange } from "../../backend";
 import { offerReply } from "../mock-agent";
+
+// Returning-customer policy (approved 2026-12-12, docs: "Underwriting scenarios and returning-customer policy"):
+// a submitted application is never edited from the chat. These changes are recorded for the underwriter; a
+// change of the registered mobile (the login factor) or a withdrawal goes to a human callback.
+export const CHANGE_KINDS = ["cover_or_term", "nominee", "address_or_email", "health", "occupation", "income", "other"];
+const CALLBACK_CHANGES = ["registered_mobile", "withdraw"];
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
 // server, against the customer's own session: the customer is always `s`, never something the model passes in.
@@ -416,6 +423,44 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     return {
       status: r.ret === true ? (accept ? "accepted" : "declined") : "not_saved", application_id: app.id, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text,
       note: accept ? "Say the underwriter now completes the approval at the offered cover. Do not say it is approved yet." : "Say the underwriter decides on the original cover, which may not be approvable; offer a callback if they want to talk it over.",
+    };
+  },
+
+  async *request_application_change(s, _lang, a) {
+    const change = str(a.change) ?? "";
+    const details = (str(a.details) ?? "").slice(0, 1000);
+    if (!s.verified || !s.mobile) {
+      return { status: "not_verified", note: "Nothing about an application is shared or changed before the OTP. Call check_application_status: it shows the OTP card. Do not confirm whether any application exists." };
+    }
+    if (CALLBACK_CHANGES.includes(change)) {
+      const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
+      s.outcome = "callback";
+      s.endedThisTurn = true;
+      return {
+        status: "routed_to_callback", reference: ticket, when: "within one working day",
+        note: change === "registered_mobile"
+          ? "The registered mobile is how the customer signs in, so it is changed only by SBI Life staff after a KYC check (ID proof), never in chat. Tell them an advisor will call on the verified number with the reference."
+          : "Withdrawing an application is handled by an advisor on a call, who explains any effect first. Tell them the reference and that nothing has changed yet.",
+      };
+    }
+    if (!CHANGE_KINDS.includes(change)) return { error: `change must be one of ${[...CHANGE_KINDS, ...CALLBACK_CHANGES].join(", ")}` };
+    const apps = backendEnabled() ? await listApplications(s.mobile, s.toolLog) : appsFor(s.mobile);
+    const wanted = str(a.application_id)?.toUpperCase();
+    const app = wanted ? apps.find((x) => x.id.toUpperCase() === wanted) : apps.length === 1 ? apps[0] : undefined;
+    if (!app) {
+      return apps.length > 1 && !wanted
+        ? { status: "which_application", application_ids: apps.map((x) => x.id), note: "Ask which application they mean." }
+        : { status: "not_found", note: "No submitted application on this verified number matches. If they have a draft, it can be edited directly with continue_application." };
+    }
+    if (app.status === "REJECTED") return { status: "not_possible", note: "This application was not approved, so it cannot be changed; a new application is needed. Offer to help with one." };
+    let material = ["cover_or_term", "health", "occupation", "income"].includes(change);
+    if (backendEnabled()) material = (await requestChange(app.id, s.mobile, change, details, s.toolLog)).material;
+    s.outcome = "change_requested";
+    return {
+      status: "recorded", application_id: app.id, material,
+      note: material
+        ? "Recorded for the underwriter. The submitted form has NOT changed. Because this changes what was assessed, the underwriter may ask for documents or a fresh confirmation here in chat before deciding. Do not promise the change or a decision."
+        : "Recorded for the underwriter; it is handled with the application. The submitted form has NOT changed yet. Do not promise a date.",
     };
   },
 

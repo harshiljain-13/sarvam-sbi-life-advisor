@@ -96,15 +96,26 @@ export function listApplications(mobile: string, log?: ToolLog[]) {
   return tool(log, "get_application_status", { by: "mobile" }, () => call<BackendApp[]>(`/v1/customers/${mobile}/applications`));
 }
 
-export async function lookupApplication(appId: string, dob: string, log?: ToolLog[]): Promise<BackendApp | null> {
+// null = no match; "locked" = 3 wrong dates of birth for this ID in the last 15 minutes (the backend's own count).
+export async function lookupApplication(appId: string, dob: string, log?: ToolLog[]): Promise<BackendApp | null | "locked"> {
   try {
     return await tool(log, "get_application_status", { by: "app_id_dob", application_id: appId }, () =>
       call<BackendApp>(`/v1/applications/${encodeURIComponent(appId)}/status?dob=${encodeURIComponent(dob)}`),
     );
   } catch (e) {
     if (e instanceof BackendError && e.status === 404) return null;
+    if (e instanceof BackendError && e.status === 423) return "locked";
     throw e;
   }
+}
+
+export function requestChange(appId: string, mobile: string, kind: string, details: string, log?: ToolLog[]) {
+  return tool(log, "record_change_request", { application_id: appId, kind }, () =>
+    call<{ id: number; kind: string; material: boolean; status: string }>(`/v1/applications/${appId}/change-requests`, {
+      method: "POST",
+      json: { mobile, kind, details },
+    }),
+  );
 }
 
 export async function answerInfoRequest(appId: string, mobile: string, doc: ExtractedDoc, text: string, log?: ToolLog[]) {

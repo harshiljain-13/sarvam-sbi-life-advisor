@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquareReply, Search } from "lucide-react";
+import { MessageSquareReply, PenLine, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "@/lib/api";
@@ -229,6 +229,12 @@ export function QueueView({ mine = false }: { mine?: boolean }) {
                             <span className="tag b">
                               <MessageSquareReply aria-hidden />
                               Customer replied
+                            </span>
+                          )}
+                          {r.open_change_requests > 0 && (
+                            <span className="tag a">
+                              <PenLine aria-hidden />
+                              Change requested
                             </span>
                           )}
                         </span>

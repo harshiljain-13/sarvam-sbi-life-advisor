@@ -19,6 +19,19 @@ export type QueueRow = {
   status: Status;
   assignee: { id: number; name: string } | null;
   info_answered: boolean;
+  open_change_requests: number;
+};
+
+export type ChangeRequest = {
+  id: number;
+  kind: string;
+  details: string;
+  material: boolean;
+  status: "open" | "resolved";
+  resolution: string | null;
+  resolved_by: string | null;
+  created_at: string;
+  resolved_at: string | null;
 };
 
 export type Condition = { field: string; op: string; value: unknown; actual?: unknown; matched?: boolean };
@@ -44,6 +57,7 @@ export type Detail = QueueRow & {
   confirmed_version: number | null;
   product_kind: string;
   info_request: { kind?: "counter_offer"; offer?: Offer; items: string[]; message: string; requested_at: string; by: string; answered_at?: string; reply?: string; offer_response?: "accepted" | "declined" } | null;
+  change_requests: ChangeRequest[];
   picked_up_at: string | null;
   decided_at: string | null;
   documents: { id: number; doc_type: string; label: string; filename: string; extracted: Extracted[]; created_at: string }[];

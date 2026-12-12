@@ -13,7 +13,7 @@ import type { AiSummary, Detail, TraceItem } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { AiBadge, DecisionRail, defaultDraft, type Draft } from "@/components/case/DecisionRail";
 import { EvidenceDrawer } from "@/components/case/Evidence";
-import { Button, ErrorNote, Skeleton, StatusBadge, useToast, VerdictBadge } from "@/components/ui";
+import { Button, ErrorNote, inputCls, Skeleton, StatusBadge, useToast, VerdictBadge } from "@/components/ui";
 
 // The case file is laid out in the order an underwriter works:
 // 1 orient (header: who, what they asked for, how urgent, sources)
@@ -225,6 +225,7 @@ function CaseView({ d, reload }: { d: Detail; reload: () => void }) {
               </div>
             </section>
           )}
+          <ChangeRequestsSection d={d} canResolve={!!user && (d.assignee?.id === user.id || user.role === "admin")} reload={reload} />
           <SummarySection d={d} onCite={onCite} />
           <FlagsSection d={d} fired={fired} mine={mine} decided={decided} draft={draft} onFix={pickFix} onSrc={setSrc} reload={reload} push={push} />
           <TrustSection d={d} onSrc={setSrc} />
@@ -714,7 +715,82 @@ const EVENT: Record<string, string> = {
   "decision.override": "Went against the engine",
   "application.terms_changed": "Cover changed to the accepted offer",
   "application.info_answered": "Customer replied",
+  "customer.info_provided": "Customer replied",
+  "customer.offer_accepted": "Customer accepted the lower cover",
+  "customer.offer_declined": "Customer declined the lower cover",
+  "customer.change_requested": "Customer asked for a change",
+  "change_request.resolved": "Change request resolved",
 };
+
+const CHANGE_LABEL: Record<string, string> = {
+  cover_or_term: "Cover or term", nominee: "Nominee", address_or_email: "Address or email", health: "Health answers",
+  occupation: "Occupation", income: "Income", other: "Other",
+};
+
+// A verified customer asked in chat to change the submitted application. Nothing on the form changed: the
+// underwriter decides what to do (ask for information, decide on the new facts, or ask for a fresh application)
+// and records how it was handled. Material changes alter what the rules assessed.
+function ChangeRequestsSection({ d, canResolve, reload }: { d: Detail; canResolve: boolean; reload: () => void }) {
+  const push = useToast();
+  const [text, setText] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+  if (!d.change_requests?.length) return null;
+  const resolve = async (id: number) => {
+    setBusy(id);
+    try {
+      await api(`/v1/staff/applications/${d.id}/change-requests/${id}/resolve`, { method: "POST", json: { resolution: text[id] ?? "" } });
+      push("Change request resolved");
+      reload();
+    } catch (e) {
+      push(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section className="sec" aria-labelledby="cr-h">
+      <div className="sh">
+        <h2 id="cr-h">Change requests</h2>
+      </div>
+      <div className="space-y-2">
+        {d.change_requests.map((c) => (
+          <div key={c.id} className="callout">
+            <AlertTriangle aria-hidden />
+            <div style={{ flex: 1 }}>
+              <b>
+                {firstName(d)} asked to change: {CHANGE_LABEL[c.kind] ?? c.kind}
+              </b>{" "}
+              <span className="mute sm">· {ago(c.created_at)}</span>
+              {c.material && <span className="tag a" style={{ marginLeft: 8 }}>Changes what the rules assessed</span>}
+              {c.details && <p className="ink2" style={{ margin: "6px 0 0" }}>&ldquo;{c.details}&rdquo;</p>}
+              {c.status === "resolved" ? (
+                <p className="mute sm" style={{ margin: "6px 0 0" }}>
+                  <Check aria-hidden style={{ display: "inline", width: 14, height: 14 }} /> Resolved by {c.resolved_by}: {c.resolution}
+                </p>
+              ) : canResolve ? (
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <input
+                    className={inputCls}
+                    style={{ flex: 1 }}
+                    aria-label="How it was handled"
+                    placeholder="How it was handled, e.g. asked for a revised proposal"
+                    value={text[c.id] ?? ""}
+                    onChange={(e) => setText((t) => ({ ...t, [c.id]: e.target.value }))}
+                  />
+                  <Button size="sm" loading={busy === c.id} disabled={!(text[c.id] ?? "").trim()} onClick={() => resolve(c.id)}>
+                    Mark resolved
+                  </Button>
+                </div>
+              ) : (
+                <p className="mute sm" style={{ margin: "6px 0 0" }}>Open: the assigned underwriter resolves it.</p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function ActivitySection({ d }: { d: Detail }) {
   if (!d.audit.length) return null;

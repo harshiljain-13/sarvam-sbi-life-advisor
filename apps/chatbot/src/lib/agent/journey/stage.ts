@@ -63,7 +63,7 @@ export const APPLY_STAGES: Stage[] = ["H1", "H2", "H3", "H4"];
 // Which tools each stage allows. Tools not listed for a stage are refused with the reason and the allowed moves.
 // Always allowed: reading the session, saving needs, quick replies, a quote, a callback, a status lookup.
 const ALWAYS = ["get_customer_context", "save_needs", "show_quick_replies", "get_indicative_quote", "request_human_callback",
-  "check_application_status", "show_comparison", "respond_to_offer"];
+  "check_application_status", "show_comparison", "respond_to_offer", "request_application_change"];
 const POLICY: Record<Stage, string[]> = {
   A: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
   B: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
