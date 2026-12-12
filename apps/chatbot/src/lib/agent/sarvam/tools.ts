@@ -9,6 +9,7 @@ import {
 import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
 import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
 import { collectNumbers } from "../journey/guards";
+import { factsFor, productsNamed } from "../journey/product-facts";
 import { acceptsCompareOffer, asksToCompare } from "./intents";
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
@@ -88,9 +89,13 @@ async function* flow(s: Session, t: TurnCtx, gen: AsyncGenerator<AgentEvent, unk
   }
 }
 
-export function context(s: Session, lang: Lang) {
+export function context(s: Session, lang: Lang, customerText = "") {
   const p = s.draft.productId ? byId(s.draft.productId) : undefined;
   const stage = stageOf(s);
+  // Fixed facts (type, market-linked, lock-in) for every plan in play: shortlisted, in the draft, on screen, or
+  // named by the customer this turn.
+  const inPlay = new Set<string>([...s.shortlisted, ...(s.draft.productId ? [s.draft.productId] : []), ...(s.screen?.ids ?? []),
+    ...productsNamed(customerText).map((x) => x.id)]);
   return {
     lang,
     stage,
@@ -123,6 +128,7 @@ export function context(s: Session, lang: Lang) {
       : null,
     consent: p ? (s.consentVersion !== undefined && s.consentVersion === s.draft.version ? "confirmed" : "not_confirmed") : null,
     submitted_application: s.submittedId ?? null,
+    product_facts: inPlay.size ? factsFor(inPlay) : null,
   };
 }
 

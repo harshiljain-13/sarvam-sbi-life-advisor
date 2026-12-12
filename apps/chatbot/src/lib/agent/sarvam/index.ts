@@ -206,7 +206,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // A fresh conversation (after a heavy turn) starts with a short recap; the context block carries the facts.
     const recap = s.freshConversation && s.lastReply ? `[recap] This chat continues an earlier conversation. Your last reply was: ${JSON.stringify(s.lastReply.slice(-400))}\n\n` : "";
     s.freshConversation = false;
-    const message = `[context] ${JSON.stringify(context(s, lang))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
+    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);

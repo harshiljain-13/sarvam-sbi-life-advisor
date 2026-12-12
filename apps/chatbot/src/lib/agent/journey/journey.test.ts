@@ -60,6 +60,24 @@ describe("stage", () => {
 });
 
 describe("stage gate", () => {
+  it("books a callback only when the customer wants one", () => {
+    const gate = (text: string, patch: Partial<Session> = {}) => stageGate(session({ goal: "protection", ...patch }), "request_human_callback", text, false);
+    // The KB gold set's five: product and service questions the knowledge base answers.
+    for (const q of [
+      "SBI Life ka toll free customer service number kya hai aur ye kab available hai?",
+      "SBI Life - Retire Smart Plus का टोल-फ्री कस्टमर केयर नंबर क्या है और सेवा का समय क्या है?",
+      "In SBI Life - Saral Pension, can I cancel or change the nomination in my policy?",
+      "SBI Life - Smart Platina Young Achiever me kya main maturity payout ko ek lump sum mein le sakta hoon?",
+      "Main Smart Shield Plus policy ki complaint ya grievance kaise register karun?",
+    ]) expect(gate(q)?.refused, q).toBe(true);
+    for (const q of [
+      "Talk to a human", "Human advisor se baat karein", "मानव सलाहकार से बात करें", "मानवी सल्लागाराशी बोला", "மனித ஆலோசகருடன் பேசுங்கள்",
+      "Can someone call me tomorrow?", "kisi advisor se baat karni hai", "मुझे किसी व्यक्ति से बात करनी है", "My father passed away last week",
+    ]) expect(gate(q), q).toBeNull();
+    expect(gate("haan please", { lastReply: "Hum is par pakka nahi hain. Kya aap chahenge ki SBI Life advisor aapko call kare?" })).toBeNull();
+    expect(gate("haan please", { lastReply: "Smart Shield Plus aapke liye sahi hai. Aage badhein?" })?.refused).toBe(true);
+    expect(gate("ok", { reuploads: { id: 2 } })).toBeNull();
+  });
   it("refuses submit before review", () => {
     const r = stageGate(session({ goal: "protection" }), "submit_application", "submit it", false);
     expect(r?.refused).toBe(true);
