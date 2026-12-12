@@ -30,10 +30,9 @@ aliases:
 known_tools:
   agent: [get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
           show_cover_picker, get_indicative_quote, continue_application, submit_application,
-          check_application_status, respond_to_offer, request_human_callback,
-          request_application_change]
-  server: [create_application, get_application_status, submit_requested_info, submit_offer_response, _usage, _ui_event,
-           _state]
+          check_application_status, respond_to_offer, request_application_change, request_human_callback]
+  server: [create_application, get_application_status, submit_requested_info, submit_offer_response, record_change_request,
+           _usage, _ui_event, _state]
 
 # What each log signal says about the stage. A tool only counts when it succeeded and was not refused.
 tool_stage:
@@ -49,6 +48,8 @@ tool_stage:
   check_application_status: I
   respond_to_offer: I
   submit_offer_response: I
+  request_application_change: I
+  record_change_request: I
   request_human_callback: X
 
 widget_stage:
@@ -106,7 +107,7 @@ compare_words: [compare, comparison, difference, differ, versus, " vs ", "which 
 
 # Internal names that must never reach the customer. Matched case-insensitively in assistant text.
 internal_label_patterns:
-  - '\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|respond_to_offer|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status|submit_offer_response)\b'
+  - '\b(?:show_plan_cards|show_comparison|show_cover_picker|show_quick_replies|ask_date_of_birth|save_needs|get_customer_context|get_indicative_quote|continue_application|submit_application|check_application_status|request_application_change|respond_to_offer|request_human_callback|recommend_plans|compare_plans|create_application|get_application_status|submit_offer_response)\b'
   - '\bUW-[A-Z]{2,4}-\d{2}[A-Z]?\b'          # underwriting rule ids
   - '\b(?:best_fit|product_id|income_band|tobacco_use|shown_to_customer|confirm_token|draft_version)\b'
   - '\b(?:smart-shield-plus|eshield-insta|smart-platina-plus|ewealth-plus|smart-platina-young-achiever|smart-scholar-plus|smart-annuity-plus|retire-smart-plus)\b'

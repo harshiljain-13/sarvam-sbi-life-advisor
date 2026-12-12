@@ -58,8 +58,9 @@ or weight), UW-MED-03 (a typed condition no rule recognises) and UW-OCC-02 (a ty
 list). The last two mean the engine never approves on free text it cannot read.
 
 **After the fixes** (173 cases): 0 unsafe approvals, 100% referral recall, 0 over-referrals, live-change test passes.
-One outcome is still too lenient: "दिल की बीमारी" (heart disease typed in Hindi) is referred to a person instead of
-declined. The 12 fresh cases were written after the word-list fixes, to check whether those fixes generalise. They did not:
+One outcome was still too lenient: "दिल की बीमारी" (heart disease typed in Hindi) was referred to a person instead of
+declined. Fixed 2026-12-12 (Harshil's go): Hindi/Hinglish heart phrases ("दिल की/का/के", "dil ki/ka", "हार्ट", stent,
+angioplasty) now count as a heart condition; 185/185 outcomes right. The 12 fresh cases were written after the word-list fixes, to check whether those fixes generalise. They did not:
 word lists missed 6 of the 12 (typos such as "diabities", slang, "CRPF jawan"), all as unsafe approvals. No words
 were added for them. Instead the two free-text rules (UW-MED-03, UW-OCC-02) were added, so text the engine cannot
 read goes to a person. All 6 are now referred, with a "typed in" reason rather than the specific one.

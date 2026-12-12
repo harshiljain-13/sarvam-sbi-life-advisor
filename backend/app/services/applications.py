@@ -10,6 +10,7 @@ from ..catalog import product
 from ..models import (
     Application,
     ApplicationVersion,
+    ChangeRequest,
     Customer,
     CustomerMessage,
     Document,
@@ -192,6 +193,46 @@ def customer_offer_response(db: Session, app: Application, accept: bool, actor: 
     return app
 
 
+def add_change_request(db: Session, app: Application, kind: str, details: str, actor: str) -> ChangeRequest:
+    """A verified customer asked to change a submitted application. Recorded for the underwriter; the form and the
+    engine verdict stay as submitted until the underwriter acts."""
+    if kind not in m.CHANGE_KINDS:
+        raise HTTPException(422, f"Unknown change: {kind}")
+    if app.status in (m.DRAFT, m.CONFIRMED):
+        raise HTTPException(409, "A draft can be edited directly")
+    if app.status == m.REJECTED:
+        raise HTTPException(409, "This application was not approved; a new application is needed")
+    cr = ChangeRequest(application_id=app.id, kind=kind, details=details.strip()[:1000],
+                       material=kind in m.MATERIAL_CHANGES)
+    app.change_requests.append(cr)
+    db.flush()
+    audit.record(db, "customer.change_requested", "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"kind": kind, "details": cr.details[:200],
+                                                               "material": cr.material})
+    return cr
+
+
+def resolve_change_request(db: Session, app: Application, cr_id: int, staff: StaffUser, resolution: str) -> ChangeRequest:
+    cr = next((c for c in app.change_requests if c.id == cr_id), None)
+    if not cr:
+        raise HTTPException(404, "Change request not found")
+    if cr.status != "open":
+        raise HTTPException(409, "Already resolved")
+    if not resolution.strip():
+        raise HTTPException(422, "Say how it was handled")
+    cr.status, cr.resolution, cr.resolved_by, cr.resolved_at = "resolved", resolution.strip()[:1000], staff.name, now()
+    audit.by_staff(db, staff, "change_request.resolved", "application", app.id,
+                   after={"id": cr.id, "kind": cr.kind, "resolution": cr.resolution[:200]})
+    return cr
+
+
+def change_request_out(c: ChangeRequest) -> dict[str, Any]:
+    return {"id": c.id, "kind": c.kind, "details": c.details, "material": c.material, "status": c.status,
+            "resolution": c.resolution, "resolved_by": c.resolved_by,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+            "resolved_at": c.resolved_at.isoformat() if c.resolved_at else None}
+
+
 def pick_up(db: Session, app: Application, staff: StaffUser, *, reassign_to: StaffUser | None = None) -> Application:
     target = reassign_to or staff
     if reassign_to and staff.role != "admin":
@@ -305,7 +346,8 @@ def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note
     if offer:
         default = messages.counter_offer(app.lang, app.id, app.sum_assured, offer["sum_assured"], offer["premium"])
     else:
-        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items)
+        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items,
+                                           cover=app.sum_assured if action == "approve" else None)
     text = (customer_message or "").strip() or default
     target = {"approve": m.APPROVED, "reject": m.REJECTED, "request_info": m.AWAITING_CUSTOMER,
               "counter_offer": m.AWAITING_CUSTOMER}[action]
@@ -371,4 +413,5 @@ def customer_view(app: Application) -> dict[str, Any]:
                         if (o := app.info_request.get("offer")) else None}
         if app.status == m.AWAITING_CUSTOMER and app.info_request else None,
         "lastMessage": chat[-1].text if chat else None,
+        "changeRequests": [{"kind": c.kind, "status": c.status} for c in app.change_requests],
     }

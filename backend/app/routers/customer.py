@@ -1,7 +1,7 @@
 """Customer API. Called only by the chatbot's server routes (X-Service-Key), never from a browser."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
@@ -58,6 +58,12 @@ class DocumentIn(BaseModel):
 class ReplyIn(BaseModel):
     mobile: str
     text: str = ""
+
+
+class ChangeIn(BaseModel):
+    mobile: str
+    kind: str
+    details: str = ""
 
 
 class OfferResponseIn(BaseModel):
@@ -123,13 +129,49 @@ def respond_to_offer(app_id: str, body: OfferResponseIn, db: Session = Depends(g
     return svc.customer_view(app)
 
 
+@router.post("/applications/{app_id}/change-requests")
+def request_change(app_id: str, body: ChangeIn, db: Session = Depends(get_db)):
+    """A verified customer asks to change a submitted application. Recorded for the underwriter, never applied."""
+    app = _owned(db, app_id, body.mobile)
+    cr = svc.add_change_request(db, app, body.kind, body.details, body.mobile)
+    db.commit()
+    return svc.change_request_out(cr)
+
+
+LOOKUP_TRIES = 3
+LOOKUP_LOCK = timedelta(minutes=15)
+
+
+def _lookup_lock(db: Session, app_id: str) -> KVState:
+    key = f"lookup_fail:{app_id.upper()}"
+    row = db.get(KVState, key)
+    if not row:
+        row = KVState(key=key, value={"fails": 0, "until": None})
+        db.add(row)
+    return row
+
+
 @router.get("/applications/{app_id}/status")
 def application_status(app_id: str, dob: str | None = None, mobile: str | None = None, db: Session = Depends(get_db)):
-    """Lookup by app ID needs the matching DOB or mobile (the chatbot's fallback when OTP is not used)."""
-    app = svc.get(db, app_id)
-    view = svc.customer_view(app)
-    if not ((dob and dob == view["dob"]) or (mobile and mobile == app.customer.mobile)):
-        raise HTTPException(404, "Application not found")
+    """Lookup by app ID needs the matching DOB or mobile (the chatbot's fallback when OTP is not used).
+    Application IDs are sequential, so 3 wrong dates of birth for one ID lock it for 15 minutes (423). A locked ID
+    answers 423 even to the right date of birth. Unknown IDs answer 404 like a wrong date of birth."""
+    lock = _lookup_lock(db, app_id)
+    until = lock.value.get("until")
+    if until and datetime.fromisoformat(until) > now():
+        db.rollback()
+        raise HTTPException(423, "Too many wrong tries; try again later or verify with OTP")
+    app = db.get(Application, app_id.upper()) or db.get(Application, app_id)
+    view = svc.customer_view(app) if app else None
+    if not view or not ((dob and dob == view["dob"]) or (mobile and mobile == app.customer.mobile)):
+        fails = int(lock.value.get("fails", 0)) + 1
+        lock.value = {"fails": 0, "until": (now() + LOOKUP_LOCK).isoformat()} if fails >= LOOKUP_TRIES \
+            else {"fails": fails, "until": None}
+        db.commit()
+        raise HTTPException(423 if fails >= LOOKUP_TRIES else 404, "Application not found")
+    if lock.value.get("fails"):
+        lock.value = {"fails": 0, "until": None}
+    db.commit()
     return view
 
 

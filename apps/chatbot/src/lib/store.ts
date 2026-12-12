@@ -18,6 +18,7 @@ export type Application = {
   history: { status: AppStatus; at: string }[];
   customerReason?: string;
   infoRequest?: InfoRequest | null;
+  changeRequests?: { kind: string; status: string }[];
   lastMessage?: string | null;
   details: Record<string, string>;
   dob: string;
@@ -95,6 +96,9 @@ export type Session = {
   reuploads?: Record<string, number>;
   // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.
   freshConversation?: boolean;
+  // Application ID + date of birth lookups: wrong tries in this chat, and when the pause ends (3 tries, 15 minutes).
+  lookupFails?: number;
+  lookupLockedUntil?: number;
   // A section edited from the review card goes straight back to review once saved.
   returnToReview?: boolean;
   // A lower-cover offer shown in this chat and not answered yet (from the backend's offer, never the model).

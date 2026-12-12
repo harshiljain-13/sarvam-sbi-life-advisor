@@ -85,3 +85,11 @@ def test_reassess_on_live_rules(client, uw):
     assert r.status_code == 200 and r.json()["verdict"] == "refer"
     d = client.get(f"/v1/staff/applications/{app_id}", headers=uw).json()
     assert d["live_preview"] is None and "assessment.rerun" in {e["event_type"] for e in d["audit"]}
+
+
+def test_approval_message_names_the_final_cover(client, uw):
+    app_id, version = new_application(client, mobile="9000000199", session_id="sess-offer-99")
+    submit(client, app_id, version, "9000000199")
+    client.post(f"/v1/staff/applications/{app_id}/pick-up", headers=uw)
+    p = client.post(f"/v1/staff/applications/{app_id}/message-preview", headers=uw, json={"action": "approve"}).json()
+    assert "lakh)" in p["english"] or "crore)" in p["english"]

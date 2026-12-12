@@ -97,6 +97,7 @@ def queue_row(a: Application, sla_hours: int) -> dict[str, Any]:
         "sla_breached": bool(open_ and due and due < datetime.now(UTC)), "status": a.status,
         "assignee": {"id": a.assignee.id, "name": a.assignee.name} if a.assignee else None,
         "info_answered": bool(a.info_request and a.info_request.get("answered_at")),
+        "open_change_requests": sum(1 for c in a.change_requests if c.status == "open"),
     }
 
 
@@ -209,6 +210,7 @@ def application_detail(app_id: str, staff: StaffUser = Depends(current_staff), d
         "offer": svc.offer_for(a) if a.status in OPEN else None,
         "live_preview": svc.live_preview(db, a),
         "reject_reasons": messages.REJECT_REASON_LABELS, "info_items": messages.INFO_ITEM_LABELS,
+        "change_requests": [svc.change_request_out(c) for c in a.change_requests],
     }
 
 
@@ -252,6 +254,21 @@ def decide(app_id: str, body: DecisionIn, staff: StaffUser = Depends(current_sta
     return {"status": a.status, "override": d.override, "customer_message": d.customer_message}
 
 
+class ResolveChangeIn(BaseModel):
+    resolution: str
+
+
+@router.post("/applications/{app_id}/change-requests/{cr_id}/resolve")
+def resolve_change(app_id: str, cr_id: int, body: ResolveChangeIn, staff: StaffUser = Depends(current_staff),
+                   db: Session = Depends(get_db)):
+    a = svc.get(db, app_id)
+    if a.assignee_id != staff.id and staff.role != "admin":
+        raise HTTPException(403, "Only the assigned underwriter or an admin can resolve this")
+    cr = svc.resolve_change_request(db, a, cr_id, staff, body.resolution)
+    db.commit()
+    return svc.change_request_out(cr)
+
+
 @router.post("/applications/{app_id}/reassess")
 def reassess(app_id: str, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     a = svc.get(db, app_id)
@@ -275,7 +292,11 @@ def message_preview(app_id: str, body: PreviewIn, _: StaffUser = Depends(current
         if body.action == "counter_offer":
             o = svc.offer_for(a)
             return messages.counter_offer(lang, a.id, a.sum_assured, o["sum_assured"], o["premium"]) if o else ""
-        return messages.default_message(body.action, lang, a.id, a.product_name, body.reason_code, body.items)
+        ir = a.info_request or {}
+        accepted = ir.get("offer") if ir.get("offer_response") == "accepted" else None
+        cover = (accepted or {}).get("sum_assured") or a.sum_assured
+        return messages.default_message(body.action, lang, a.id, a.product_name, body.reason_code, body.items,
+                                        cover=cover if body.action == "approve" else None)
 
     return {"lang": a.lang, "text": text(a.lang), "english": text("en")}
 

@@ -65,7 +65,8 @@ NOT_HAZARDOUS = ("navy blue", "pilot project", "pilot program", "pilot programme
 MATCHERS = {
     "has_diabetes": ("diabetes", "diabetic", "sugar", "मधुमेह", "डायबिटीज", "शुगर", "நீரிழிவு", "சர்க்கரை நோய்"),
     "has_hypertension": ("blood pressure", "hypertension", "bp", "रक्तचाप", "रक्तदाब", "बीपी", "இரத்த அழுத்தம்"),
-    "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய"),
+    "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய", "दिल की", "दिल का", "दिल के", "dil ki",
+                            "dil ka", "हार्ट", "stent", "स्टेंट", "angioplasty", "एंजियोप्लास्टी"),
     "has_cancer": ("cancer", "कैंसर", "tumour", "tumor", "कर्करोग", "புற்றுநோய்"),
 }
 # A condition word right after one of these, or right before one of the AFTER words, is a denial, not a disclosure:
