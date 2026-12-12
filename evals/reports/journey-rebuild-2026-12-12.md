@@ -28,13 +28,17 @@ opened; and the premium guard cut brochure figures out of cited answers, so cust
 was discarded: the old chat server was still holding the port, so it re-tested the old code. Run 3 is the result
 above.
 
-### What still fails (9 conversations)
+### What still fails (9 conversations in run 3; 8 after the runner fix)
 
-- **J28-02, J29-01: a runner limitation, not Disha.** The runner fills form fields it does not know with the
-  first option (`evals/runner/run.py`, `fill`). The proposal form's new tobacco question is unknown to it, so
-  every simulated customer answers "Yes" there, the premium jumps, and the customer asks for a person. Fixing
-  this needs one line in the runner (`"tobacco": opt(f, 0 if smoker else 1)`), which is outside what this work
-  may edit.
+- **J28-02, J29-01: a runner limitation, now fixed.** The runner filled form fields it did not know with the
+  first option, so every simulated customer answered "Yes" to the new tobacco question. Harshil approved a
+  one-line runner fix (answer from the persona, with a test). Re-run of the two scenarios
+  (run 20261212-0855-tobacco-rerun): the review now shows the right answer for both; **J28-02 passes**. J29-01
+  still ends in a callback, for another reason: the customer asked whether PAN could be uploaded later, the
+  knowledge base had no answer, and the customer asked for a person. With J28-02, the smoke result is
+  **22 / 30**. That run also showed Disha describing eShield Insta as market-linked with a 5-year lock-in, which
+  is wrong (it is a term plan); the grader does not check product facts, so this needs the KB gold set or the
+  judge.
 - **Customer asks for a person after Disha cannot give an exact figure** (J14-01, J15-01, J19-04, J47-01):
   guaranteed-income amounts, annuity payouts, ULIP charges and maturity values are not in the quote tool, and
   Disha correctly will not invent them. These need the calculators in the quote tool, not prompt changes.

@@ -81,6 +81,16 @@ def test_hands_fill_form_from_persona():
     assert "conditionsOther" not in out
 
 
+def test_hands_answer_tobacco_from_persona():
+    s = _session()
+    s.http.get = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))
+    field = [{"key": "tobacco", "type": "select", "options": ["Yes", "No"]}]
+    s.persona = {**s.persona, "smoker": False}
+    assert s.fill(field)["tobacco"] == "No"
+    s.persona = {**s.persona, "smoker": True}
+    assert s.fill(field)["tobacco"] == "Yes"
+
+
 def test_describe_covers_every_card_kind():
     kinds = {"chips": {"options": []}, "plans": {"plans": []}, "compare": {"columns": [], "rows": []},
              "cover": {"productName": "X", "cover": 1, "minCover": 1, "maxCover": 2, "term": 10}, "dob": {}, "otp": {},
