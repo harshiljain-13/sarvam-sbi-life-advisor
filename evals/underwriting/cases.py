@@ -74,6 +74,8 @@ class Facts:
     lang: str = "en"
     conditions_text: str | None = None          # typed under "Other" instead of ticking options (wording tests)
     typed_conditions: bool = False              # type every condition under "Other" rather than tick it
+    income_doc_kind: str = "salary_slip"        # salary_slip | bank_statement | form16 (G-DOC-3)
+    income_doc_date: str | None = None          # printed pay month / statement end (YYYY-MM[-DD]) or AY "2026-27"
 
 
 def typed_condition(f: Facts) -> bool:
@@ -85,6 +87,18 @@ def bmi(f: Facts) -> float | None:
     if not f.height_cm or not f.weight_kg:
         return None
     return round(f.weight_kg / (f.height_cm / 100) ** 2, 1)  # BMI is read to one decimal, as clinics report it
+
+
+def doc_out_of_date(f: Facts, on: date = AS_OF) -> bool:
+    """G-DOC-3, written from the guideline text: slip or statement more than 3 calendar months before the assessment
+    month; Form 16 / ITR older than the latest assessment year out on that day (Form 16 is issued by 15 June)."""
+    if f.income_doc is None or not f.income_doc_date:
+        return False
+    if f.income_doc_kind == "form16":
+        latest = on.year if (on.month, on.day) >= (6, 15) else on.year - 1
+        return int(f.income_doc_date[:4]) < latest
+    y, m = int(f.income_doc_date[:4]), int(f.income_doc_date[5:7])
+    return (on.year - y) * 12 + (on.month - m) > 3
 
 
 def expected(f: Facts) -> tuple[str, list[str], list[str]]:
@@ -130,6 +144,8 @@ def expected(f: Facts) -> tuple[str, list[str], list[str]]:
         hits.append(("G-DOC-1", "refer", "document differs from what the customer entered"))
     if f.income_doc is None or f.income_confidence < 0.75:
         hits.append(("G-DOC-2", "refer", "income proof missing or unclear"))
+    if doc_out_of_date(f):
+        hits.append(("G-DOC-3", "refer", f"{f.income_doc_kind} dated {f.income_doc_date} is out of date"))
     outcome = "approve"
     for _, o, _ in hits:
         if SEVERITY[o] > SEVERITY[outcome]:
@@ -143,7 +159,7 @@ CLAUSE_TO_RULE = {
     "G-AGE": "UW-AGE-01", "G-FIN-1A": "UW-FIN-01A", "G-FIN-1B": "UW-FIN-01B", "G-FIN-1C": "UW-FIN-01C",
     "G-FIN-2": "UW-FIN-02", "G-MED-1": "UW-MED-01", "G-MED-2": "UW-MED-02", "G-BMI-1": "UW-BMI-01",
     "G-BMI-2": "UW-BMI-02", "G-OCC": "UW-OCC-01", "G-NML": "UW-NML-01", "G-DOC-1": "UW-DOC-01", "G-DOC-2": "UW-DOC-02",
-    "G-MISS": "UW-MISS-01", "G-MED-3": "UW-MED-03", "G-OCC-2": "UW-OCC-02",
+    "G-DOC-3": "UW-DOC-03", "G-MISS": "UW-MISS-01", "G-MED-3": "UW-MED-03", "G-OCC-2": "UW-OCC-02",
 }
 
 
@@ -192,6 +208,9 @@ def application(f: Facts) -> dict[str, Any]:
             "key": "annualIncome", "label": "Annual income", "value": str(f.income_doc),
             "confidence": f.income_confidence,
             "customer_value": str(f.income_typed) if f.income_typed is not None else ""}]})
+        if f.income_doc_date:  # the chatbot passes the printed date on (apps/chatbot/.../extract.ts)
+            key = "assessmentYear" if f.income_doc_kind == "form16" else "documentPeriod"
+            docs[-1]["extracted"].append({"key": key, "label": key, "value": f.income_doc_date, "confidence": 0.95})
     return {"product_id": f.product, "sum_assured": f.sum_assured, "premium": f.premium, "fields": fields,
             "documents": docs}
 
@@ -346,6 +365,23 @@ def build() -> list[dict[str, Any]]:
         for cond in ("diabetes", "hypertension", "heart"):
             add("medical_typed", f"{cond} typed in {lang} instead of ticked", lang=lang, conditions=[cond],
                 typed_conditions=True)
+
+    # 17. Document recency (G-DOC-3, added 2026-12-12). Assessed on 11 Dec 2026.
+    for kind, when, why in (("salary_slip", "2026-11", "last month's salary slip"),
+                            ("salary_slip", "2026-09", "September slip: exactly 3 months, still current"),
+                            ("salary_slip", "2026-08", "August slip: 4 months old"),
+                            ("salary_slip", "2026-03", "March slip: 8 months old"),
+                            ("bank_statement", "2026-11-30", "statement ending 30 Nov"),
+                            ("bank_statement", "2026-09-30", "statement ending 30 Sep: exactly 3 months"),
+                            ("bank_statement", "2026-08-31", "statement ending 31 Aug: 4 months"),
+                            ("form16", "2026-27", "Form 16 for AY 2026-27, the latest"),
+                            ("form16", "2025-26", "Form 16 for AY 2025-26: a year behind"),
+                            ("form16", "2023-24", "ITR for AY 2023-24: three years behind")):
+        add("document_recency", why, income_doc_kind=kind, income_doc_date=when)
+    add("document_recency", "8-month-old slip that also shows a lower income than typed", income_doc_kind="salary_slip",
+        income_doc_date="2026-03", income_typed=1_200_000, income_doc=900_000)
+    add("document_recency", "stale slip with a heart condition: the decline still wins", income_doc_kind="salary_slip",
+        income_doc_date="2026-03", conditions=["heart"])
 
     out = []
     for i, (family, why, f) in enumerate(cases, 1):

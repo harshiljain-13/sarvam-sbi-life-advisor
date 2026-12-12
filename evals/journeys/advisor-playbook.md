@@ -1,6 +1,6 @@
 # Good-advisor playbook (the standard Disha is judged against)
 
-This is what a good human SBI Life advisor does. Every customer-journey scenario is graded against it. The LLM judge receives this file as its rubric. Rules marked **[assumption]** are our own synthetic policy, not SBI Life's.
+This is what a good human SBI Life advisor does. Every customer-journey scenario is graded against it. The LLM judge receives this file as its rubric. Rules marked **[assumption]** are our own synthetic policy, not SBI Life's: the KB was searched for them and has no SBI Life figure (see `docs/decisions/advisor-assumptions.md`).
 
 ## 1. Stages of a sales conversation
 
