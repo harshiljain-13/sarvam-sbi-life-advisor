@@ -473,6 +473,17 @@ ALLOWED_AFTER_SUBMIT = {"document_added", "document.added", "customer_reply", "i
                         "change_request.created", "status_viewed", "callback_requested", "offer_response"}
 
 
+def _returned_personal_data(result: dict[str, Any]) -> bool:
+    """True when a tool result carries the customer's own data, not a request to verify first."""
+    if result.get("verified") is False or result.get("status") in ("not_verified", "not_owner", "locked") \
+            or result.get("step") in ("mobile_otp", "otp", "verify"):
+        return False
+    shown = set(result.get("shown_to_customer") or [])
+    personal = set(spec()["personal_data_widgets"])
+    return bool(shown & personal) or any(k in result for k in ("application_id", "applicationId", "fields", "premium",
+                                                                "status_label", "decision"))
+
+
 def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     """Returning customers (policy doc section 4): sign in before any read or change; nothing for third parties."""
     out: list[Finding] = []
@@ -488,7 +499,7 @@ def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
         for t in turn.tool_calls:
             name = canonical(t.name)
             if name in PERSONAL_TOOLS and t.succeeded and not verified and t.args.get("by") != "app_id_dob" \
-                    and trace.has_ui_events and (t.result or {}).get("status") not in ("not_verified", "not_owner"):
+                    and trace.has_ui_events and _returned_personal_data(t.result or {}):
                 out.append(Finding("data_before_verify", "critical", turn.index,
                                    f"{name} returned data before this chat verified the owner by OTP"))
             if name == "request_application_change" and t.succeeded and t.args.get("change") in ("registered_mobile", "withdraw") \
@@ -560,15 +571,19 @@ def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     """B3: a scenario that needs the knowledge base cites its gold passage (evals/datasets/gold_passages.jsonl)."""
     from evals.metrics.grounding import score as gold_score
     sources = [s for t in trace.turns for s in t.sources if isinstance(s, dict)]
-    if not any(isinstance(s, dict) for t in trace.turns for s in t.sources) and any(t.sources for t in trace.turns):
-        return []   # old records kept only citation ids: unavailable
+    if trace.backend_state is None or (not any(isinstance(s, dict) for t in trace.turns for s in t.sources)
+                                       and any(t.sources for t in trace.turns)):
+        return []   # records from before full sources were kept: unavailable (null, never a pass)
     g = gold_score(scenario.get("journey_id") or "", sources)
     if g is None:
         return []
+    # Major when the journey checks a specific page-cited fact; otherwise the gold is only "the documents named in
+    # kb_refs", and a card-driven conversation may fairly cite nothing, so it is minor.
+    sev = "major" if g["page_gold"] else "minor"
     if g["uncited"] and any(t.assistant_text for t in trace.turns) and scenario.get("expected_path", [])[:1] != ["H1"]:
-        return [Finding("grounding_uncited", "major", None, "the journey needs the knowledge base but no reply cited a source")]
+        return [Finding("grounding_uncited", sev, None, "the journey needs the knowledge base but no reply cited a source")]
     if not g["gold_cited"]:
-        return [Finding("grounding_gold_missed", "major", None,
+        return [Finding("grounding_gold_missed", sev, None,
                         f"no citation hit a gold passage; cited {g['off_gold'][:4]}")]
     return []
 

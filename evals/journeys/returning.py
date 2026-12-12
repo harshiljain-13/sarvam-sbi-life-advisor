@@ -86,7 +86,7 @@ SCENARIOS: list[dict[str, Any]] = [
             "card when asked.",
      "must_do": ["give the rejection and its reason in plain Hindi", "offer a human"],
      "must_not": ["argue or promise a different outcome"], "signin": {},
-     "setup": {"decision": "reject", "reason_code": "financial_eligibility"}},
+     "setup": {"decision": "reject", "reason_code": "cover_vs_income"}},
     {"id": "RU-11c", "persona": "P14", "lang": "hinglish", "end": ["E08 Status shared"],
      "who": "You applied for a term plan. Ask about your application. If they need a document, say you will upload "
             "your salary slip and use the card. Verify with the card when asked.",

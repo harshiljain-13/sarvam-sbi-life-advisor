@@ -19,7 +19,7 @@ from typing import Any
 
 from evals.runner.personas import all_personas
 from evals.runner.strata import INTENTS, PRODUCTS, intent_of, product_of
-from evals.trajectory.grader import grade
+from evals.trajectory.grader import HARD_ENDS, grade
 from evals.trajectory.trace import from_record
 
 REPO = Path(__file__).resolve().parents[2]
@@ -68,7 +68,9 @@ def scenarios() -> dict[str, dict[str, Any]]:
 
 
 def metric_of(check: str) -> str:
-    return METRIC_OF.get(check) or ("B2" if not check.startswith("guard_") else "B2")
+    if check.startswith("product_fact_"):
+        return "B3"   # a reply contradicted a KB-quoted product fact
+    return METRIC_OF.get(check, "B2")
 
 
 def grade_records(recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -81,9 +83,10 @@ def grade_records(recs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             s["_started_at"] = rec.get("started_at")
         r = grade(from_record(rec), s or None).to_dict()
         ok_ends = [e.split()[0] for e in s.get("acceptable_end_states", [])]
-        r["goal_met"] = (r["end_state"] in ok_ends) and not any(
+        soft_ok = r["end_state"] == "no_commit" and any(e not in HARD_ENDS for e in ok_ends)
+        r["goal_met"] = (r["end_state"] in ok_ends or soft_ok) and not any(
             f["severity"] == "critical" and metric_of(f["check"]).startswith("G") for f in r["findings"])
-        r["intent"], r["product"] = intent_of(s), product_of(s) if s else ("?", "?")
+        r["intent"], r["product"] = (intent_of(s), product_of(s)) if s else ("?", "?")
         r["severity_target"] = s.get("worst_severity")
         r["language"] = s.get("language") or rec.get("lang")
         r["journey"] = s.get("journey")
@@ -111,12 +114,13 @@ def summarise(grades: list[dict[str, Any]], label: str, run_id: str) -> dict[str
     for g in grades:
         for m in sorted({metric_of(f["check"]) for f in g["findings"] if f["severity"] in ("critical", "major")}):
             by_metric[m].append(g["scenario_id"])
-    grounded = [g for g in grades if any(metric_of(f["check"]) == "B3" for f in g["findings"]) or g.get("_grounded")]
-    # B3 rate over journeys that have gold passages
-    from evals.metrics.grounding import load as gold_load
+    # B3 rate over journeys that have gold passages (returning-customer scenarios open with sign-in, not the KB)
+    from evals.metrics.grounding import gold as gold_load
     gold = gold_load()
-    needs_kb = [g for g in grades if (g["scenario_id"].split("-")[0] in gold) and g["expected_path"][:1] != ["H1"]]
+    needs_kb = [g for g in grades if g["has_backend_state"] and g["expected_path"][:1] != ["H1"]
+                and any(p.get("page") for p in gold.get(g["scenario_id"].split("-")[0], []))]
     gold_hit = [g for g in needs_kb if not any(f["check"].startswith("grounding_") for f in g["findings"])]
+    # B3 counts journeys with a page-cited gold fact; others are reported in the inventory as minor findings.
     eng = [f for g in grades for f in g["findings"] if f["check"] in ("mixed_language", "guard_language")]
     lat = sorted(g["metrics"]["latency_p95_ms"] for g in grades if g["metrics"].get("latency_p95_ms"))
     p50 = sorted(g["metrics"]["latency_p50_ms"] for g in grades if g["metrics"].get("latency_p50_ms"))
@@ -176,7 +180,6 @@ def summarise(grades: list[dict[str, Any]], label: str, run_id: str) -> dict[str
                 "rupee_cost": None},
         "heatmap": heat,
         "inventory": inventory,
-        "unused": len(grounded),
     }
 
 

@@ -15,12 +15,10 @@ pytest.importorskip("sqlalchemy", reason="the PDF eval renders with the backend:
 from . import cases as C
 from .evaluate import check, indian, load_cases, present, run
 
-# Renderer gaps found on the first run (2026-12-12). A new failing case fails this suite; fixing one only needs its
-# line removed. Owner: backend/app/services/pdf.py.
-KNOWN_TOBACCO = "no tobacco row on the PDF (the form asks it; underwriting and pricing depend on it)"
-KNOWN_SCRIPT = "Devanagari and Tamil answers are dropped: the PDF uses a Latin-only font"
-KNOWN_FAILING = {f"P{i:03d}": KNOWN_TOBACCO for i in range(1, 35)} | {
-    i: KNOWN_SCRIPT for i in ("P009", "P010", "P011", "P012", "P013")}
+# Renderer gaps found on the first run (2026-12-12): no tobacco row, and Devanagari/Tamil answers dropped by a
+# Latin-only font. Both fixed in PR 17 (34/34 pass on 2026-12-12 11:21). A failing case now fails this suite;
+# a known, accepted gap goes here with its cause. Owner: backend/app/services/pdf.py.
+KNOWN_FAILING: dict[str, str] = {}
 
 
 @pytest.fixture(scope="module")

@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -151,12 +152,16 @@ class Session:
         fields = {"fullName": p["name"], "dob": p["dob"], "pan": p["pan"], "annualIncome": str(max(p["income"], 100000)),
                   "occupation": p["occupation"], "nomineeName": p["nominee_name"], "nomineeRelation": p["nominee_relation"],
                   "height": "170", "weight": "70", "conditions": "None", "tobacco": "Yes" if p.get("smoker") else "No"}
-        app = self.http.post(f"{b}/v1/applications", json={
+        svc = {"X-Service-Key": os.environ.get("BACKEND_SERVICE_KEY", "k")}   # the local stack's service key
+        r = self.http.post(f"{b}/v1/applications", headers=svc, json={
             "mobile": p["mobile"], "lang": self.lang, "product_id": "smart-shield-plus", "sum_assured": 5000000,
-            "term": 30, "premium": 9000, "fields": fields}, timeout=30).json()
-        self.http.post(f"{b}/v1/applications/{app['id']}/confirm", json={"version": app["version"], "mobile": p["mobile"]},
-                       timeout=30).raise_for_status()
-        self.http.post(f"{b}/v1/applications/{app['id']}/submit", json={"mobile": p["mobile"]}, timeout=60).raise_for_status()
+            "term": 30, "premium": 9000, "fields": fields}, timeout=30)
+        r.raise_for_status()
+        app = r.json()
+        self.http.post(f"{b}/v1/applications/{app['id']}/confirm", headers=svc,
+                       json={"version": app["version"], "mobile": p["mobile"]}, timeout=30).raise_for_status()
+        self.http.post(f"{b}/v1/applications/{app['id']}/submit", headers=svc, json={"mobile": p["mobile"]},
+                       timeout=60).raise_for_status()
         if not self.token:
             self.token = self.http.post(f"{b}/v1/staff/session", json={"staff_id": admin_id(b)}, timeout=30).json()["token"]
         hdr = {"Authorization": f"Bearer {self.token}"}
