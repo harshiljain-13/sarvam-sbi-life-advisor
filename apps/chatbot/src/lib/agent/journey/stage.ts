@@ -37,7 +37,7 @@ export function stageOf(s: Session | undefined): Stage {
   return "A";
 }
 
-export type Fact = "goal" | "date_of_birth" | "income_band" | "dependants" | "risk_appetite" | "horizon_years" | "tobacco_use";
+export type Fact = "goal" | "date_of_birth" | "income_band" | "dependants" | "risk_appetite" | "horizon_years" | "tobacco_use" | "existing_cover";
 
 // The facts Disha needs before recommending, in the playbook's discovery order.
 export function missingFacts(s: Session): Fact[] {
@@ -49,6 +49,9 @@ export function missingFacts(s: Session): Fact[] {
   if (s.goal && MARKET_LINKED_GOALS.has(s.goal)) {
     if (!s.riskAppetite) out.push("risk_appetite");
     if (s.horizonYears === undefined) out.push("horizon_years");
+    // A family that depends on them and no known life cover: protection may come first (rankPlans), so ask once.
+    // Live run 12 Dec: a customer with twins, a home loan and no cover was shown two savings plans first.
+    if (s.family && s.family !== "none" && s.existingCover === undefined) out.push("existing_cover");
   }
   return out;
 }

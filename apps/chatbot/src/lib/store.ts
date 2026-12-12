@@ -89,6 +89,9 @@ export type Session = {
   riskAppetite?: "low" | "medium" | "high";
   horizonYears?: number;
   existingCover?: number;
+  // The income the customer stated, in rupees, when they gave a figure (the form is pre-filled only from this,
+  // never from the band's midpoint).
+  annualIncome?: number;
   plansShown?: boolean;
   endedThisTurn?: boolean;
   // Rupee amounts tools and cards produced, plus the customer's own numbers: the premium guard allows only these.

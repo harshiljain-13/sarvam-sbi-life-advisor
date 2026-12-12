@@ -218,6 +218,12 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (a.horizon_years !== undefined && a.horizon_years !== null && Number.isInteger(hz) && hz >= 0 && hz <= 60) { s.horizonYears = hz; saved.push("horizon_years"); }
     const ec = Number(a.existing_cover);
     if (a.existing_cover !== undefined && a.existing_cover !== null && Number.isFinite(ec) && ec >= 0 && ec <= 1e10) { s.existingCover = Math.round(ec); saved.push("existing_cover"); }
+    const ai = Number(a.annual_income);
+    if (a.annual_income !== undefined && a.annual_income !== null && Number.isFinite(ai) && ai >= 10_000 && ai <= 1e10) {
+      s.annualIncome = Math.round(ai);
+      saved.push("annual_income");
+      if (!s.income) { s.income = ai < 500_000 ? "lt5" : ai < 1_000_000 ? "5to10" : ai <= 2_500_000 ? "10to25" : "gt25"; saved.push("income_band"); }
+    }
     if (["greet", "submitted"].includes(s.state) && saved.length) s.state = "discover";
     if (!s.intent) s.intent = "apply";
     const sent = Object.keys(a).filter((k) => a[k] !== undefined && a[k] !== null && a[k] !== "");

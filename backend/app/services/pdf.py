@@ -13,6 +13,9 @@ from fpdf.enums import TextMode
 
 from ..models import Application
 
+# Rider ids the chat sends, as the customer saw them on the quote card (apps/chatbot/src/lib/products.ts RIDERS).
+RIDER_NAMES = {"wop": "Waiver of Premium (incl. critical illness)", "adb": "Accident Benefit"}
+
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
 BASE = "NotoSans"
 FALLBACKS = ("NotoSansDevanagari", "NotoSansTamil")
@@ -111,7 +114,7 @@ def render(app: Application) -> bytes:
     row("Sum assured", _inr(app.sum_assured))
     row("Policy term", f"{app.term} years")
     row("Indicative premium", f"{_inr(app.premium)} / year")
-    row("Riders", ", ".join(app.riders) or "None")
+    row("Riders", ", ".join(RIDER_NAMES.get(r, r) for r in app.riders) or "None")
     head("Life assured")
     row("Full name", d.get("fullName") or app.customer.name)
     row("Date of birth", d.get("dob") or app.customer.dob)

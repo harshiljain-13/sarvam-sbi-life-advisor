@@ -121,7 +121,8 @@ export function useChat(initialLang: Lang = "hinglish") {
             patchLast((m) => {
               const i = m.steps.findIndex((s) => s.id === ev.id);
               const steps = m.steps.slice();
-              if (i >= 0) steps[i] = { id: ev.id, text: ev.text, status: ev.status };
+              // A "done" event may carry no text (the server closes a step by id): keep the label it had.
+              if (i >= 0) steps[i] = { id: ev.id, text: ev.text || steps[i].text, status: ev.status };
               else steps.push({ id: ev.id, text: ev.text, status: ev.status });
               return { ...m, steps };
             });

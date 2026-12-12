@@ -55,7 +55,8 @@ def save_needs(goal: Optional[Goal] = None, date_of_birth: Optional[str] = None,
                tobacco_use: Optional[bool] = None,
                risk_appetite: Optional[Literal["low", "medium", "high"]] = None,
                horizon_years: Optional[int] = None,
-               existing_cover: Optional[int] = None) -> dict:
+               existing_cover: Optional[int] = None,
+               annual_income: Optional[int] = None) -> dict:
     """Save what the customer told you about their needs, as soon as you learn it, even from free text. Send only
     the fields you learned. A changed answer (for example tobacco) is saved the same way and re-prices the draft.
 
@@ -68,6 +69,8 @@ def save_needs(goal: Optional[Goal] = None, date_of_birth: Optional[str] = None,
         risk_appetite: How much market ups and downs they accept: low = wants guarantees, high = fine with swings.
         horizon_years: Years until they need the money (for savings, child, retirement goals).
         existing_cover: Life cover they already have, in rupees (0 if none).
+        annual_income: Their yearly income in rupees when they say a figure ("about 25 lakh" = 2500000); it
+            pre-fills the form. Also send income_band.
     """
 
 

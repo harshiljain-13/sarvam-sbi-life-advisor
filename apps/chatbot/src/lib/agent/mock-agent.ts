@@ -657,7 +657,6 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
   const f = s.draft.fields;
   const NAME = "^[A-Za-z\\u0900-\\u097F][A-Za-z\\u0900-\\u097F .']{1,59}$";
   const nameErr = tr("Use letters only, as on your PAN card", "केवल अक्षर, जैसे PAN कार्ड पर हैं", "Sirf letters, jaise PAN card par hain", "फक्त अक्षरे वापरा, PAN कार्डवर आहे तसे", "PAN அட்டையில் உள்ளபடி எழுத்துகளை மட்டும் பயன்படுத்தவும்");
-  const bandMid = BAND_MID[s.income ?? ""];
   const other = tr("Other", "अन्य", "Other", "इतर", "மற்றவை");
   const yes = tr("Yes", "हाँ", "Haan", "होय", "ஆம்");
   const no = tr("No", "नहीं", "Nahi", "नाही", "இல்லை");
@@ -681,7 +680,7 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
         { key: "city", label: tr("City / district", "शहर / ज़िला", "City / district", "शहर / जिल्हा", "நகரம் / மாவட்டம்"), type: "text", autoComplete: "address-level2", maxLength: 50, echo: "plain", value: f.city },
         { key: "state", label: tr("State", "राज्य", "State", "राज्य", "மாநிலம்"), type: "text", autoComplete: "address-level1", maxLength: 40, value: f.state },
         { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation", "व्यवसाय", "தொழில்"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried", "पगारदार", "சம்பளதாரர்"), tr("Self-employed", "स्व-नियोजित", "Self-employed", "स्वयंरोजगार", "சுயதொழில்"), tr("Business owner", "व्यवसायी", "Business owner", "व्यावसायिक", "வணிக உரிமையாளர்"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker", "गृहिणी/गृहस्थ", "இல்லத்தரசி/இல்லத்தலைவர்"), tr("Retired", "सेवानिवृत्त", "Retired", "निवृत्त", "ஓய்வு பெற்றவர்"), other], echo: "plain", value: f.occupation },
-        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && bandMid ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye", "तुमच्या आधीच्या उत्तरावरून भरले आहे, कृपया दुरुस्त करा", "உங்கள் முந்தைய பதிலிலிருந்து நிரப்பப்பட்டது, சரிசெய்யவும்") : undefined, echo: "plain", value: f.annualIncome ?? (bandMid ? String(bandMid) : undefined) },
+        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && s.annualIncome ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye", "तुमच्या आधीच्या उत्तरावरून भरले आहे, कृपया दुरुस्त करा", "உங்கள் முந்தைய பதிலிலிருந்து நிரப்பப்பட்டது, சரிசெய்யவும்") : undefined, echo: "plain", value: f.annualIncome ?? (s.annualIncome ? String(s.annualIncome) : undefined) },
         { key: "existingCover", label: tr("Life cover you already have (₹)", "पहले से मौजूद जीवन कवर (₹)", "Pehle se maujood life cover (₹)", "तुमच्याकडे आधीपासून असलेले जीवन कव्हर (₹)", "ஏற்கனவே உள்ள ஆயுள் காப்பீடு (₹)"), type: "money", optional: true, max: 1000000000, placeholder: "0", value: f.existingCover },
       ],
     },
@@ -994,6 +993,7 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
         { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
         { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
         { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
+        { label: tr("Riders", "राइडर", "Riders", "रायडर", "ரைடர்கள்"), value: s.draft.riders.length ? s.draft.riders.map((id) => RIDERS.find((r) => r.id === id)?.label[lk(lang)] ?? id).join(", ") : tr("None", "कोई नहीं", "Koi nahi", "नाही", "இல்லை") },
         isAnnuity(s.draft.productId ?? "")
           ? { label: tr("Single premium (purchase price)", "एकल प्रीमियम (परचेज़ प्राइस)", "Single premium (purchase price)", "एकरकमी प्रीमियम (खरेदी किंमत)", "ஒற்றை பிரீமியம் (கொள்முதல் விலை)"), value: `${inrExact(s.draft.premium ?? 0)} · ${tr("pension about", "पेंशन लगभग", "pension lagbhag", "पेन्शन सुमारे", "ஓய்வூதியம் சுமார்")} ${inrExact(annuityPayouts(s.draft.cover ?? 0).life.yearly)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` }
           : { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
@@ -1187,6 +1187,8 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
   s.state = "submitted";
   s.outcome = s.outcome ?? "status_check";
   s.knownApps = apps.map((a) => ({ id: a.id, product: a.productName, cover: a.cover, term: a.term, premium: a.premium, status: a.status }));
+  // Their own application's premium is a known figure: the premium guard must let Disha say it (RU-11a, 12 Dec).
+  s.knownAmounts = [...(s.knownAmounts ?? []), ...apps.flatMap((a) => [a.premium, a.cover]).filter((n) => n > 0)].slice(-400);
   if (!apps.length) {
     yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?", "या नंबरवर अजून कोणताही अर्ज नाही. प्लॅन पाहायचे आहेत का?", "இந்த எண்ணில் இன்னும் விண்ணப்பம் எதுவும் இல்லை. திட்டங்களைப் பார்க்க விரும்புகிறீர்களா?"));
     yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein", "प्लॅन पाहा", "திட்டங்களைப் பாருங்கள்"), "explore"]]) };
