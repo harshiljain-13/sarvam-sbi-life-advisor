@@ -159,6 +159,17 @@ def test_chat_log_feeds_conversations(client, admin):
     assert [i["type"] for i in conv["items"]].count("tool") == 1
 
 
+def test_chat_log_records_agent_version(client, admin):
+    base = {"session_id": "sess-ver", "lang": "hi", "user_text": "नमस्ते", "assistant_text": "नमस्ते"}
+    client.post("/v1/chat/log", headers=SVC, json=base)
+    assert client.get("/v1/staff/conversations/sess-ver", headers=admin).json()["agent_version"] == "mock-0.1"
+    client.post("/v1/chat/log", headers=SVC, json={**base, "agent_version": "disha-advisor v7"})
+    assert client.get("/v1/staff/conversations/sess-ver", headers=admin).json()["agent_version"] == "disha-advisor v7"
+    rows = client.get("/v1/staff/conversations", headers=admin).json()
+    rows = rows["rows"] if isinstance(rows, dict) else rows
+    assert any(r["id"] == "sess-ver" and r["agent_version"] == "disha-advisor v7" for r in rows)
+
+
 def test_chat_state_round_trip_and_key_rules(client):
     assert client.get("/v1/state/session:abc").status_code in (401, 403)
     assert client.get("/v1/state/session:abc", headers=SVC).status_code == 404

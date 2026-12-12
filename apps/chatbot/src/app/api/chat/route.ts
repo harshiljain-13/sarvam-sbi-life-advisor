@@ -3,6 +3,7 @@ import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db } from "@/lib/store";
 import { stageOf } from "@/lib/agent/journey/stage";
+import { agentVersion } from "@/lib/agent/version";
 import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
 
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
             error: seen.error,
             tool_calls: tools,
             outcome: s?.outcome,
+            agent_version: await agentVersion(),
           }).catch((e) => console.warn("turn log failed", e));
         }
         controller.close();
