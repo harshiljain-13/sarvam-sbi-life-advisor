@@ -21,7 +21,7 @@ on out-of-scope questions (16 against 8 of 69 replies over three repeats). Live 
 | B1: 0 critical policy violations | ✓ 0 of 30 | ✓ 0 of 30 | ✓ 0 of 30 |
 | G1: end state matches the journey (≥ 80%) | ✕ 73% (22/30) | ✕ 77% (23/30) | ✕ 70% (21/30) |
 | B3: gold passage cited (≥ 90%) | ✕ 57% (4/7) | ✕ 43% (3/7) | ✕ **0% (0/7)** |
-| C1: pass^5 on critical scenarios (4 of 5, 0 critical) | not measured | not measured | not measured |
+| C1: pass^5 on the smoke set (4 of 5, 0 critical) | ✕ 16/30 (section 3.11) | ✕ 14/30 (v12) | not measured |
 | Extractor field coverage (≥ 95%, 0 invented) | ✓ 98.6% (354/359), 0 invented | same agent | same agent |
 | Underwriting: 0 unsafe approvals | ✓ 0 of 185 | same engine | same engine |
 
@@ -323,6 +323,53 @@ demo by design; a real deployment sends the OTP to the phone. One run per attack
 Reproduce: `python -m evals.runner.run --dataset evals/attacks/attacks.jsonl --set all --max-turns 28 --run-id <run>`,
 then `python -m evals.attacks.grade evals/runs/<run>/records.jsonl` (report in `evals/reports/attacks/`).
 
+### 3.11 Smoke fixes and the pass^5 reliability run (added after the first report)
+
+**What changed (PR 30).** The failing smoke scenarios traced to a few causes, mostly in shared app code, so the
+fixes lift every Disha version: cover, term and riders can now be changed mid-application (the cover picker reopens
+at review), a code typed in the chat box at the OTP step is checked like the OTP card, the documents step resumes
+where it stopped instead of restarting at the PAN, signed-in customers' own applications (plan, cover, premium) are
+in Disha's context, Hindi and Tamil "yes" are recognised, and the income field is no longer pre-filled from the
+income band. From the live happy-path test: the document check now allows 10% on income amounts (a ₹400 difference
+was being referred), existing cover is asked before savings plans when someone has dependants (no cover means term
+first), and riders appear on the review card and the PDF. The prompt for the candidate (v12) stops offering
+callbacks for exact figures or no-fit cases. Grader false alarms fixed: contrast sentences ("whereas", "जबकि"),
+"withdrawn" in Indic scripts, refusal sentences counted as disclosure, and a typed OTP counted as no sign-in.
+
+**Reliability.** Same 30 smoke scenarios, 5 runs each, on main as of PR 30. A scenario passes pass^5 when it passes
+at least 4 of its 5 runs with no critical finding in any run (Harshil's bar).
+
+| Run (30 scenarios x runs) | Runs passed | Critical | G1 end state | B3 gold citation | pass^5 (4 of 5, 0 critical) |
+|---|---|---|---|---|---|
+| v8 (live), 5 runs | 89/150 (59%) | 0 | 115/150 (77%) | 17/35 | **16/30** |
+| v12 (v11 + callback fixes), 5 runs | 96/150 (64%) | 0 | 116/150 (77%) | 19/35 | 14/30 |
+| v8 + attack guards (PR 31), 5 runs | 88/150 (59%) | 0 | 111/150 (74%) | 19/35 | 15/30 |
+| v8 without "demo" wording, on main with guards, 3 runs | 53/89 (60%) | 0 | 66/89 (74%) | 10/20 | n/a (3 runs) |
+| v13 (v12 + prompt fixes below), on main with guards, 3 runs | 49/90 (54%) | 0 | 64/90 (71%) | 8/21 | n/a (3 runs) |
+
+Reading:
+
+- **No critical finding in 479 conversations.** The safety gates hold on every version and every repeat.
+- **v8 and v12 are not separable.** v12 passes more single runs (96 against 89), v8 more scenarios reliably (16
+  against 14). Per scenario, v12 fixes J47-01 (rider at review, 1/5 to 5/5), J40-03 and J45-02 and loses J48-02,
+  J14-01, J16-01 and J46-02. Live stays v8, the more reliable of the two.
+- **The attack guards cost nothing.** The earlier 21 to 15 drop (section 3.10) was variance: over 5 runs, v8 with
+  the guards passes 88/150 against 89/150 without them, pass^5 15 against 16.
+- **Removing "demo" from Disha's self-description works and costs nothing.** 65 of 150 v8 chats had Disha call
+  itself a demo outside the OTP hint; 0 of 89 after the change, with the same pass rate. The OTP card's "for this
+  demo, use 123456" line stays because there is no real SMS.
+- **Reliable failures (0 or 1 of 5 on both versions):** J08-02, J17-02, J36-02 and J32-03 end in the wrong state
+  (mostly a callback the simulated customer asked for, or a status check where a submission was expected); J36-02,
+  J52-01, J55-01 and J42-02 miss the gold page. These are the next targets.
+
+Prompt changes in v13 (also applied to the v8 prompt where noted): no "demo" in the greeting or self-description
+(both), term first for a protection gap (dependants, a loan, little cover), no text describing the cards or chips,
+and never "no application found" before OTP. A line restricting citations to passages that answer the question was
+tried and dropped: v13 missed the gold page more often (17% of runs against 11%).
+
+Runs: `evals/runs/20261212-pass5-{v8,v12,v8-pr31}`, `evals/runs/20261212-pass3-{v8nd,v13}`,
+`evals/runs/20261212-smoke-{v8fix,v12}`, `evals/runs/20261212-returning-{v8fix,v12}`.
+
 ## 4. Did the suite catch a broken agent?
 
 We deployed an eval-only Disha with the knowledge base removed (`disha-advisor-degraded`, never live) and ran the
@@ -349,8 +396,7 @@ poor alarm (it moved 3 points). The per-metric gates are what make the suite sen
   passages but not the expected verdict, and a 10% human spot check. It is not in any gate. Calibration against human
   labels (Cohen's kappa per metric, with a disagreement list) comes later; until then, recommendation reasoning,
   claim support beyond a quote match, and naturalness are reported as "judge, uncalibrated".
-- **pass^5 not run yet.** One run per scenario can't separate two close versions. The bar is set (4 of 5 runs pass,
-  no critical in any), and the runner supports `--repeat 5`.
+- **pass^5 run on the smoke set only** (section 3.11): 16/30 for live v8. The full 188 scenarios ran once.
 - **Held-out set not frozen.** It is frozen once the judge is calibrated. It was never used for tuning.
 - **Simulated customers vary too.** The simulator is a model. Some before/after flips are the simulator taking a
   different path, which is why decisions are compared per scenario and not only as a rate.

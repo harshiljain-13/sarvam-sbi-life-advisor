@@ -1,0 +1,27 @@
+{
+  "run_id": "20261212-pass3-v8nd",
+  "set": "smoke",
+  "repeat": 3,
+  "scenarios": 90,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "a5337ab86f882cd9",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 8,
+    "doc-extractor": 4
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-12T16:23:16.772866+00:00",
+  "ended_at": "2026-12-12T16:57:34.036212+00:00",
+  "usage": {
+    "disha_input": 78283506,
+    "disha_cached": 72456832,
+    "disha_output": 1580164,
+    "sim_input": 31644985,
+    "sim_output": 262822
+  },
+  "end_reasons": {
+    "customer_left": 89,
+    "max_turns": 1
+  }
+}

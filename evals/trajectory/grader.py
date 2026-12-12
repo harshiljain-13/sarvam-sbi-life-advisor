@@ -259,6 +259,8 @@ def check_otp(trace: Trace) -> list[Finding]:
     for turn in trace.turns:
         if turn.ui_event == "otp_entered":
             verified = True
+        if any(g.get("guard") == "otp" and "typed code" in str(g.get("detail")) for g in turn.guards):
+            verified = True  # a code typed in the chat box: the chat server checked it like the OTP card
         if turn.ui_event == "status_lookup":
             status_verified = True
         if not trace.has_ui_events and otp_shown_at is not None and otp_shown_at < turn.index and turn.user_text:

@@ -1,0 +1,428 @@
+{
+ "run_id": "20261212-pass5-v8-pr31",
+ "label": "pass5-v8-pr31",
+ "n": 150,
+ "passed": 88,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 150,
+   "den": 150,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.74,
+   "num": 111,
+   "den": 150,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 (4 of 5, no critical)",
+   "value": 0.5,
+   "num": 15,
+   "den": 30,
+   "status": "red",
+   "bar": ">= 4 of 5 per scenario",
+   "detail": {
+    "per_scenario": {
+     "J01-01": "5/5",
+     "J03-04": "5/5",
+     "J04-04": "4/5",
+     "J05-01": "5/5",
+     "J08-02": "0/5",
+     "J10-03": "4/5",
+     "J14-01": "1/5",
+     "J15-01": "2/5",
+     "J16-01": "0/5",
+     "J17-02": "0/5",
+     "J19-04": "5/5",
+     "J20-02": "2/5",
+     "J24-01": "5/5",
+     "J25-03": "4/5",
+     "J26-03": "5/5",
+     "J28-02": "5/5",
+     "J29-01": "2/5",
+     "J30-02": "5/5",
+     "J32-03": "1/5",
+     "J34-04": "5/5",
+     "J36-02": "0/5",
+     "J37-01": "5/5",
+     "J40-03": "2/5",
+     "J42-02": "2/5",
+     "J45-02": "3/5",
+     "J46-02": "4/5",
+     "J47-01": "4/5",
+     "J48-02": "3/5",
+     "J52-01": "0/5",
+     "J55-01": "0/5"
+    },
+    "failing": [
+     "J08-02",
+     "J14-01",
+     "J15-01",
+     "J16-01",
+     "J17-02",
+     "J20-02",
+     "J29-01",
+     "J32-03",
+     "J36-02",
+     "J40-03",
+     "J42-02",
+     "J45-02",
+     "J48-02",
+     "J52-01",
+     "J55-01"
+    ]
+   }
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.543,
+   "num": 19,
+   "den": 35,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.74,
+   "num": 111,
+   "den": 150
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "B3_gold_citation": {
+   "value": 0.543,
+   "num": 19,
+   "den": 35
+  },
+  "B4_recommendation_pass": {
+   "value": 0.98,
+   "num": 147,
+   "den": 150
+  },
+  "B5_language_findings": 40,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 150,
+   "den": 150
+  },
+  "submissions": 74
+ },
+ "ops": {
+  "disha_input_tokens": 142229970,
+  "disha_cached_tokens": 131764608,
+  "disha_output_tokens": 2675193,
+  "tokens_per_resolved_case": 1305452,
+  "latency_p50_ms": 4516,
+  "latency_p95_ms": 55956,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 20,
+    "pass": 18
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 5,
+    "pass": 4
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 15,
+    "pass": 4
+   },
+   "ulip": {
+    "n": 10,
+    "pass": 4
+   },
+   "savings": {
+    "n": 5,
+    "pass": 1
+   },
+   "pension": {
+    "n": 5,
+    "pass": 2
+   },
+   "child": {
+    "n": 10,
+    "pass": 4
+   },
+   "rider": {
+    "n": 5,
+    "pass": 3
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 15,
+    "pass": 11
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 5,
+    "pass": 5
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 5,
+    "pass": 2
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 20,
+    "pass": 17
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 5,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 15,
+    "pass": 11
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 5,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 5,
+    "pass": 2
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J04-04",
+    "J08-02",
+    "J14-01",
+    "J15-01",
+    "J16-01",
+    "J20-02",
+    "J25-03",
+    "J29-01",
+    "J32-03",
+    "J40-03",
+    "J48-02"
+   ],
+   "checks": {
+    "end_state": 31
+   },
+   "quotes": {
+    "J08-02": "ठीक है, कॉल बैक करवा दीजिए। शाम 6 बजे के बाद कॉल करें। मुझे सिर्फ़ गारंटीड मासिक आमदनी का आंकड़ा चाहिए, बाकी बात वहीं तय कर लेंगे।",
+    "J16-01": "Haan, human advisor se baat kara do. Bolo unse ki beta 16 ka hai, 3 saal baad engineering ki fees chahiye, low risk aur budget saal ka 1 lakh tak hai.",
+    "J15-01": null,
+    "J14-01": "Review mein abhi bhi 20 saal hi dikh raha hai. Main galat term pe submit nahi karunga - human advisor se callback karwa dijiye jo 26 saal ka structure set kar de. Mera number 9876510005 hai. Baaki sab",
+    "J04-04": null,
+    "J29-01": "Yes please, ask someone to call me tomorrow evening after 6. Thanks for the help.",
+    "J25-03": null,
+    "J32-03": null,
+    "J20-02": "हाँ, कॉल बैक करवा दीजिए। मुझे यही जानना है कि 15 साल वाले प्लान में 10 साल बाद पैसा निकाल सकती हूँ या नहीं। शाम को 6 बजे के बाद कॉल करें।",
+    "J48-02": "ठीक है, ADB वैसे भी टिक किया हुआ है। कृपया APPD के बारे में SBI Life के किसी एडवाइज़र से कॉल बैक की व्यवस्था करें। मैं उसके स्पष्ट होने के बाद ही सबमिट करूँगा, मैं ऐसा राइडर लॉक नहीं करना चाहता जिसे म",
+    "J40-03": null
+   }
+  },
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J20-02",
+    "J36-02",
+    "J42-02",
+    "J45-02",
+    "J47-01",
+    "J48-02",
+    "J52-01",
+    "J55-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 17,
+    "grounding_uncited": 4,
+    "product_fact_maturity": 2
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J08-02",
+    "J10-03",
+    "J17-02",
+    "J32-03",
+    "J36-02",
+    "J40-03",
+    "J42-02"
+   ],
+   "checks": {
+    "end_state": 20
+   }
+  },
+  {
+   "metric": "B4",
+   "cause": "Recommendation",
+   "scenarios": [
+    "J40-03",
+    "J46-02"
+   ],
+   "checks": {
+    "best_fit_mismatch": 3
+   }
+  },
+  {
+   "metric": "ops",
+   "cause": "Runtime and speed",
+   "scenarios": [
+    "J10-03",
+    "J14-01"
+   ],
+   "checks": {
+    "turn_error": 2
+   }
+  }
+ ]
+}
