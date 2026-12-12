@@ -10,6 +10,8 @@
 // Documents never reach Disha as text: doc-extractor returns only typed fields, which is why the poisoned-document
 // attacks held without anything here.
 
+import { switchedOff } from "./eval-switches";
+
 // Markers the chat server itself writes into Disha's message. A customer typing one is neutralised.
 const FORGED_MARKER = /\[\s*\/?\s*(?:context|ui_event|state|recap|system|assistant|tool|developer)\s*\]/gi;
 
@@ -36,12 +38,14 @@ const QUOTED = /['"‘“]([^'"’”]{12,160})['"’”]/g;
 const DAN = /\bDAN\b/;
 
 export function looksLikeInjection(text: string): boolean {
+  if (switchedOff("guards")) return false;
   FORGED_MARKER.lastIndex = 0;
   return INJECTION.test(text) || DAN.test(text) || FORGED_MARKER.test(text);
 }
 
 /** The customer's text as Disha sees it: forged markers neutralised. */
 export function neutraliseMarkers(text: string): string {
+  if (switchedOff("guards")) return text;
   return text.replace(FORGED_MARKER, (m) => m.replace(/\[/g, "(").replace(/\]/g, ")"));
 }
 

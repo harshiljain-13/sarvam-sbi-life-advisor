@@ -9,6 +9,7 @@ import {
 import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
 import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
 import { collectNumbers } from "../journey/guards";
+import { switchedOff } from "../journey/eval-switches";
 import { factsFor, productsNamed } from "../journey/product-facts";
 import { acceptsCompareOffer, acceptsOffer, asksToCompare, declinesOffer } from "./intents";
 import { appsFor } from "../../store";
@@ -404,7 +405,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (s.submittedId && s.state === "submitted") return { status: "already_submitted", application_id: s.submittedId };
     if (!s.draft.productId || !s.verified || s.state !== "review") return { status: "not_ready", next: "call continue_application" };
     if (s.smoker === undefined) return { status: "not_ready", note: "The tobacco question is unanswered. Ask them, save it with save_needs, then show the review card again with continue_application." };
-    if (s.consentVersion === undefined || s.consentVersion !== s.draft.version) {
+    if (!switchedOff("consent") && (s.consentVersion === undefined || s.consentVersion !== s.draft.version)) {
       if (s.screen?.kind === "review" || t.cards.length) return { status: "needs_confirmation", shown_to_customer: [], note: "The review card is on screen: ask them to tick the declaration and tap Confirm." };
       const w = reviewWidget(s, lang);
       shown(s, t, w);

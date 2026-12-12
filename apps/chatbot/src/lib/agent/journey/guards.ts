@@ -1,3 +1,4 @@
+import { switchedOff } from "./eval-switches";
 import type { Lang } from "../../types";
 import { T } from "../copy";
 import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
@@ -145,6 +146,8 @@ export const CITED = "\u2063";
 export type GuardResult = { text: string; hits: GuardHit[]; pointsAtCard: boolean };
 
 export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: GuardCtx = {}): GuardResult {
+  // Eval-only (eval-switches.ts): pass the reply through untouched apart from the internal citation mark.
+  if (switchedOff("guards")) return { text: text.split(CITED).join("").trim(), hits: [], pointsAtCard: POINTER.test(text) };
   const hits: GuardHit[] = [];
   let addScopeLine = false;
   let pointsAtCard = false;
