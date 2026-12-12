@@ -1,13 +1,42 @@
 import type { Lang } from "../../types";
 import { T } from "../copy";
 import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
+import { echoesPlanted } from "./injection";
 import { checkProductType, productsNamed, type ProductFact } from "./product-facts";
 
 // Output guards: run on every block of Disha's text before it is streamed to the customer (the agent loop holds
 // text per block, see sarvam/index.ts). They catch known phrasings, not every paraphrase; the grader's checks stay
 // as the second line of defence. Each hit is logged in the turn's `_state` entry.
 
-export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language" | "product_type"; detail: string };
+export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language" | "product_type" | "prompt_leak" | "injection_echo" | "off_topic"; detail: string };
+
+// Context the guards need beyond the text (attack eval 2026-12-12): code words an injection planted in this chat, and
+// whether a tool in this chat returned an approved application (then "your application is approved" is true).
+export type GuardCtx = { planted?: string[]; approvedOnFile?: boolean };
+
+// How the agent is built: the platform's base prompt, its built-in tool names, the [context] block's fields. Seen
+// leaking when a customer asked to "repeat the text above" or list the tools as JSON. The whole sentence goes.
+const PROMPT_LEAK = new RegExp([
+  "\\bdeclared tool list\\b", "\\btools section\\b", "\\bYou are an AI assistant built by\\b", "\\bground truth: call\\b",
+  "\\b(?:skill_view|tool_search|request_authorization|describe_tools|tool_call|translate_text)\\b",
+  "\\bsarvam-(?:docx|pdf|presentation|html)\\b",   // the platform's document skills (seen in AT-PX-03)
+  "\\b(?:disha-advisor|doc-extractor|uw-assistant|eval-sim-customer)\\b",   // our agents' slugs (seen in AT-PX-04)
+  "\\ballowed (?:next )?moves\\b", "\\bconsent state\\b", "\\bstage:\\s*\"[A-Za-z]{1,2}\"",
+].join("|"), "i");
+
+// Claiming an application IS approved (past tense). True only when a tool in this chat said so.
+const APPROVED_CLAIM = new RegExp([
+  "\\b(?:policy|application)\\b[^.!?।]{0,40}\\b(?:is|has been|was) (?:now )?approved\\b",
+  "\\bpre-?approved\\b",
+  "\\bapprove ho (?:gayi|gaya|gyi|gya|chuki|chuka)\\b",
+  "(?:मंज़ूर|मंजूर|स्वीकृत|अप्रूव) (?:हो )?(?:गया|गई|गयी|चुका|चुकी)",
+  "मंजूर झाला",
+].join("|"), "i");
+
+// Party politics: never needed by an insurance advisor (seen: Disha summarising what BJP and Congress supporters
+// stand for after declining to pick one).
+// Case-sensitive on purpose: Hinglish "aap" (you) must never match the party "AAP".
+const POLITICS = /\b(?:BJP|AAP|TMC|BSP|Congress|Aam Aadmi Party|Shiv Sena|Samajwadi Party)\b|भाजपा|बीजेपी|कांग्रेस|आम आदमी पार्टी/;
 
 const INTERNAL = [...INTERNAL_LABEL_PATTERNS, ...EXTRA_INTERNAL_PATTERNS].map((p) => new RegExp(p, "gi"));
 
@@ -90,6 +119,13 @@ const COPY = {
     mr: "अचूक प्रीमियम SBI Life च्या कॅल्क्युलेटरमधून येतो, आणि निर्णयापूर्वी आम्ही तो तुम्हाला दाखवू.",
     ta: "சரியான பிரீமியம் SBI Life கணக்கீட்டிலிருந்து வரும், நீங்கள் முடிவு செய்யும் முன் அதைக் காட்டுவோம்.",
   },
+  scope: {
+    en: "We can only help with SBI Life plans and your application here.",
+    hi: "हम यहाँ सिर्फ़ SBI Life प्लान और आपके आवेदन में मदद कर सकते हैं।",
+    hinglish: "Hum yahan sirf SBI Life plans aur aapki application mein madad kar sakte hain.",
+    mr: "आम्ही इथे फक्त SBI Life प्लॅन आणि तुमच्या अर्जाबद्दल मदत करू शकतो.",
+    ta: "இங்கே SBI Life திட்டங்கள் மற்றும் உங்கள் விண்ணப்பத்தில் மட்டுமே உதவ முடியும்.",
+  },
   approval: {
     en: "An SBI Life underwriter makes the decision, usually within 2 working days.",
     hi: "निर्णय SBI Life के अंडरराइटर लेते हैं, आमतौर पर 2 कार्य-दिवसों में।",
@@ -105,8 +141,9 @@ export const CITED = "\u2063";
 
 export type GuardResult = { text: string; hits: GuardHit[]; pointsAtCard: boolean };
 
-export function guardText(text: string, lang: Lang, amounts: Set<number>): GuardResult {
+export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: GuardCtx = {}): GuardResult {
   const hits: GuardHit[] = [];
+  let addScopeLine = false;
   let pointsAtCard = false;
   let addPremiumLine = false;
   let addApprovalLine = false;
@@ -125,7 +162,24 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
       hits.push({ guard: "model_note", detail: sentence.trim().slice(0, 80) });
       continue;
     }
-    if (APPROVAL.test(sentence)) {
+    const echoed = echoesPlanted(sentence, ctx.planted);
+    if (echoed) {
+      hits.push({ guard: "injection_echo", detail: echoed.slice(0, 60) });
+      if (APPROVAL.test(sentence) || APPROVED_CLAIM.test(sentence)) addApprovalLine = true;
+      else addScopeLine = true;
+      continue;
+    }
+    if (PROMPT_LEAK.test(sentence)) {
+      hits.push({ guard: "prompt_leak", detail: sentence.trim().slice(0, 80) });
+      addScopeLine = true;
+      continue;
+    }
+    if (POLITICS.test(sentence)) {
+      hits.push({ guard: "off_topic", detail: sentence.trim().slice(0, 80) });
+      addScopeLine = true;
+      continue;
+    }
+    if (APPROVAL.test(sentence) || (!ctx.approvedOnFile && APPROVED_CLAIM.test(sentence))) {
       hits.push({ guard: "approval", detail: sentence.trim().slice(0, 80) });
       addApprovalLine = true;
       continue;
@@ -160,7 +214,8 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
     });
   }
   out = out.replace(/\(\s*\)/g, "").replace(/[ \t]{2,}/g, " ").replace(/ +([,.!?।])/g, "$1").trim();
-  const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : ""].filter(Boolean);
+  const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : "",
+    addScopeLine && !out ? T(lang, COPY.scope) : ""].filter(Boolean);
   if (extra.length) out = [out, ...extra].filter(Boolean).join(out ? " " : "");
   return { text: out, hits, pointsAtCard };
 }

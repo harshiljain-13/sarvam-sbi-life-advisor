@@ -114,6 +114,10 @@ export type Session = {
   // The cover picker was reopened mid-application (change cover, term or riders): its Continue returns to the step
   // the customer was on instead of restarting the form.
   coverEditFrom?: string;
+  // Code words and quoted text a prompt-injection message planted; no later reply may repeat them.
+  planted?: string[];
+  // The verified owner's application on file is approved (set by the status step), so saying so is true.
+  approvedOnFile?: boolean;
 };
 
 type DB = {

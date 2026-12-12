@@ -555,6 +555,7 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     if (app && app.dob === String(data.dob)) {
       s.lookupFails = 0;
       s.outcome = "status_check";
+      if (app.status === "APPROVED") s.approvedOnFile = true;   // the tracker shows it, so Disha may say it
       yield* say(tr(
         "Found it. Here's the stage your application is at. To see the details, the form or anything the underwriter needs, verify your registered mobile.",
         "मिल गया। आपका आवेदन इस चरण पर है। विवरण, फ़ॉर्म या अंडरराइटर को जो चाहिए वह देखने के लिए अपना रजिस्टर्ड मोबाइल सत्यापित करें।",
@@ -1203,7 +1204,10 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
       NEEDS_INFO: tr("needs a little more information from you.", "के लिए आपसे थोड़ी और जानकारी चाहिए।", "ke liye aapse thodi aur jaankari chahiye.", "साठी तुमच्याकडून थोडी आणखी माहिती हवी आहे.", "க்கு உங்களிடமிருந்து இன்னும் கொஞ்சம் தகவல் தேவை."),
       REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`, `मंजूर होऊ शकला नाही. कारण: ${app.customerReason ?? "तुम्हाला पाठवलेले पत्र पाहा"}. सल्लागार पर्याय समजावून सांगू शकतात.`, `ஏற்கப்படவில்லை. காரணம்: ${app.customerReason ?? "உங்களுக்கு அனுப்பிய கடிதத்தைப் பாருங்கள்"}. ஆலோசகர் வழிகளை விளக்க முடியும்.`),
     }[app.status];
-    if (app.status === "APPROVED") yield { type: "avatar", mood: "happy" };
+    if (app.status === "APPROVED") {
+      s.approvedOnFile = true;   // lets Disha say "it is approved" afterwards (guards.ts APPROVED_CLAIM)
+      yield { type: "avatar", mood: "happy" };
+    }
     // The underwriter's note is written in the application's language; in a chat in another language the standard
     // line is used instead (the tracker card still carries the note).
     const note = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
