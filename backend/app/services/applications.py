@@ -305,7 +305,8 @@ def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note
     if offer:
         default = messages.counter_offer(app.lang, app.id, app.sum_assured, offer["sum_assured"], offer["premium"])
     else:
-        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items)
+        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items,
+                                           cover=app.sum_assured if action == "approve" else None)
     text = (customer_message or "").strip() or default
     target = {"approve": m.APPROVED, "reject": m.REJECTED, "request_info": m.AWAITING_CUSTOMER,
               "counter_offer": m.AWAITING_CUSTOMER}[action]

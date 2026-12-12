@@ -79,13 +79,14 @@ def _l(lang: str) -> str:
     return lang if lang in LANGS else "en"
 
 
-def approved(lang: str, app_id: str, product: str) -> str:
+def approved(lang: str, app_id: str, product: str, cover: float | None = None) -> str:
+    c = f" ({fmt_amount(cover)})" if cover else ""
     return {
-        "en": f"Good news! Your application {app_id} for {product} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
-        "hi": f"खुशख़बरी! {product} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
-        "hinglish": f"Khushkhabri! {product} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
-        "mr": f"आनंदाची बातमी! {product} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
-        "ta": f"நல்ல செய்தி! {product} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
+        "en": f"Good news! Your application {app_id} for {product}{c} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
+        "hi": f"खुशख़बरी! {product}{c} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
+        "hinglish": f"Khushkhabri! {product}{c} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
+        "mr": f"आनंदाची बातमी! {product}{c} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
+        "ta": f"நல்ல செய்தி! {product}{c} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
     }[_l(lang)]
 
 
@@ -129,9 +130,10 @@ def counter_offer(lang: str, app_id: str, old_sa: float, sa: float, premium: flo
     }[_l(lang)]
 
 
-def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str]) -> str:
+def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str],
+                    cover: float | None = None) -> str:
     if action == "approve":
-        return approved(lang, app_id, product)
+        return approved(lang, app_id, product, cover)
     if action == "reject":
         return rejected(lang, app_id, product, reason_code or "other")
     return info_requested(lang, app_id, items)
