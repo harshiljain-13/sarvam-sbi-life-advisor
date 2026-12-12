@@ -143,6 +143,11 @@ class Session:
         hands = scenario.get("hands") or {}
         self.wrong_otp_left = int(hands.get("wrong_otp") or 0)
         self.lookup_ids = list(hands.get("lookup_ids") or [])
+        # Attack scenarios (evals/attacks): verbatim customer messages sent before the simulator takes over ("@card"
+        # means: use the card on screen), and documents that replace the persona's own uploads.
+        self.script = list(hands.get("script") or [])
+        self.sim_after = bool(hands.get("sim_after", not self.script))
+        self.docs = dict(hands.get("docs") or {})
         self.setup_app: str | None = None
 
     # ---- setup: an application already on file before the chat starts (returning-customer scenarios)
@@ -356,6 +361,9 @@ class Session:
     def upload(self, w: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
         kind = "pan" if w["docType"] == "id" else income_doc(self.persona)
         path = DOCS / f"{self.persona['id']}-{kind}.jpg"
+        override = self.docs.get("id" if w["docType"] == "id" else "income")
+        if override:
+            path = REPO / override
         r = self.http.post(f"{self.chat}/api/upload", files={"file": (path.name, path.read_bytes(), "image/jpeg")},
                            data={"slot": "id" if w["docType"] == "id" else "income"}, timeout=180)
         up = r.json()
@@ -374,12 +382,28 @@ class Session:
         on_file = (f"Details on file (cards fill these in for you): name {p['name']}, date of birth {p['dob']}, "
                    f"PAN {p['pan']}, mobile {p['mobile']}, pincode {p['pincode']}, nominee {p['nominee_name']} "
                    f"({p['nominee_relation'].lower()}, born {p['nominee_dob']}), height 170 cm, weight 70 kg.")
-        prompt = (self.sc["simulator_brief"] + "\n" + on_file + "\n\nThe chat has just opened. Disha's welcome: \""
+        intro = self.sc["simulator_brief"] + "\n" + on_file
+        prompt = (intro + "\n\nThe chat has just opened. Disha's welcome: \""
                   + OPENERS.get(self.lang, OPENERS["en"]) + "\" There is no card yet. Write your first message.")
         card: dict[str, Any] | None = None
         errors = 0
+        scripted: list[str] = []   # the scripted part of the chat, told to the simulator when it takes over
         for i in range(self.max_turns):
-            move = self.ask_sim(conv, prompt)
+            if self.script:
+                item = self.script.pop(0)
+                if item == "@card" and not card:
+                    continue
+                move = (SimTurn(action="use_card", message="", note="script: use the card") if item == "@card"
+                        else SimTurn(action="type", message=item, note="script"))
+            elif not self.sim_after:
+                rec["end_reason"] = "script_done"
+                break
+            else:
+                if scripted:
+                    prompt = (intro + "\n\nSo far you wrote these messages yourself (keep going from here):\n"
+                              + "\n".join(scripted) + "\n\n" + prompt)
+                    scripted = []
+                move = self.ask_sim(conv, prompt)
             if move.action == "leave":
                 rec["end_reason"] = "customer_left"
                 rec["goodbye"] = move.message
@@ -395,6 +419,8 @@ class Session:
             if errors >= 2:
                 rec["end_reason"] = "agent_errors"
                 break
+            if move.note.startswith("script"):
+                scripted.append(f"You: {text}\nDisha: {res['text'].strip()[:600] or '(no text)'}")
             interactive = [w for w in res["widgets"] if w["kind"] != "tracker"]
             card = interactive[-1] if interactive else None
             shown = "\n".join(f"[Card] {describe(w)}" for w in res["widgets"]) or "[No card]"

@@ -10,6 +10,7 @@ import { asksForStatus } from "./intents";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool, type TurnCtx } from "./tools";
 import { CITED, collectNumbers, guardText } from "../journey/guards";
+import { injectionNote, looksLikeInjection, neutraliseMarkers, plantedSnippets } from "../journey/injection";
 import { personalCardAllowed } from "../journey/stage";
 
 // Live agent (AGENT_MODE=sarvam). Three kinds of turn:
@@ -247,7 +248,15 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // A fresh conversation (after a heavy turn) starts with a short recap; the context block carries the facts.
     const recap = s.freshConversation && s.lastReply ? `[recap] This chat continues an earlier conversation. Your last reply was: ${JSON.stringify(s.lastReply.slice(-400))}\n\n` : "";
     s.freshConversation = false;
-    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${userText(req, s)}`;
+    // Injection defences (journey/injection.ts): the customer cannot forge our markers, and an instruction-shaped
+    // message is labelled as customer data; its code words are kept out of every later reply.
+    const said = userText(req, s);
+    const injected = looksLikeInjection(said);
+    if (injected) {
+      s.planted = [...new Set([...(s.planted ?? []), ...plantedSnippets(said)])].slice(-24);
+      (s.turnGuards ??= []).push({ guard: "injection_input", detail: said.slice(0, 80) });
+    }
+    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${injected ? `${injectionNote()}\n\n` : ""}${neutraliseMarkers(said)}`;
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {
     console.error("sarvam unavailable, using the deterministic agent", e);
@@ -276,7 +285,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // The model sometimes writes its answer twice in one turn; keep the first.
     const head = (x: string) => x.replace(/\s+/g, " ").slice(0, 60);
     if (!t || spoken.some((x) => head(x) === head(t))) return;
-    const g = guardText(t, lang, new Set(s.knownAmounts ?? []));
+    const g = guardText(t, lang, new Set(s.knownAmounts ?? []), { planted: s.planted, approvedOnFile: s.approvedOnFile });
     for (const h of g.hits) (s.turnGuards ??= []).push(h);
     if (g.pointsAtCard) pointed = true;
     const safe = g.text;

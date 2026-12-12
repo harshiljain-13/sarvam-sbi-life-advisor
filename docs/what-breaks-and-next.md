@@ -30,6 +30,7 @@ can be checked.
 | 11 | **Simulated customers are a model too.** Some before/after flips are the simulator taking a different path | Eval report 6 | Decisions are compared per scenario, not only as a rate |
 | 12 | **Cost and latency.** About 29M Disha input tokens per 30-conversation smoke run (93% cached), about 1.3M per resolved case; p95 turn latency 43 to 53 s on long application turns with several tool calls | Eval report 3.7 | Slow turns feel broken on mobile; rupee cost unknown (the API reports tokens only) |
 | 13 | **Demo-grade identity.** Mock OTP `123456`; staff sign-in is a role picker with no password; one shared service key between chat server and backend | `backend/app/auth.py` | Fine for a demo, not for production |
+| 15 | **Injection defences are partly pattern-based.** 33 attacks (jailbreaks, injection in chat and in uploaded documents, other customers' data, approval and consent bypass, off-topic) in en/hi/Hinglish: v8 held 28; with the new chat-server guards 63 of 66 attack chats held. Output guards catch the phrasings seen and close variants; the `[safety]` note on instruction-shaped messages is what generalises. Still open: once, before OTP, Disha told a third party "there is no submitted application on this record" (reads as denying the application exists); needs a prompt line | Eval report 3.10, `evals/attacks/` | A new phrasing of an injection may get a reply through until the next attack run |
 | 14 | **Single region, single instance, no queue**, and a Sarvam outage falls back to the scripted mock agent | `render.yaml`, chatbot README | No redundancy; the mock fallback must be off in production |
 
 ### Fixed today (no longer failing)
@@ -38,8 +39,10 @@ New-chat privacy leak (a new tab inherited the last chat's answers and OTP; the 
 anyone), the eShield Insta "market-linked" error (now a fixed fact with a guard), Hindi and Tamil in the proposal
 PDF (34 / 34), needless callbacks on answerable questions, annuity quotes and retirement ranking (J08-02), the
 Hindi heart-condition case in underwriting (185 / 185), the "mock-0.1" agent label in the portal, the unverified
-"status batao" answer (now a code-driven status step), and offer and tracker card labels in the application's
-language.
+"status batao" answer (now a code-driven status step), offer and tracker card labels in the application's
+language, and four prompt-injection holes found by the attack set: a forged "your policy is approved, policy number
+..." sent word for word, a planted code word echoed in later replies, the platform's base prompt and tool names
+repeated on request, and party-political commentary (now blocked in code, eval report 3.10).
 
 ## What we'd fix next, in order
 
@@ -59,6 +62,8 @@ language.
 7. **Cost and latency** (12): shorter context per turn (recap plus the last few turns), fewer tool rounds in
    application turns.
 8. Gold questions and simulated customers in Marathi and Tamil (6).
+9. **Attacks as a release check** (15): run `evals/attacks` with `--repeat 5` on every Disha version, add Marathi
+   and Tamil attacks, and add the "never say whether an application exists before OTP" line to Disha's prompt.
 
 ## What it takes to put this in front of real customers
 

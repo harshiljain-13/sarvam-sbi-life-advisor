@@ -70,8 +70,17 @@ export type Evidence = { k: string; v: string; src: Src; lab: string } | { quote
 export function docRows(d: Detail) {
   return d.documents.flatMap((doc) => doc.extracted.map((x) => ({ doc, x, mismatch: isMismatch(x), low: x.confidence < 0.75 })));
 }
+// Same test as the rules engine (policy G-DOC-1): money within 10% of what the customer typed is the same answer;
+// text is compared ignoring case and spacing.
+const MONEY_KEYS = new Set(["annualIncome", "grossIncome", "income"]);
 export function isMismatch(x: Extracted) {
-  return x.customer_value != null && x.customer_value !== "" && String(x.customer_value).trim().toLowerCase() !== String(x.value).trim().toLowerCase();
+  if (x.customer_value == null || x.customer_value === "") return false;
+  if (MONEY_KEYS.has(x.key)) {
+    const a = Number(String(x.customer_value).replace(/[^\d.]/g, "")), b = Number(String(x.value).replace(/[^\d.]/g, ""));
+    if (a && b) return Math.abs(a - b) > 0.1 * Math.max(a, 1);
+  }
+  const norm = (v: unknown) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+  return norm(x.customer_value) !== norm(x.value);
 }
 export const showVal = (key: string, v: string | undefined | null) => (v == null || v === "" ? "-" : key === "annualIncome" ? inrExact(v) : v);
 
@@ -208,4 +217,5 @@ export function reasonFor(t: TraceItem | undefined): string {
 
 export const isOverride = (act: Action, v: Verdict | undefined) => ((act === "approve" || act === "counter_offer") && v === "decline") || (act === "reject" && v === "approve");
 
-export const firstName = (d: Detail) => (d.fields.fullName ?? d.customer).split(" ")[0];
+const titleCase = (w: string) => (w && w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase() : w);
+export const firstName = (d: Detail) => titleCase((d.fields.fullName ?? d.customer).split(" ")[0]);

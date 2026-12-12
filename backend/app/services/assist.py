@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import AIGeneration, Application, StaffUser
+from ..underwriting.engine import _differs
 from . import audit, messages, sarvam
 
 log = logging.getLogger(__name__)
@@ -26,6 +27,33 @@ MOCK_VERSION = "uw-assistant-mock-0.1"
 
 def _latest(app: Application):
     return app.assessments[-1] if app.assessments else None
+
+
+def _inr(n: Any) -> str:
+    """Rupees with Indian digit grouping: 30000000 -> Rs 3,00,00,000 written as ₹3,00,00,000."""
+    digits = str(int(float(n)))
+    head, tail = digits[:-3], digits[-3:]
+    while len(head) > 2:
+        tail, head = f"{head[-2:]},{tail}", head[:-2]
+    return f"₹{head + ',' if head else ''}{tail}"
+
+
+_BARE_AMOUNT = re.compile(r"(?:\b(?:Rs\.?|INR)\s*|₹\s*)?\b(\d{6,})\b")
+_MONEY_WORDS = re.compile(r"(income|salary|premium|assured|cover|amount|rs\.?|inr|₹)\W*(\w+\W+){0,2}$", re.I)
+_PIN = re.compile(r"pin\s*(code)?\W*$", re.I)
+
+
+def money_text(text: str) -> str:
+    """Write bare rupee amounts the brief copied from the case (2499600) as ₹24,99,600. Seven or more digits are
+    always money here; six digits only right after a money word, so a pincode stays as it is."""
+    def sub(m: re.Match[str]) -> str:
+        num = m.group(1)
+        if _PIN.search(text[max(0, m.start() - 15):m.start()]):
+            return m.group(0)
+        if len(num) >= 7 or m.group(0) != num or _MONEY_WORDS.search(text[:m.start()]):
+            return _inr(num)
+        return m.group(0)
+    return _BARE_AMOUNT.sub(sub, text)
 
 
 def _mock_summary(app: Application) -> dict[str, Any]:
@@ -43,12 +71,12 @@ def _mock_summary(app: Application) -> dict[str, Any]:
         "source": "field:summary",
     })
     if inc:
-        bullets.append({"text": f"Income Rs {inc:,} gives cover of {feats.get('cover_to_income')}x income and premium at "
+        bullets.append({"text": f"Income {_inr(inc)} gives cover of {feats.get('cover_to_income')}x income and premium at "
                                 f"{feats.get('premium_to_income_pct')}% of income.", "source": "field:annualIncome"})
     for t in fired[:3]:
         bullets.append({"text": f"{t['id']} ({t['outcome']}): {t['reason']}", "source": f"rule:{t['id']}"})
     mism = [x for d in app.documents for x in d.extracted
-            if x.get("customer_value") not in (None, "") and str(x.get("customer_value")) != str(x.get("value"))]
+            if x.get("customer_value") not in (None, "") and _differs(x.get("key"), x.get("customer_value"), x.get("value"))]
     for x in mism[:2]:
         bullets.append({"text": f"{x.get('label')}: document says {x.get('value')}, customer typed {x.get('customer_value')}.",
                         "source": f"document:{x.get('key')}"})
@@ -76,7 +104,7 @@ def _case(app: Application, kind: str, kw: dict[str, Any]) -> dict[str, Any]:
     fired = [{"id": t["id"], "outcome": t["outcome"], "reason": t["reason"]} for t in (a.trace if a else []) if t["fired"]]
     mism = [{"key": x.get("key"), "label": x.get("label"), "document": x.get("value"), "customer": x.get("customer_value")}
             for d in app.documents for x in d.extracted
-            if x.get("customer_value") not in (None, "") and str(x.get("customer_value")) != str(x.get("value"))]
+            if x.get("customer_value") not in (None, "") and _differs(x.get("key"), x.get("customer_value"), x.get("value"))]
     case: dict[str, Any] = {
         "task": "case summary" if kind == "summary" else "draft customer note",
         "customer_language": app.lang, "application_id": app.id, "product": app.product_name,
@@ -213,6 +241,7 @@ def apply_brief(case: dict[str, Any], app: Application, kind: str, kw: dict[str,
             checks["fallback"] = "fewer than 2 bullets passed the checks"
             return fallback, checks
         qs = [str(q) for q in brief.get("questions", []) if not _RECOMMEND.search(str(q))][:3]
+        kept = [{**b, "text": money_text(b["text"])} for b in kept]  # after the figure check, which needs raw numbers
         return {**fallback, "bullets": kept[:6], "questions": qs or fallback.get("questions", [])}, checks
     note = str(brief.get("customer_note") or "")
     why = check_note(note, app.lang, kw.get("action"))

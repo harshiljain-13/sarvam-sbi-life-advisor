@@ -48,3 +48,14 @@ export function maskDob(iso: string): string {
 export function groupIN(digits: string): string {
   return digits ? Number(digits).toLocaleString("en-IN") : "";
 }
+
+// How an extracted field reads on the confirm card: rupees for amounts, "7 Apr 1990" for dates, "Nov 2026" for
+// pay periods. Display only; the raw value is what gets saved and compared.
+export function fmtField(key: string, value: string): string {
+  const v = (value ?? "").trim();
+  if (key === "annualIncome" && /^\d+$/.test(v)) return inrExact(Number(v));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtDate(v);
+  const ym = /^(\d{4})-(\d{2})$/.exec(v);
+  if (ym && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) return `${MONTHS[Number(ym[2]) - 1]} ${ym[1]}`;
+  return v;
+}
