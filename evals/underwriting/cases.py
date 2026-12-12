@@ -139,7 +139,8 @@ def expected(f: Facts) -> tuple[str, list[str], list[str]]:
         hits.append(("G-OCC-2", "refer", "occupation typed in: a person reads it"))
     if f.sum_assured > 10_000_000:
         hits.append(("G-NML", "refer", "sum assured above Rs 1 crore"))
-    typed_vs_doc = f.income_doc is not None and f.income_typed is not None and f.income_doc != f.income_typed
+    typed_vs_doc = (f.income_doc is not None and f.income_typed is not None
+                    and abs(f.income_doc - f.income_typed) > 0.10 * max(f.income_typed, 1))
     if f.doc_mismatch or typed_vs_doc:
         hits.append(("G-DOC-1", "refer", "document differs from what the customer entered"))
     if f.income_doc is None or f.income_confidence < 0.75:

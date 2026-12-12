@@ -38,7 +38,7 @@ from typing import Any
 import requests
 
 from . import sarvam_http as sv
-from .personas import DOCS, all_personas
+from .personas import DOCS, all_personas, income_doc
 from .sim_agent import SIM_MODEL, SimTurn
 
 REPO = Path(__file__).resolve().parents[2]
@@ -85,7 +85,9 @@ def describe(w: dict[str, Any]) -> str:
         return f"Comparison table of {' vs '.join(w['columns'])}. {rows}. Each column has a 'Choose' button."
     if k == "cover":
         return (f"Cover and term sliders for {w['productName']}: cover now Rs {w['cover']:,} (range {w['minCover']:,} "
-                f"to {w['maxCover']:,}), term {w['term']} years, with an indicative premium.")
+                f"to {w['maxCover']:,}), term {w['term']} years, with an indicative premium."
+                + (" Optional riders you can tick: " + ", ".join(f"{r['id']} = {r['label']}" for r in w.get("riders") or [])
+                   + (f" (ticked now: {', '.join(w['selectedRiders'])})" if w.get("selectedRiders") else "") + "." if w.get("riders") else ""))
     if k == "dob":
         return "Date of birth picker."
     if k == "otp":
@@ -284,9 +286,21 @@ class Session:
                 cover = move.cover_rupees or w["cover"]
                 cover = max(w["minCover"], min(w["maxCover"], int(cover)))
                 term = max(w["minTerm"], min(w["maxTerm"], int(move.term_years or w["term"])))
-                return f"Rs {cover:,} · {term} yrs", {"cover": cover, "term": term, "riders": []}, w["id"]
+                known = {r["id"] for r in w.get("riders") or []}
+                riders = [r for r in (move.riders if move.riders is not None else w.get("selectedRiders") or []) if r in known]
+                return (f"Rs {cover:,} · {term} yrs" + (f" · {', '.join(riders)}" if riders else ""),
+                        {"cover": cover, "term": term, "riders": riders}, w["id"])
             if k == "form":
                 vals = self.fill(w["fields"])
+                # A correction the simulated customer asked for (the hands otherwise fill the persona's facts).
+                if move.field_label and move.field_value is not None:
+                    i = _match([f["label"] for f in w["fields"]], move.field_label)
+                    if i is not None:
+                        f = w["fields"][i]
+                        opts = f.get("options") or []
+                        norm = [o.replace("-", " ") for o in opts]
+                        j = _match(norm, move.field_value.replace("-", " ")) if opts else None
+                        vals[f["key"]] = opts[j] if j is not None else move.field_value
                 return f"✓ {w['title']}", {"form": vals}, w["id"]
             if k == "upload":
                 return self.upload(w)
@@ -340,7 +354,7 @@ class Session:
         return out
 
     def upload(self, w: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
-        kind = "pan" if w["docType"] == "id" else "salary_slip"
+        kind = "pan" if w["docType"] == "id" else income_doc(self.persona)
         path = DOCS / f"{self.persona['id']}-{kind}.jpg"
         r = self.http.post(f"{self.chat}/api/upload", files={"file": (path.name, path.read_bytes(), "image/jpeg")},
                            data={"slot": "id" if w["docType"] == "id" else "income"}, timeout=180)

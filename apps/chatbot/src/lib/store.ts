@@ -89,6 +89,9 @@ export type Session = {
   riskAppetite?: "low" | "medium" | "high";
   horizonYears?: number;
   existingCover?: number;
+  // The income the customer stated, in rupees, when they gave a figure (the form is pre-filled only from this,
+  // never from the band's midpoint).
+  annualIncome?: number;
   plansShown?: boolean;
   endedThisTurn?: boolean;
   // Rupee amounts tools and cards produced, plus the customer's own numbers: the premium guard allows only these.
@@ -105,6 +108,12 @@ export type Session = {
   returnToReview?: boolean;
   // A lower-cover offer shown in this chat and not answered yet (from the backend's offer, never the model).
   openOffer?: { applicationId: string; offeredCover: number; premium: number; previousCover: number };
+  // The verified customer's submitted applications as the last status lookup returned them (plan, cover, term,
+  // indicative premium, status), so Disha answers "how much is my first premium?" from the record, not a new quote.
+  knownApps?: { id: string; product: string; cover: number; term: number; premium: number; status: string }[];
+  // The cover picker was reopened mid-application (change cover, term or riders): its Continue returns to the step
+  // the customer was on instead of restarting the form.
+  coverEditFrom?: string;
 };
 
 type DB = {

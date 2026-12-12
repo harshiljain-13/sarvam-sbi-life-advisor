@@ -153,6 +153,21 @@ def _age(dob: str | None, on: date) -> int | None:
     return on.year - d.year - ((on.month, on.day) < (d.month, d.day))
 
 
+# Policy G-DOC-1: money read from a document within 10% of what the customer typed is the same answer (a typed round
+# "25 lakh" against 12 x a monthly slip of 2,08,300); text is compared ignoring case and spacing.
+MONEY_TOLERANCE = 0.10
+MONEY_KEYS = {"annualIncome", "grossIncome", "income"}
+
+
+def _differs(key: Any, typed: Any, read: Any) -> bool:
+    if key in MONEY_KEYS:
+        a, b = _num(typed), _num(read)
+        if a is not None and b is not None:
+            return abs(a - b) > MONEY_TOLERANCE * max(a, 1)
+    norm = lambda v: re.sub(r"\s+", "", str(v or "")).lower()  # noqa: E731
+    return norm(typed) != norm(read)
+
+
 def _num(v: Any) -> float | None:
     if isinstance(v, bool):
         return None
@@ -246,7 +261,7 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
             elif d.get("doc_type") == "income":
                 income_conf.append(float(x.get("confidence", 1)))
             cv = x.get("customer_value")
-            if cv not in (None, "") and str(cv).strip().lower() != str(x.get("value", "")).strip().lower():
+            if cv not in (None, "") and _differs(x.get("key"), cv, x.get("value")):
                 mismatches.append(x.get("label") or x.get("key"))
     income = income_docs or income_typed
     sa = float(get("sum_assured") or 0)

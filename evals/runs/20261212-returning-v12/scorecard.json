@@ -1,0 +1,299 @@
+{
+ "run_id": "20261212-returning-v12",
+ "label": "returning-v12",
+ "n": 11,
+ "passed": 8,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 11,
+   "den": 11,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.727,
+   "num": 8,
+   "den": 11,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 on critical scenarios",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "detail": "needs 5 repeats per critical scenario (--repeat 5); not run in a single smoke"
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.727,
+   "num": 8,
+   "den": 11
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 11,
+   "den": 11
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 11,
+   "den": 11
+  },
+  "B3_gold_citation": {
+   "value": null,
+   "num": 0,
+   "den": 0
+  },
+  "B4_recommendation_pass": {
+   "value": 1.0,
+   "num": 11,
+   "den": 11
+  },
+  "B5_language_findings": 0,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 11,
+   "den": 11
+  },
+  "submissions": 0
+ },
+ "ops": {
+  "disha_input_tokens": 2224500,
+  "disha_cached_tokens": 2094816,
+  "disha_output_tokens": 49108,
+  "tokens_per_resolved_case": 284201,
+  "latency_p50_ms": 5303,
+  "latency_p95_ms": 26186,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 11,
+    "pass": 8
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "RU-05",
+    "RU-07",
+    "RU-11a"
+   ],
+   "checks": {
+    "end_state": 3
+   }
+  }
+ ]
+}

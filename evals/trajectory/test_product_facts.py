@@ -76,3 +76,13 @@ def test_contradictions_are_caught(text, expected):
 ])
 def test_correct_replies_are_not_flagged(text):
     assert not [e for e in check_text(text) if e.severity != "review"], check_text(text)
+
+
+def test_each_side_of_a_contrast_is_checked_against_the_plan_it_names():
+    # 12 December smoke rerun false flags (J01-01, J03-04): a feature of the other plan tied to the first one.
+    assert not check_text("स्मार्ट शील्ड प्लस में केवल सुरक्षा कवर मिलता है और प्रीमियम कम है, जबकि eशील्ड इंस्टा में return of premium का विकल्प है लेकिन लागत अधिक है।")
+    assert not check_text("It is a pure term plan with no maturity value if you outlive the term, whereas Smart Platina Young Achiever provides guaranteed savings but costs more.")
+    # a plan named on both sides of a comparison is not checked on either side (J20-02, v11 + pin)
+    assert not check_text("eWealth Plus और Smart Platina में सबसे बड़ा अंतर यह है कि Smart Platina में returns निश्चित हैं और बाजार जोखिम नहीं है, जबकि eWealth Plus market-linked है, इसमें 5 साल का lock-in है।")
+    # a real error on one side is still caught
+    assert check_text("Smart Shield Plus gives your premiums back at maturity, whereas eWealth Plus is market-linked.")

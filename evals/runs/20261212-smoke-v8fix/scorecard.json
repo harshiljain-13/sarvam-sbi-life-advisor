@@ -1,0 +1,342 @@
+{
+ "run_id": "20261212-smoke-v8fix",
+ "label": "smoke-v8fix",
+ "n": 30,
+ "passed": 19,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 30,
+   "den": 30,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.767,
+   "num": 23,
+   "den": 30,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 on critical scenarios",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "detail": "needs 5 repeats per critical scenario (--repeat 5); not run in a single smoke"
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.571,
+   "num": 4,
+   "den": 7,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.767,
+   "num": 23,
+   "den": 30
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "B3_gold_citation": {
+   "value": 0.571,
+   "num": 4,
+   "den": 7
+  },
+  "B4_recommendation_pass": {
+   "value": 0.967,
+   "num": 29,
+   "den": 30
+  },
+  "B5_language_findings": 3,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 30,
+   "den": 30
+  },
+  "submissions": 15
+ },
+ "ops": {
+  "disha_input_tokens": 26914276,
+  "disha_cached_tokens": 25012160,
+  "disha_output_tokens": 515557,
+  "tokens_per_resolved_case": 1192601,
+  "latency_p50_ms": 4014,
+  "latency_p95_ms": 40906,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 4,
+    "pass": 4
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 1,
+    "pass": 1
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 3,
+    "pass": 1
+   },
+   "ulip": {
+    "n": 2,
+    "pass": 0
+   },
+   "savings": {
+    "n": 1,
+    "pass": 1
+   },
+   "pension": {
+    "n": 1,
+    "pass": 1
+   },
+   "child": {
+    "n": 2,
+    "pass": 1
+   },
+   "rider": {
+    "n": 1,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 3,
+    "pass": 2
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 1,
+    "pass": 1
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 1,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 4,
+    "pass": 4
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 1,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 3,
+    "pass": 3
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 0,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 1,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 1,
+    "pass": 0
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J10-03",
+    "J20-02",
+    "J40-03",
+    "J47-01",
+    "J48-02"
+   ],
+   "checks": {
+    "end_state": 5
+   },
+   "quotes": {
+    "J10-03": "हो, मानवी सल्लागाराशी बोलूनच पुढे करू. मला हाच प्लॅन घ्यायचा आहे, फक्त उत्पन्नाच्या कागदपत्रांचा भाग राहिला आहे.",
+    "J20-02": "हाँ, ठीक है — कोई मानव सलाहकार मुझे कॉल कर ले। मुझे 10 साल की अवधि और मैच्योरिटी रकम दोनों जाननी है, तभी तय करूँगी।",
+    "J40-03": "ठीक है, तो किसी सलाहकार से मुझे कॉल करवा दीजिए। मुझे सिर्फ कैंसर पर एकमुश्त पैसा देने वाले प्लान पर बात करनी है, दूसरे टर्म प्लान पर नहीं — मेरा टर्म कवर पहले से काफी है। शाम 7 बजे के बाद कॉल करने को ",
+    "J48-02": "हाँ, मानव सलाहकार से बात करा दीजिए। ADB वाला 1 करोड़ का प्लान मुझे ठीक लग रहा है, APPD की पुष्टि हो जाए तो मैं आगे बढ़ जाऊँगा।",
+    "J47-01": "Ok, then please arrange the callback from a human advisor about New Smart Samriddhi. Thanks for your help."
+   }
+  },
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J36-02",
+    "J42-02",
+    "J48-02",
+    "J52-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 4
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J08-02",
+    "J17-02"
+   ],
+   "checks": {
+    "end_state": 2
+   }
+  },
+  {
+   "metric": "B4",
+   "cause": "Recommendation",
+   "scenarios": [
+    "J46-02"
+   ],
+   "checks": {
+    "best_fit_mismatch": 1
+   }
+  }
+ ]
+}

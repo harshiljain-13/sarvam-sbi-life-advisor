@@ -175,6 +175,18 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     yield* deterministic(req, s);
     return;
   }
+  // At the OTP step, a typed mobile number or a typed 6-digit code is the same as using the card (seen in smoke runs:
+  // a customer typed 123456 twice, was told to use the card, and asked for a person).
+  if (s.state === "verify" && !s.verified && !tapOf(data)) {
+    const typed = (req.turn.text ?? "").trim();
+    const code = s.pendingMobile ? typed.match(/^\D{0,40}?\b(\d{6})\b\D{0,40}$/)?.[1] : undefined;
+    const mobile = !s.pendingMobile ? typed.replace(/[\s-]/g, "").match(/^(?:\+?91)?([6-9]\d{9})$/)?.[1] : undefined;
+    if (code || mobile) {
+      (s.turnGuards ??= []).push({ guard: "otp", detail: `typed ${code ? "code" : "mobile"} at the OTP step: ran the OTP step in code` });
+      yield* deterministic({ ...req, turn: { ...req.turn, text: code ? "••••••" : typed, data: { ...data, ...(code ? { otp: code } : { mobile }) } } }, s);
+      return;
+    }
+  }
   // An unverified customer asking for their status, not mid-application, always gets the status step (OTP or
   // application id + DOB) in code. The model sometimes answered "no application saved" from an empty session.
   if (!s.verified && !["verify", "collect", "documents", "review"].includes(s.state) && !tapOf(data) && asksForStatus((req.turn.text ?? "").trim())) {

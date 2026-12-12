@@ -100,8 +100,14 @@ def _person_for_docs(f: dict[str, Any]) -> dict[str, Any]:
             "bank": "Navodaya Demo Bank", "ifsc": "NDB0123456", "account": "1234567890123"}
 
 
-def build_docs() -> None:
-    """Render one clean PAN and one salary slip per persona into evals/runner/docs/ (JPEG)."""
+def income_doc(f: dict[str, Any]) -> str:
+    """The income proof a persona uploads: a salary slip if salaried, otherwise an ITR acknowledgement (a retired or
+    self-employed customer has no salary slip; uploading one made J04-04's customer object and ask for a person)."""
+    return "salary_slip" if f["occupation"] == "Salaried" else "itr"
+
+
+def build_docs(only_missing: bool = False) -> None:
+    """Render one clean PAN and one income proof (salary slip or ITR) per persona into evals/runner/docs/ (JPEG)."""
     sys.path.insert(0, str(REPO / "evals" / "extraction"))
     import build_dataset as B  # type: ignore
     from PIL import Image
@@ -109,8 +115,11 @@ def build_docs() -> None:
     work = Path(tempfile.mkdtemp(prefix="persona_docs_"))
     for pid, f in all_personas().items():
         person = _person_for_docs(f)
-        for kind in ("pan", "salary_slip"):
-            inner, _ = B.render_doc(kind, person, "en", "none", random.Random(f"{pid}-{kind}"))
+        for kind in ("pan", income_doc(f)):
+            if only_missing and (DOCS / f"{pid}-{kind}.jpg").exists():
+                continue
+            doc = "form16" if kind == "itr" else kind
+            inner, _ = B.render_doc(doc, person, "en", "none", random.Random(f"{pid}-{kind}"), itr=kind == "itr")
             (work / f"{pid}-{kind}.html").write_text(B.page_html(inner), encoding="utf-8")
     subprocess.run(["node", str(REPO / "evals" / "extraction" / "render.mjs"), str(work)], check=True)
     DOCS.mkdir(exist_ok=True)
@@ -124,6 +133,6 @@ def build_docs() -> None:
 
 if __name__ == "__main__":
     if "--docs" in sys.argv:
-        build_docs()
+        build_docs(only_missing="--missing" in sys.argv)
     else:
         print(json.dumps(all_personas(), indent=1, ensure_ascii=False)[:3000])

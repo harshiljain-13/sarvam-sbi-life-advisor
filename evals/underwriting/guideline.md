@@ -19,7 +19,7 @@ The final outcome is the most severe one triggered: decline over refer over appr
 | G-OCC | Hazardous occupation (armed forces, mining, aviation, diving, explosives, fire fighting, merchant navy, stunts), in any language | refer | UW-OCC-01 |
 | G-OCC-2 | Any other occupation typed under "Other": a person reads it | refer | UW-OCC-02 |
 | G-NML | Sum assured above Rs 1 crore (non-medical limit) | refer | UW-NML-01 |
-| G-DOC-1 | A document says something different from what the customer entered | refer | UW-DOC-01 |
+| G-DOC-1 | A document says something different from what the customer entered. Income within 10% of the typed figure counts as the same (a typed round "25 lakh" against 12 × a monthly slip); names are compared ignoring case and spacing | refer | UW-DOC-01 |
 | G-DOC-2 | No income proof, or it was read with confidence below 0.75 | refer | UW-DOC-02 |
 | G-DOC-3 | Income proof out of date: a salary slip for a month, or a bank statement ending in a month, more than 3 calendar months before the assessment month; or a Form 16 / ITR for an assessment year older than the latest one out on the assessment date | refer | UW-DOC-03 |
 | G-MISS | Date of birth, income, height or weight missing: never approve on a gap | refer | UW-MISS-01 |

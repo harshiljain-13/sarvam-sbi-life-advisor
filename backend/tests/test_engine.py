@@ -57,6 +57,19 @@ def test_document_mismatch_refers(rules):
     assert a.features["annual_income"] == 800000
 
 
+@pytest.mark.parametrize("key,typed,read,fires", [
+    ("annualIncome", "2500000", "2499600", False),   # live run 12 Dec: round 25 lakh vs 12 x 2,08,300
+    ("annualIncome", "1000000", "910000", False),    # 9% apart
+    ("annualIncome", "1000000", "880000", True),     # 12% apart
+    ("fullName", "Imran Sheikh", "IMRAN SHEIKH", False),
+    ("fullName", "Ravi Kumar", "Ravi Kumaar", True),
+])
+def test_document_mismatch_tolerance(rules, key, typed, read, fires):
+    docs = [{"doc_type": "income", "extracted": [{"key": key, "label": key, "value": read, "confidence": 0.9,
+                                                  "customer_value": typed}]}]
+    assert ("UW-DOC-01" in fired(engine.assess(app(documents=docs), rules))) is fires
+
+
 def test_worst_outcome_wins_and_is_first(rules):
     a = engine.assess(app(fields={"conditions": "Diabetes, Heart condition"}), rules)
     assert a.verdict == "decline"

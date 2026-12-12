@@ -4,6 +4,7 @@ import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, 
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
+import { wrongScript } from "./journey/language";
 import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, respondToOffer, BackendError } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
@@ -171,6 +172,16 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   if (wantsStatus && !inApply && s.state !== "status") {
     s.intent = "status";
     s.state = "status";
+  }
+
+  // ---- Cover picker reopened mid-application (change cover, term or riders) ----
+  // The new numbers re-price the draft and bump its version (consent is needed again); the customer goes back to
+  // the step they were on, so the form and uploads already done are kept.
+  if (data.cover && s.draft.productId && ["verify", "collect", "documents", "review"].includes(s.state)) {
+    yield* coverEdit(s, lang, data);
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
   }
 
   // ---- State machine -------------------------------------------------------
@@ -480,6 +491,30 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
   yield* faq(s, lang, text);
 }
 
+async function* coverEdit(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  s.draft.cover = Number(data.cover);
+  if (data.term !== undefined) s.draft.term = Number(data.term);
+  s.draft.riders = Array.isArray(data.riders) ? (data.riders as string[]).map(String) : s.draft.riders;
+  const age = s.dob ? ageFrom(s.dob) : 30;
+  s.draft.premium = indicativePremium({ productId: s.draft.productId!, age, cover: s.draft.cover, term: s.draft.term ?? 10, smoker: !!s.smoker, riders: s.draft.riders });
+  s.draft.version += 1;
+  s.coverEditFrom = undefined;
+  if (s.mobile) db.drafts.set(s.mobile, { ...s.draft, step: s.state });
+  yield* step("q", T(lang, STEP.quote), 300);
+  yield* say(tr(
+    `Updated: ${inr(s.draft.cover)} for ${s.draft.term} years, about ${inrExact(s.draft.premium)} a year (indicative). Everything else you filled in is kept.`,
+    `बदल दिया: ${s.draft.term} साल के लिए ${inr(s.draft.cover)}, लगभग ${inrExact(s.draft.premium)} सालाना (अनुमानित)। बाकी भरी हुई जानकारी वैसी ही है।`,
+    `Badal diya: ${s.draft.term} saal ke liye ${inr(s.draft.cover)}, lagbhag ${inrExact(s.draft.premium)} saalana (indicative). Baaki bhari hui details waisi hi hain.`,
+    `बदलले: ${s.draft.term} वर्षांसाठी ${inr(s.draft.cover)}, अंदाजे ${inrExact(s.draft.premium)} वार्षिक (अंदाजित). बाकी भरलेली माहिती तशीच आहे.`,
+    `மாற்றப்பட்டது: ${s.draft.term} ஆண்டுகளுக்கு ${inr(s.draft.cover)}, ஆண்டுக்குச் சுமார் ${inrExact(s.draft.premium)} (தோராயமானது). நீங்கள் நிரப்பிய மற்ற விவரங்கள் அப்படியே உள்ளன.`,
+  ) + " ");
+  if (s.state === "review") return yield* review(s, lang, {});
+  if (s.state === "documents") return yield* documents(s, lang, {});
+  if (s.state === "collect") return yield* collect(s, lang, {}, true, true);
+  yield* askMobile(s, lang, "");
+}
+
 export async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGenerator<Out> {
   s.state = "verify";
   s.pendingMobile = undefined;
@@ -622,7 +657,6 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
   const f = s.draft.fields;
   const NAME = "^[A-Za-z\\u0900-\\u097F][A-Za-z\\u0900-\\u097F .']{1,59}$";
   const nameErr = tr("Use letters only, as on your PAN card", "केवल अक्षर, जैसे PAN कार्ड पर हैं", "Sirf letters, jaise PAN card par hain", "फक्त अक्षरे वापरा, PAN कार्डवर आहे तसे", "PAN அட்டையில் உள்ளபடி எழுத்துகளை மட்டும் பயன்படுத்தவும்");
-  const bandMid = BAND_MID[s.income ?? ""];
   const other = tr("Other", "अन्य", "Other", "इतर", "மற்றவை");
   const yes = tr("Yes", "हाँ", "Haan", "होय", "ஆம்");
   const no = tr("No", "नहीं", "Nahi", "नाही", "இல்லை");
@@ -646,7 +680,7 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
         { key: "city", label: tr("City / district", "शहर / ज़िला", "City / district", "शहर / जिल्हा", "நகரம் / மாவட்டம்"), type: "text", autoComplete: "address-level2", maxLength: 50, echo: "plain", value: f.city },
         { key: "state", label: tr("State", "राज्य", "State", "राज्य", "மாநிலம்"), type: "text", autoComplete: "address-level1", maxLength: 40, value: f.state },
         { key: "occupation", label: tr("Occupation", "व्यवसाय", "Occupation", "व्यवसाय", "தொழில்"), type: "select", options: [tr("Salaried", "वेतनभोगी", "Salaried", "पगारदार", "சம்பளதாரர்"), tr("Self-employed", "स्व-नियोजित", "Self-employed", "स्वयंरोजगार", "சுயதொழில்"), tr("Business owner", "व्यवसायी", "Business owner", "व्यावसायिक", "வணிக உரிமையாளர்"), tr("Homemaker", "गृहिणी/गृहस्थ", "Homemaker", "गृहिणी/गृहस्थ", "இல்லத்தரசி/இல்லத்தலைவர்"), tr("Retired", "सेवानिवृत्त", "Retired", "निवृत्त", "ஓய்வு பெற்றவர்"), other], echo: "plain", value: f.occupation },
-        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && bandMid ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye", "तुमच्या आधीच्या उत्तरावरून भरले आहे, कृपया दुरुस्त करा", "உங்கள் முந்தைய பதிலிலிருந்து நிரப்பப்பட்டது, சரிசெய்யவும்") : undefined, echo: "plain", value: f.annualIncome ?? (bandMid ? String(bandMid) : undefined) },
+        { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), type: "money", min: 100000, max: 1000000000, placeholder: "12,00,000", hint: !f.annualIncome && s.annualIncome ? tr("Pre-filled from your earlier answer, please correct it", "पिछले जवाब से भरा गया, कृपया सही करें", "Pichhle jawab se bhara gaya, please sahi kijiye", "तुमच्या आधीच्या उत्तरावरून भरले आहे, कृपया दुरुस्त करा", "உங்கள் முந்தைய பதிலிலிருந்து நிரப்பப்பட்டது, சரிசெய்யவும்") : undefined, echo: "plain", value: f.annualIncome ?? (s.annualIncome ? String(s.annualIncome) : undefined) },
         { key: "existingCover", label: tr("Life cover you already have (₹)", "पहले से मौजूद जीवन कवर (₹)", "Pehle se maujood life cover (₹)", "तुमच्याकडे आधीपासून असलेले जीवन कव्हर (₹)", "ஏற்கனவே உள்ள ஆயுள் காப்பீடு (₹)"), type: "money", optional: true, max: 1000000000, placeholder: "0", value: f.existingCover },
       ],
     },
@@ -842,6 +876,20 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
     yield* review(s, lang, {});
     return;
   }
+  // Shown again without an upload (the customer typed instead of using the card): resume where they are, never
+  // from the PAN again. Seen in smoke runs: a correction typed on the income check restarted both uploads.
+  const pending = s.draft.step === "doc-id" ? "id" : s.draft.step === "doc-income" ? "income" : undefined;
+  const read = pending ? s.docs.find((d) => d.doc_type === pending) : undefined;
+  if (read) {
+    yield* say(tr("Here's what we read. You can correct any value right on the card, then confirm.", "यह पढ़ा गया है। कोई भी जानकारी कार्ड पर ही ठीक करके पुष्टि करें।", "Yeh padha gaya hai. Koi bhi value card par hi theek karke confirm kijiye.", "हे वाचले आहे. कोणतीही माहिती कार्डवरच दुरुस्त करून पुष्टी करा.", "இதைப் படித்தோம். எந்த மதிப்பையும் அட்டையிலேயே திருத்தி உறுதிப்படுத்துங்கள்."));
+    yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: read.label, fields: read.extracted.map((x) => ({ key: x.key, label: x.label, value: x.value, confidence: x.confidence })) } };
+    return;
+  }
+  if (s.docs.some((d) => d.doc_type === "id")) {
+    yield* say(tr("Now your income proof, such as a salary slip or ITR.", "अब आय प्रमाण, जैसे वेतन पर्ची या ITR।", "Ab income proof, jaise salary slip ya ITR.", "आता उत्पन्नाचा पुरावा, जसे पगार स्लिप किंवा ITR.", "இப்போது வருமானச் சான்று, சம்பளச் சீட்டு அல்லது ITR போல."));
+    yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "income", title: tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று") } };
+    return;
+  }
   yield* say(tr("Almost there. Please upload a photo ID, like a PAN card. Use a synthetic sample, not a real document.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें। असली नहीं, सिंथेटिक नमूना इस्तेमाल करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye. Asli nahi, synthetic sample use kijiye.", "जवळजवळ झाले. कृपया PAN कार्डसारखे फोटो ID अपलोड करा. खरे नाही, सिंथेटिक नमुना वापरा.", "கிட்டத்தட்ட முடிந்தது. PAN அட்டை போன்ற புகைப்பட ID பதிவேற்றவும். உண்மையானது அல்ல, செயற்கை மாதிரியைப் பயன்படுத்தவும்."));
   yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "id", title: tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") } };
 }
@@ -945,6 +993,7 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
         { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
         { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
         { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
+        { label: tr("Riders", "राइडर", "Riders", "रायडर", "ரைடர்கள்"), value: s.draft.riders.length ? s.draft.riders.map((id) => RIDERS.find((r) => r.id === id)?.label[lk(lang)] ?? id).join(", ") : tr("None", "कोई नहीं", "Koi nahi", "नाही", "இல்லை") },
         isAnnuity(s.draft.productId ?? "")
           ? { label: tr("Single premium (purchase price)", "एकल प्रीमियम (परचेज़ प्राइस)", "Single premium (purchase price)", "एकरकमी प्रीमियम (खरेदी किंमत)", "ஒற்றை பிரீமியம் (கொள்முதல் விலை)"), value: `${inrExact(s.draft.premium ?? 0)} · ${tr("pension about", "पेंशन लगभग", "pension lagbhag", "पेन्शन सुमारे", "ஓய்வூதியம் சுமார்")} ${inrExact(annuityPayouts(s.draft.cover ?? 0).life.yearly)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` }
           : { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
@@ -1137,6 +1186,9 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
   const apps = backendEnabled() ? await listApplications(s.mobile!, s.toolLog) : appsFor(s.mobile!);
   s.state = "submitted";
   s.outcome = s.outcome ?? "status_check";
+  s.knownApps = apps.map((a) => ({ id: a.id, product: a.productName, cover: a.cover, term: a.term, premium: a.premium, status: a.status }));
+  // Their own application's premium is a known figure: the premium guard must let Disha say it (RU-11a, 12 Dec).
+  s.knownAmounts = [...(s.knownAmounts ?? []), ...apps.flatMap((a) => [a.premium, a.cover]).filter((n) => n > 0)].slice(-400);
   if (!apps.length) {
     yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?", "या नंबरवर अजून कोणताही अर्ज नाही. प्लॅन पाहायचे आहेत का?", "இந்த எண்ணில் இன்னும் விண்ணப்பம் எதுவும் இல்லை. திட்டங்களைப் பார்க்க விரும்புகிறீர்களா?"));
     yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein", "प्लॅन पाहा", "திட்டங்களைப் பாருங்கள்"), "explore"]]) };
@@ -1152,7 +1204,10 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
       REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`, `मंजूर होऊ शकला नाही. कारण: ${app.customerReason ?? "तुम्हाला पाठवलेले पत्र पाहा"}. सल्लागार पर्याय समजावून सांगू शकतात.`, `ஏற்கப்படவில்லை. காரணம்: ${app.customerReason ?? "உங்களுக்கு அனுப்பிய கடிதத்தைப் பாருங்கள்"}. ஆலோசகர் வழிகளை விளக்க முடியும்.`),
     }[app.status];
     if (app.status === "APPROVED") yield { type: "avatar", mood: "happy" };
-    const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
+    // The underwriter's note is written in the application's language; in a chat in another language the standard
+    // line is used instead (the tracker card still carries the note).
+    const note = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
+    const staffNote = note && appLang(app, lang) === lang && !wrongScript(note, lang) ? note : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
     if (app.status === "NEEDS_INFO") {

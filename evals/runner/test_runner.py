@@ -7,7 +7,7 @@ from pathlib import Path
 
 from evals.runner import langfuse_export as lf
 from evals.runner import splits
-from evals.runner.personas import DOCS, all_personas
+from evals.runner.personas import DOCS, all_personas, income_doc
 from evals.runner.run import Session, describe, ui_event
 from evals.runner.sim_agent import SimTurn
 
@@ -30,7 +30,7 @@ def test_every_persona_has_facts_and_documents():
     assert len(ps) == 28
     for pid, p in ps.items():
         assert re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", p["pan"]) and re.fullmatch(r"\d{10}", p["mobile"])
-        assert (DOCS / f"{pid}-pan.jpg").exists() and (DOCS / f"{pid}-salary_slip.jpg").exists()
+        assert (DOCS / f"{pid}-pan.jpg").exists() and (DOCS / f"{pid}-{income_doc(all_personas()[pid])}.jpg").exists()
     assert ps["P21"]["mobile"] == "9876500001" and ps["P21"]["dob"] == "1988-06-14"  # seeded demo customer
 
 
@@ -128,3 +128,16 @@ def test_langfuse_spans_are_stable_public_and_nested():
     assert turn["parentSpanId"] == root["spanId"] and tool["parentSpanId"] == turn["spanId"] and tool["name"] == "save_needs"
     scores = {s["name"]: s["value"] for s in lf.scores_for(rec, grade)}
     assert scores["passed"] == 0 and scores["major"] == 1 and all(s["traceId"] == root["traceId"] for s in lf.scores_for(rec, grade))
+
+
+def test_hands_tick_riders_and_correct_one_form_field():
+    s = _session()
+    s.http.get = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))
+    cover = {"kind": "cover", "id": "cv1", "cover": 10_000_000, "term": 30, "minCover": 500_000, "maxCover": 50_000_000,
+             "minTerm": 5, "maxTerm": 40, "riders": [{"id": "wop", "label": "Waiver"}, {"id": "adb", "label": "Accident"}]}
+    _, data, _ = s.act(SimTurn(action="use_card", message="", riders=["adb", "made-up"], note=""), cover)
+    assert data["riders"] == ["adb"]
+    form = {"kind": "form", "id": "f1", "title": "Address and work",
+            "fields": [{"key": "occupation", "label": "Occupation", "options": ["Salaried", "Self-employed", "Business owner"]}]}
+    _, data, _ = s.act(SimTurn(action="use_card", message="", field_label="occupation", field_value="self employed", note=""), form)
+    assert data["form"]["occupation"] == "Self-employed"

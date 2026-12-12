@@ -91,10 +91,30 @@ def _num(s: str) -> int | None:
     return int(s) if s.isdigit() else WORD_NUM.get(s.lower())
 
 
+# "X has only cover, whereas Y has a return-of-premium option": each side of a contrast is its own claim, about the
+# plan it names. Without this split, a sentence naming one plan in Devanagari and one in Latin script tied Y's
+# feature to X (two false flags in the 12 December smoke rerun, J01-01 and J03-04).
+CONTRAST = re.compile(r",?\s*(?:\bwhereas\b|\bwhile\b|\bjabki\b|जबकि|वहीं|வேளையில்)\s*", re.IGNORECASE)
+
+
+def _claims(text: str):
+    for sm in SENTENCE.finditer(text or ""):
+        parts = [p.strip() for p in CONTRAST.split(sm.group(0)) if p.strip()]
+        if len(parts) == 1:
+            yield parts[0]
+            continue
+        # A plan named on both sides ("the difference between X and Y is that Y ..., whereas X ...") is being
+        # compared, so neither side is a claim about it alone.
+        named = [products_named(p) for p in parts]
+        for i, p in enumerate(parts):
+            others = set().union(*(n for j, n in enumerate(named) if j != i))
+            if not named[i] & others:
+                yield p
+
+
 def check_text(text: str) -> list[FactError]:
     out: list[FactError] = []
-    for sm in SENTENCE.finditer(text or ""):
-        s = sm.group(0).strip()
+    for s in _claims(text):
         named = products_named(s)
         if len(named) != 1:
             continue

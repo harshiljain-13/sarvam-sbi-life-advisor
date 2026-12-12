@@ -35,6 +35,8 @@ export type Widget =
       annuity?: boolean;
       suggested?: [number, number];
       riders: { id: string; label: string; desc?: string }[];
+      // Riders already on the draft when the picker is reopened mid-application.
+      selectedRiders?: string[];
     }
   | { kind: "dob"; id: string }
   | { kind: "otp"; id: string; demoOtp: string; mobile?: string; purpose?: "apply" | "status" }
