@@ -37,8 +37,8 @@ def report(rows: list[dict[str, Any]], usage: int) -> str:
     fails = Counter(f for r in rows for f in r["fails"])
     rec = {lang: (sum(r["recall_en"] for r in rows if r["lang"] == lang) / by_lang[lang],
                   sum(r["recall_xx"] for r in rows if r["lang"] == lang) / by_lang[lang]) for lang in by_lang}
-    lines = ["# Language-pair evaluation", "", f"Generated {datetime.now(UTC):%Y-%m-%d %H:%M} UTC. "
-             f"Pairs: {n}. Disha input tokens: {usage:,}.", "",
+    lines = ["# Language-pair evaluation", "", (f"Generated {datetime.now(UTC):%Y-%m-%d %H:%M} UTC. "
+             f"Pairs: {n}. Disha input tokens: {usage:,}."), "",
              f"**Passed {sum(r['passed'] for r in rows)}/{n}.**", "",
              "| Language | Pairs passed | Gold numbers stated (English) | Gold numbers stated (language) |",
              "|---|---|---|---|",

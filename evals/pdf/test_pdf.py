@@ -9,8 +9,10 @@ import json
 
 import pytest
 
-from . import cases as C
-from .evaluate import check, indian, load_cases, present, run
+pytest.importorskip("pypdf", reason="pip install pypdf to run the PDF eval")
+
+from . import cases as C  # noqa: E402
+from .evaluate import check, indian, load_cases, present, run  # noqa: E402
 
 # Renderer gaps found on the first run (2026-12-12). A new failing case fails this suite; fixing one only needs its
 # line removed. Owner: backend/app/services/pdf.py.
