@@ -7,7 +7,7 @@ import { agentHooks, runMockAgent } from "../mock-agent";
 import { readExtraction } from "./extract";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool, type TurnCtx } from "./tools";
-import { collectNumbers, guardText } from "../journey/guards";
+import { CITED, collectNumbers, guardText } from "../journey/guards";
 import { personalCardAllowed } from "../journey/stage";
 
 // Live agent (AGENT_MODE=sarvam). Three kinds of turn:
@@ -61,7 +61,7 @@ class CiteFilter {
     this.hold = "";
     s = s.replace(/\s?\[cite:([a-z0-9]+)\]/gi, (_m, id: string) => {
       this.used.add(id);
-      return "";
+      return CITED; // guardText treats a sentence carrying this mark as grounded in the knowledge base, then drops it
     });
     const open = s.lastIndexOf("[");
     if (open >= 0 && !s.slice(open).includes("]") && s.length - open < 24) {
@@ -269,6 +269,13 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
             yield { type: "step", id: "d", text: T(lang, STEP.docs), status: "active" };
             stepOpen = "d";
           }
+          break;
+        }
+        case "tool-output-available": {
+          // A knowledge-base search result: its figures (brochure examples, limits) are grounded, not invented.
+          const nums: Set<number> = new Set<number>(s.knownAmounts ?? []);
+          collectNumbers((ev as { output?: unknown }).output, nums);
+          s.knownAmounts = [...nums].slice(-600);
           break;
         }
         case "data-citations": {

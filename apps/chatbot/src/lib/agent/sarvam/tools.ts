@@ -130,6 +130,41 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 }
 
+// The model sometimes sends a yes/no as a string ("false", "no", "नहीं"). Read it as a boolean; anything else is
+// reported back as not saved rather than silently dropped.
+const YES = /^(true|yes|y|haan|han|ha|हाँ|हां|होय|ஆம்|1)$/i;
+const NO = /^(false|no|n|nahi|nahin|na|नहीं|नही|ना|नाही|இல்லை|0)$/i;
+function bool(v: unknown): boolean | undefined {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return v === 1 ? true : v === 0 ? false : undefined;
+  if (typeof v !== "string") return undefined;
+  const t = v.trim().replace(/[.!।]$/, "");
+  return YES.test(t) ? true : NO.test(t) ? false : undefined;
+}
+
+// Quick-reply options the model sometimes writes as the save_needs codes. The customer sees words in their
+// language; the tap still sends the code, so save_needs gets a valid value.
+const CODE_LABELS: Record<string, Partial<Record<Lang, string>> & { en: string }> = {
+  lt5: { en: "Under ₹5 lakh", hi: "₹5 लाख से कम", hinglish: "₹5 lakh se kam", mr: "₹5 लाखांपेक्षा कमी", ta: "₹5 லட்சத்துக்குக் கீழ்" },
+  "5to10": { en: "₹5–10 lakh", hi: "₹5–10 लाख", hinglish: "₹5–10 lakh", mr: "₹5–10 लाख", ta: "₹5–10 லட்சம்" },
+  "10to25": { en: "₹10–25 lakh", hi: "₹10–25 लाख", hinglish: "₹10–25 lakh", mr: "₹10–25 लाख", ta: "₹10–25 லட்சம்" },
+  gt25: { en: "Over ₹25 lakh", hi: "₹25 लाख से ज़्यादा", hinglish: "₹25 lakh se zyada", mr: "₹25 लाखांपेक्षा जास्त", ta: "₹25 லட்சத்துக்கு மேல்" },
+  spouse: { en: "Spouse", hi: "जीवनसाथी", hinglish: "Spouse", mr: "जोडीदार", ta: "வாழ்க்கைத் துணை" },
+  spouse_kids: { en: "Spouse and children", hi: "जीवनसाथी और बच्चे", hinglish: "Spouse aur bachche", mr: "जोडीदार आणि मुले", ta: "துணை மற்றும் குழந்தைகள்" },
+  parents: { en: "Parents", hi: "माता-पिता", hinglish: "Parents", mr: "आई-वडील", ta: "பெற்றோர்" },
+  none: { en: "No one", hi: "कोई नहीं", hinglish: "Koi nahi", mr: "कोणीही नाही", ta: "யாரும் இல்லை" },
+  yes: { en: "Yes", hi: "हाँ", hinglish: "Haan", mr: "होय", ta: "ஆம்" },
+  no: { en: "No", hi: "नहीं", hinglish: "Nahi", mr: "नाही", ta: "இல்லை" },
+  low: { en: "Low risk", hi: "कम जोखिम", hinglish: "Kam risk", mr: "कमी जोखीम", ta: "குறைந்த அபாயம்" },
+  medium: { en: "Some risk", hi: "मध्यम जोखिम", hinglish: "Thoda risk", mr: "मध्यम जोखीम", ta: "நடுத்தர அபாயம்" },
+  high: { en: "High risk", hi: "ज़्यादा जोखिम", hinglish: "Zyada risk", mr: "जास्त जोखीम", ta: "அதிக அபாயம்" },
+};
+
+export function chipLabel(option: string, lang: Lang): string {
+  const c = CODE_LABELS[option.toLowerCase()];
+  return c ? (c[lang] ?? c.en) : option;
+}
+
 const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen> = {
   async *get_customer_context(s, lang) {
     return context(s, lang);
@@ -148,9 +183,10 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (dep && ["spouse", "spouse_kids", "parents", "none"].includes(dep)) { s.family = dep; saved.push("dependants"); }
     const inc = str(a.income_band);
     if (inc && ["lt5", "5to10", "10to25", "gt25"].includes(inc)) { s.income = inc; saved.push("income_band"); }
-    if (typeof a.tobacco_use === "boolean") {
-      if (s.smoker !== a.tobacco_use && s.draft.productId) repriceDraft(s, a.tobacco_use);
-      s.smoker = a.tobacco_use;
+    const tobacco = bool(a.tobacco_use);
+    if (tobacco !== undefined) {
+      if (s.smoker !== tobacco && s.draft.productId) repriceDraft(s, tobacco);
+      s.smoker = tobacco;
       saved.push("tobacco_use");
     }
     const risk = str(a.risk_appetite);
@@ -161,7 +197,9 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (a.existing_cover !== undefined && a.existing_cover !== null && Number.isFinite(ec) && ec >= 0 && ec <= 1e10) { s.existingCover = Math.round(ec); saved.push("existing_cover"); }
     if (["greet", "submitted"].includes(s.state) && saved.length) s.state = "discover";
     if (!s.intent) s.intent = "apply";
-    return { saved, needs: context(s, s.lang).needs };
+    const sent = Object.keys(a).filter((k) => a[k] !== undefined && a[k] !== null && a[k] !== "");
+    const notSaved = sent.filter((k) => !saved.includes(k));
+    return { saved, ...(notSaved.length ? { not_saved: notSaved, hint: "use the listed values: tobacco_use true/false, income_band lt5/5to10/10to25/gt25, dependants spouse/spouse_kids/parents/none, risk_appetite low/medium/high, date_of_birth YYYY-MM-DD" } : {}), needs: context(s, s.lang).needs };
   },
 
   async *show_quick_replies(s, _lang, a, t) {
@@ -169,7 +207,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (opts.length < 2) return { error: "give 2 to 5 options" };
     const g = gate(s, t, "chips", opts);
     if (g) return g;
-    const w = chips(opts.map((o) => [o, o] as [string, string]), a.multi_select === true);
+    const w = chips(opts.map((o) => [chipLabel(o, s.lang), o] as [string, string]), a.multi_select === true);
     shown(s, t, w, opts);
     yield { type: "widget", widget: w };
     return { shown_to_customer: ["chips"] };

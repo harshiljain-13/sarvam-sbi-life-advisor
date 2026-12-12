@@ -297,3 +297,36 @@ describe("Marathi and Tamil copy", () => {
     });
   }
 });
+
+describe("smoke run 1 regressions", () => {
+  it("saves a yes/no sent as a string, and says what it could not save", async () => {
+    const s = session({ goal: "protection" });
+    let r = await run(s, "save_needs", { tobacco_use: "false" }, turn("no"));
+    expect(r.result.saved).toEqual(["tobacco_use"]);
+    expect(s.smoker).toBe(false);
+    r = await run(s, "save_needs", { tobacco_use: "हाँ" }, turn("हाँ"));
+    expect(s.smoker).toBe(true);
+    r = await run(s, "save_needs", { tobacco_use: "sometimes", income_band: "lots" }, turn(""));
+    expect(r.result.not_saved).toEqual(["tobacco_use", "income_band"]);
+    expect(s.smoker).toBe(true);
+  });
+
+  it("shows save_needs codes on quick replies as words in the customer's language", async () => {
+    const s = session({ lang: "hi" });
+    const r = await run(s, "show_quick_replies", { options: ["lt5", "5to10", "Something else"] }, turn(), "hi");
+    const w = r.events.find((e) => e.type === "widget") as Extract<AgentEvent, { type: "widget" }>;
+    const opts = (w.widget as { options: { label: string; value: string }[] }).options;
+    expect(opts[0]).toEqual({ label: "₹5 लाख से कम", value: "lt5" });
+    expect(opts[2]).toEqual({ label: "Something else", value: "Something else" });
+  });
+
+  it("keeps a cited brochure figure, still drops an uncited made-up premium", async () => {
+    const { CITED } = await import("./guards");
+    const cited = guardText(`For example, at age 35 the premium is ₹1,00,000 a year.${CITED} Ask us for yours.`, "en", new Set());
+    expect(cited.text).toContain("₹1,00,000");
+    expect(cited.text).not.toContain(CITED);
+    expect(cited.hits).toEqual([]);
+    const made = guardText("Your premium would be about ₹9,999 a year.", "en", new Set());
+    expect(made.text).not.toContain("9,999");
+  });
+});

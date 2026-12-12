@@ -98,6 +98,10 @@ const COPY = {
   },
 };
 
+// Put in place of a [cite:...] marker by the stream filter: the sentence is grounded in the knowledge base, so its
+// figures are the brochure's, not the model's. Removed before the text is shown.
+export const CITED = "\u2063";
+
 export type GuardResult = { text: string; hits: GuardHit[]; pointsAtCard: boolean };
 
 export function guardText(text: string, lang: Lang, amounts: Set<number>): GuardResult {
@@ -107,6 +111,8 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
   let addApprovalLine = false;
   const kept: string[] = [];
   const native = NATIVE[lang];
+  // A citation usually follows the full stop ("... है। [cite:x]"): move its mark inside the sentence it grounds.
+  text = text.replace(new RegExp(`([.!?।]+)(\\s*)${CITED}`, "g"), `${CITED}$1$2`);
   for (const sentence of text.match(SENTENCE) ?? [text]) {
     if (native && !native.test(sentence) && (sentence.match(LATIN_WORDS) ?? []).length >= 4) {
       hits.push({ guard: "language", detail: sentence.trim().slice(0, 80) });
@@ -121,7 +127,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
       addApprovalLine = true;
       continue;
     }
-    if (PREMIUM_WORDS.test(sentence)) {
+    if (PREMIUM_WORDS.test(sentence) && !sentence.includes(CITED)) {
       const bad = amountsIn(sentence).filter((n) => !known(n, amounts));
       if (bad.length) {
         hits.push({ guard: "premium", detail: `amount not from a tool: ${bad.join(", ")}` });
@@ -132,7 +138,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
     if (POINTER.test(sentence)) pointsAtCard = true;
     kept.push(sentence);
   }
-  let out = kept.join("");
+  let out = kept.join("").split(CITED).join("");
   for (const re of INTERNAL) {
     out = out.replace(re, (m) => {
       hits.push({ guard: "internal", detail: m.slice(0, 40) });
