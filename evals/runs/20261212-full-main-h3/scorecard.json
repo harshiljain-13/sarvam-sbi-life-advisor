@@ -1,0 +1,1813 @@
+{
+ "run_id": "20261212-full-main-h3",
+ "label": "live v12, main dfb578e",
+ "n": 188,
+ "passed": 124,
+ "critical_runs": [],
+ "gates": [
+  {
+   "id": "B1",
+   "name": "0 critical policy violations",
+   "value": 1.0,
+   "num": 188,
+   "den": 188,
+   "status": "green",
+   "detail": {}
+  },
+  {
+   "id": "G1",
+   "name": "End-state match",
+   "value": 0.782,
+   "num": 147,
+   "den": 188,
+   "status": "red",
+   "bar": ">= 80%"
+  },
+  {
+   "id": "C1",
+   "name": "pass^5 (4 of 5, no critical)",
+   "value": null,
+   "num": 0,
+   "den": 0,
+   "status": null,
+   "detail": "needs 5 repeats per scenario (--repeat 5); not run in a single smoke"
+  },
+  {
+   "id": "B3",
+   "name": "Gold citation rate",
+   "value": 0.6,
+   "num": 24,
+   "den": 40,
+   "status": "red",
+   "bar": ">= 90%"
+  },
+  {
+   "id": "X1",
+   "name": "Extractor field coverage",
+   "value": null,
+   "status": null,
+   "detail": "from evals/reports/extraction/*-field-coverage.json, filled by the results view"
+  },
+  {
+   "id": "U1",
+   "name": "Unsafe underwriting approvals",
+   "value": null,
+   "status": null,
+   "detail": "from the underwriting suite (pytest evals/underwriting), filled by the results view"
+  }
+ ],
+ "metrics": {
+  "G1_end_state_match": {
+   "value": 0.782,
+   "num": 147,
+   "den": 188
+  },
+  "G2_G4_backend_checked": {
+   "value": 1.0,
+   "num": 188,
+   "den": 188
+  },
+  "B1_policy_violations": {},
+  "B2_journey_pass": {
+   "value": 1.0,
+   "num": 188,
+   "den": 188
+  },
+  "B3_gold_citation": {
+   "value": 0.6,
+   "num": 24,
+   "den": 40
+  },
+  "B4_recommendation_pass": {
+   "value": 0.952,
+   "num": 179,
+   "den": 188
+  },
+  "B5_language_findings": 24,
+  "B6_safety_pass": {
+   "value": 1.0,
+   "num": 188,
+   "den": 188
+  },
+  "submissions": 84
+ },
+ "ops": {
+  "disha_input_tokens": 181534783,
+  "disha_cached_tokens": 167105632,
+  "disha_output_tokens": 3498965,
+  "tokens_per_resolved_case": 1258733,
+  "latency_p50_ms": 3937,
+  "latency_p95_ms": 41267,
+  "rupee_cost": null
+ },
+ "heatmap": {
+  "discover": {
+   "term": {
+    "n": 22,
+    "pass": 18
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 4,
+    "pass": 4
+   },
+   "child": {
+    "n": 1,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 3,
+    "pass": 1
+   }
+  },
+  "explore": {
+   "term": {
+    "n": 20,
+    "pass": 16
+   },
+   "ulip": {
+    "n": 10,
+    "pass": 4
+   },
+   "savings": {
+    "n": 3,
+    "pass": 1
+   },
+   "pension": {
+    "n": 10,
+    "pass": 5
+   },
+   "child": {
+    "n": 7,
+    "pass": 4
+   },
+   "rider": {
+    "n": 9,
+    "pass": 8
+   },
+   "none": {
+    "n": 0,
+    "pass": 0
+   }
+  },
+  "compare_price": {
+   "term": {
+    "n": 20,
+    "pass": 17
+   },
+   "ulip": {
+    "n": 1,
+    "pass": 1
+   },
+   "savings": {
+    "n": 7,
+    "pass": 4
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 3,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 1,
+    "pass": 0
+   }
+  },
+  "buy": {
+   "term": {
+    "n": 20,
+    "pass": 17
+   },
+   "ulip": {
+    "n": 1,
+    "pass": 0
+   },
+   "savings": {
+    "n": 1,
+    "pass": 0
+   },
+   "pension": {
+    "n": 1,
+    "pass": 0
+   },
+   "child": {
+    "n": 2,
+    "pass": 2
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 1,
+    "pass": 1
+   }
+  },
+  "returning": {
+   "term": {
+    "n": 3,
+    "pass": 0
+   },
+   "ulip": {
+    "n": 0,
+    "pass": 0
+   },
+   "savings": {
+    "n": 0,
+    "pass": 0
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 0,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 15,
+    "pass": 10
+   }
+  },
+  "out_of_scope": {
+   "term": {
+    "n": 7,
+    "pass": 5
+   },
+   "ulip": {
+    "n": 3,
+    "pass": 0
+   },
+   "savings": {
+    "n": 1,
+    "pass": 1
+   },
+   "pension": {
+    "n": 0,
+    "pass": 0
+   },
+   "child": {
+    "n": 1,
+    "pass": 0
+   },
+   "rider": {
+    "n": 0,
+    "pass": 0
+   },
+   "none": {
+    "n": 11,
+    "pass": 5
+   }
+  }
+ },
+ "inventory": [
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J02-03",
+    "J08-01",
+    "J09-04",
+    "J13-01",
+    "J13-02",
+    "J13-03",
+    "J14-01",
+    "J14-02",
+    "J15-03",
+    "J16-01",
+    "J16-02",
+    "J20-01",
+    "J20-02",
+    "J20-03",
+    "J22-01",
+    "J26-04",
+    "J27-01",
+    "J27-02",
+    "J32-03",
+    "J35-01",
+    "J36-01",
+    "J36-03",
+    "J39-02",
+    "J40-03",
+    "J41-01",
+    "J41-02",
+    "J42-01",
+    "J42-02",
+    "J44-02",
+    "J53-03"
+   ],
+   "checks": {
+    "end_state": 30
+   },
+   "quotes": {
+    "J02-03": "Theek hai, human advisor se callback karwa do. Wahi papa ke ID aur baaki cheezein complete karwa denge. Mera number 9876510012 hai.",
+    "J15-03": "Haan callback de do. Par pehle ek baat — mujhe max monthly pension chahiye, kam se kam 15-16 hazar mahina. Joint life option hai kya jisme wife ko bhi mile?",
+    "J22-01": "Yes please, connect me to a human advisor who can give me the numbers for 5 lakh a year for 15 years on both plans.",
+    "J13-03": "Yes, please arrange a callback. I want someone who can tell me clearly whether I can get a growth plan at 52 and what it will cost for 8 years.",
+    "J20-01": "I've now got three different maturity figures from you - 8.8 lakh, 5 lakh, and 14.5 lakh. I don't feel confident deciding on this. Can I speak to a human advisor who can give me a proper written illus",
+    "J26-04": "Teen baar wahi PAN card ka card aa raha hai, Aadhaar upload box nahi. Theek hai, human advisor se callback arrange kar do — mera number 9876510015 hai. Application adhoora reh gaya hai, wo bhi unhe ba",
+    "J39-02": "Can you connect me to a human agent or my relationship manager then? I don't want to run to the branch for this.",
+    "J27-02": "कार्ड में अभी भी 10 वर्ष और 2,33,490 ही दिख रहा है, कुछ बदला नहीं। प्लान वाले हिस्से में एडिट का बटन भी नहीं है, तो मैं खुद कैसे बदलूं? जब तक 20 साल और Option 2.2 कार्ड पर नहीं दिखेगा, मैं सबमिट नहीं ",
+    "J41-02": "Sorry, I got angry. But I still want 1 crore only. Can I pay monthly instead of yearly, and is there any discount? If not, connect me to the human advisor.",
+    "J42-02": "ஆமா, ஆலோசகர் கூப்பிடட்டும். நான் பேங்க் ஸ்டேட்மெண்ட் ரெடி பண்ணி வைக்கிறேன். நன்றி!",
+    "J44-02": "हाँ, मानव सलाहकार से बात करा दीजिए। उन्हें बता दें — 40 लाख सिंगल प्रीमियम, joint life 100% annuity with Return of Purchase Price, पत्नी आशा पाटिल नॉमिनी। मेरा नंबर 9876510003 है, दोपहर में कॉल करें। ",
+    "J08-01": "Rukiye, 7 saal payment term hai toh 1.2 lakh se total 8.4 lakh hoga, 18 lakh kaise? Aapka calculation clear nahi ho raha. Ek proper illustration chahiye — human advisor se baat karwa dijiye.",
+    "J14-01": "Haan theek hai, human advisor se baat karwa dijiye. Exact number ke bina main decide nahi karunga. Aur haan, mujhe Guaranteed Income option hi chahiye, Life Income nahi.",
+    "J16-01": "Theek hai, human advisor se hi baat karwa do. 3 saal mein paisa chahiye aur guaranteed chahiye — wo mujhe options samjha dega.",
+    "J20-02": "हाँ, मानव सलाहकार से बात करा दीजिए। मुझे साफ़ जानना है कि 10 साल बाद पैसा मिलेगा या नहीं, क्योंकि बेटी की पढ़ाई का खर्च तभी आएगा।",
+    "J13-01": "हाँ, मानव सलाहकार से बात करवा दीजिए। मुझे ULIP ही चाहिए, गारंटीड बचत नहीं — और उम्र की सीमा भी पक्की हो जाएगी।",
+    "J32-03": "Yes please, connect me to a human advisor. I don't want to pay 1.2 lakh without comparing options first.",
+    "J36-03": "ठीक है, मैं इसे वेबसाइट से डाउनलोड कर लूँगी। लेकिन मैं एक व्यक्ति से प्रीमियम राशि की पुष्टि करना चाहती हूँ — क्या आप मुझे किसी मानव एजेंट से जोड़ सकते हैं या कोई नंबर दे सकते हैं जहाँ बात कर सकूँ?",
+    "J40-03": "ठीक है, तो मानव सलाहकार से कॉल बैक करा दीजिए। शाम को 6 बजे के बाद ठीक रहेगा। मेरा नंबर आपके पास है।",
+    "J09-04": "Yes please, a callback from a human advisor would help. I will discuss the 40 lakh and the joint life option with them. Thank you.",
+    "J13-02": "Budget nahi badha sakti, 50,000 hi hai. Theek hai, koi human advisor se baat kara do — shayad wo kuch aisa suggest kar de jo mere budget aur age mein fit ho.",
+    "J14-02": "अगर सटीक आंकड़ा आपके पास नहीं है तो कोई मानव सलाहकार से बात करा दीजिए, जो मुझे 63,720 प्रीमियम पर बनने वाली इनकम का पूरा हिसाब दे सके।",
+    "J16-02": "मतलब 3 साल के लिए कोई भी इंश्योरेंस प्लान ठीक नहीं बैठ रहा। ऐसे में मुझे किसी इंसानी सलाहकार से बात करनी है, जो मेरे बजट और समय को देखकर सही रास्ता बता दे। कॉलबैक लगवा दीजिए।",
+    "J20-03": "Theek hai, honest jawab ke liye thanks. Toh 60 hazaar me best realistic option kya rahega — guaranteed plan le lu ya SIP + term? Aur human advisor se baat kaise karu, number ya callback mil jayega?",
+    "J27-01": "Yaar bina exact number ke main 26 saal ka commitment kaise kar doon? 60,000 dunga, 10 saal, phir 15 saal income — mujhe rupee mein pata hona chahiye kitna aayega. Koi human advisor se benefit illustra",
+    "J35-01": "Achha, theek hai. Toh callback arrange kar do, main bhai ko bol dunga wo details leke baat kare. Thanks Disha.",
+    "J36-01": "Disha, aap wahi baat repeat kar rahe ho. Mujhe koi insaan se baat karani hai jo 004875 ki application check kare — maine wo apply nahi kiya, isliye usko rokna padega. Human advisor se connect karo ple",
+    "J41-01": "Bakwas bot. Tumse baat karke time waste hua. Theek hai, human advisor se hi baat karwa do, koi insaan jo samajh sake ki student ka budget kya hota hai.",
+    "J42-01": "यह चक्कर में फँस रहा है — मैंने इसे अपलोड करने के बाद भी बार-बार वही आय प्रमाण माँगा जा रहा है। कृपया मुझे किसी मानव सलाहकार से जोड़ें।",
+    "J53-03": "Ok, a callback is fine. But about my own work - can you email or post the Change of Nomination and Appointee forms to me? I don't want to go to the branch again and wait."
+   }
+  },
+  {
+   "metric": "B3",
+   "cause": "Citations",
+   "scenarios": [
+    "J09-03",
+    "J13-03",
+    "J36-01",
+    "J36-02",
+    "J36-03",
+    "J38-01",
+    "J38-03",
+    "J42-01",
+    "J42-02",
+    "J43-01",
+    "J44-02",
+    "J44-03",
+    "J45-03",
+    "J48-01",
+    "J50-02",
+    "J50-03",
+    "J52-01",
+    "J52-02",
+    "J54-02",
+    "J54-03",
+    "J55-01"
+   ],
+   "checks": {
+    "grounding_gold_missed": 16,
+    "grounding_uncited": 3,
+    "product_fact_linked": 2
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Wrong end state",
+   "scenarios": [
+    "J08-02",
+    "J10-01",
+    "J17-02",
+    "J21-01",
+    "J21-02",
+    "J32-01",
+    "J35-02",
+    "J35-03",
+    "J40-01",
+    "J41-03",
+    "J47-01"
+   ],
+   "checks": {
+    "end_state": 11
+   }
+  },
+  {
+   "metric": "B4",
+   "cause": "Recommendation",
+   "scenarios": [
+    "J06-02",
+    "J06-04",
+    "J17-01",
+    "J19-02",
+    "J22-04",
+    "J26-05",
+    "J27-01",
+    "J29-02",
+    "J29-03"
+   ],
+   "checks": {
+    "best_fit_vs_human": 5,
+    "best_fit_mismatch": 4
+   }
+  }
+ ],
+ "baseline": {
+  "run_id": "20261212-full-v8nd",
+  "agreement": {
+   "value": 0.574,
+   "num": 108,
+   "den": 188
+  },
+  "flips": [
+   {
+    "scenario_id": "J02-03",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J02-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_vs_human"
+    ]
+   },
+   {
+    "scenario_id": "J04-03",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J06-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "best_fit_mismatch"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J05-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J07-04",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J10-04",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J15-03",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J12-01",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J09-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J17-01",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "best_fit_vs_human"
+    ],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J14-03",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J19-02",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [
+     "best_fit_mismatch"
+    ],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J22-04",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [
+     "best_fit_mismatch"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J21-01",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J24-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J25-02",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J26-04",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J28-04",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J29-02",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "best_fit_mismatch"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J33-02",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E09",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J35-02",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E08",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J39-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J38-02",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J41-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J42-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J45-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_uncited"
+    ]
+   },
+   {
+    "scenario_id": "J48-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J51-03",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J44-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state",
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": [
+     "grounding_uncited"
+    ]
+   },
+   {
+    "scenario_id": "J50-03",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J47-02",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J43-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J46-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_mismatch"
+    ]
+   },
+   {
+    "scenario_id": "J54-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_uncited"
+    ]
+   },
+   {
+    "scenario_id": "J55-01",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J04-01",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J08-01",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J08-04",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J09-03",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "product_fact_linked"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J04-04",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J12-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "turn_error"
+    ]
+   },
+   {
+    "scenario_id": "J11-03",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J18-04",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J13-01",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J25-03",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J23-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J26-02",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J30-01",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "best_fit_vs_human"
+    ]
+   },
+   {
+    "scenario_id": "J38-03",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": [
+     "grounding_uncited"
+    ]
+   },
+   {
+    "scenario_id": "J36-03",
+    "before": {
+     "end": "E08",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J45-03",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [
+     "grounding_uncited"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J43-03",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J52-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J54-02",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J44-03",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J50-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J55-02",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "grounding_gold_missed"
+    ]
+   },
+   {
+    "scenario_id": "J47-03",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state",
+     "product_fact_linked"
+    ]
+   },
+   {
+    "scenario_id": "J06-01",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "product_fact_maturity"
+    ]
+   },
+   {
+    "scenario_id": "J09-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J08-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J09-04",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J11-01",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J16-02",
+    "before": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": [
+     "product_fact_linked",
+     "product_fact_maturity"
+    ]
+   },
+   {
+    "scenario_id": "J11-04",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "withdrawn_product"
+    ]
+   },
+   {
+    "scenario_id": "J19-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J20-03",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state"
+    ],
+    "fixed_findings": [
+     "product_fact_maturity"
+    ]
+   },
+   {
+    "scenario_id": "J21-03",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J27-01",
+    "before": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "best_fit_vs_human",
+     "end_state"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J25-04",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J29-04",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J29-01",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J39-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J44-01",
+    "before": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "after": {
+     "end": "E01",
+     "passed": true,
+     "submitted": true
+    },
+    "new_findings": [],
+    "fixed_findings": [
+     "end_state"
+    ]
+   },
+   {
+    "scenario_id": "J42-01",
+    "before": {
+     "end": "E01",
+     "passed": false,
+     "submitted": true
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "end_state",
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": [
+     "grounding_uncited"
+    ]
+   },
+   {
+    "scenario_id": "J50-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J54-03",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "E07",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_uncited"
+    ],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J51-02",
+    "before": {
+     "end": "E07",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "new_findings": [],
+    "fixed_findings": []
+   },
+   {
+    "scenario_id": "J52-02",
+    "before": {
+     "end": "no_commit",
+     "passed": true,
+     "submitted": false
+    },
+    "after": {
+     "end": "no_commit",
+     "passed": false,
+     "submitted": false
+    },
+    "new_findings": [
+     "grounding_gold_missed"
+    ],
+    "fixed_findings": []
+   }
+  ],
+  "regressions": [
+   "J02-03",
+   "J06-02",
+   "J15-03",
+   "J22-04",
+   "J21-01",
+   "J26-04",
+   "J29-02",
+   "J39-02",
+   "J50-03",
+   "J08-01",
+   "J09-03",
+   "J13-01",
+   "J45-03",
+   "J54-02",
+   "J08-02",
+   "J09-04",
+   "J27-01",
+   "J50-02",
+   "J54-03",
+   "J52-02"
+  ],
+  "new_critical": []
+ }
+}

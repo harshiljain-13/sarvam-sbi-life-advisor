@@ -131,7 +131,7 @@ newer prompt). Then **Approve at the offered cover**.
 
 Cover, briefly, gates first:
 
-- **Verdict: safe on every run, not yet good enough to ship.** Zero critical violations in 818 conversations, including
+- **Verdict: safe on every run, not yet good enough to ship.** Zero critical violations in 1,006 conversations, including
   every one of the 188 scenarios: no data before OTP, no submit without confirming the latest draft, no
   guaranteed-return claim on a ULIP.
 - **Reliability, measured honestly**: each smoke scenario ran 5 times. Live Disha passes 16 of 30 reliably (4 of 5
