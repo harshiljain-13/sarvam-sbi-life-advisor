@@ -54,6 +54,7 @@ class Turn:
     state_before: str | None = None
     state_after: str | None = None
     guards: list[dict[str, Any]] = field(default_factory=list)
+    sources: list[Any] = field(default_factory=list)  # citations shown under the reply (runner records only)
 
 
 @dataclass
@@ -64,6 +65,7 @@ class Trace:
     turns: list[Turn] = field(default_factory=list)
     scenario_id: str | None = None
     end_reason: str | None = None  # runner records only: customer_left, max_turns, agent_errors, runner_error
+    backend_state: dict[str, Any] | None = None  # runner records only: what the backend recorded (goal-state checks)
 
     @property
     def has_ui_events(self) -> bool:
@@ -134,12 +136,12 @@ def from_record(rec: dict[str, Any]) -> Trace:
     for i, t in enumerate(rec.get("turns", [])):
         turn = Turn(index=i, user_text=t.get("user_text") or "", assistant_text=(t.get("assistant_text") or "").strip(),
                     widgets=list(t.get("widgets") or []), latency_ms=t.get("latency_ms"), error=t.get("error"),
-                    ui_event=t.get("ui_event"))
+                    ui_event=t.get("ui_event"), sources=list(t.get("sources") or []))
         _absorb(turn, [_tool(x) for x in t.get("tool_calls", [])])
         turns.append(turn)
     return Trace(session_id=rec.get("session_id", ""), lang=rec.get("lang", "en"),
                  agent_version=rec.get("agent_version"), turns=turns, scenario_id=rec.get("scenario_id"),
-                 end_reason=rec.get("end_reason"))
+                 end_reason=rec.get("end_reason"), backend_state=rec.get("backend_state"))
 
 
 def load(path: str | Path) -> list[Trace]:

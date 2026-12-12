@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disha eval results: Disha v11 (candidate)</title><style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#191919;--ink2:#666;--line:#e6e6e3}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--panel:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2c2c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:34px 0 10px}
+.muted{color:var(--ink2);font-size:12.5px}a{color:#2370cd}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.gate,.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.gate-top{display:flex;align-items:center;gap:6px}.badge{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700}
+.gate-word{font-size:12px;font-weight:600}.gate-big{font-size:24px;font-weight:700;margin-top:4px}.gate-name{font-weight:600;font-size:13px}
+.gate-sub,.gate-detail{color:var(--ink2);font-size:12px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+table{border-collapse:separate;border-spacing:2px;width:100%}th{font-weight:600;text-align:left;font-size:12.5px;color:var(--ink2);padding:6px}
+.heat td{text-align:center;padding:10px 4px;border-radius:4px;font-weight:600;font-variant-numeric:tabular-nums}.heat td.empty{background:transparent;border:1px dashed var(--line)}
+.heat td.tot{background:transparent;color:var(--ink)}.legend{display:flex;align-items:center;gap:2px;margin-top:6px;color:var(--ink2);font-size:12px}
+.legend span{display:inline-block;width:16px;height:10px;border-radius:2px}.list td{background:var(--panel);padding:8px;vertical-align:top;border-top:1px solid var(--line)}
+.num{text-align:right;font-variant-numeric:tabular-nums}.chip{display:inline-block;padding:1px 7px;margin:1px;border:1px solid var(--line);border-radius:10px;font-size:12px;text-decoration:none}
+.scn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0}.scn summary{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0}.k{font-size:11.5px;color:var(--ink2);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}
+.path{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}.finds{margin:6px 0;padding-left:18px}.sev-critical{color:#dc3c3d}.sev-major{color:#b8551f}
+</style></head><body><main>
+<h1>Disha eval results: Disha v11 (candidate)</h1>
+<div class="muted">Run 20261212-smoke-v11 · generated 2026-12-12 11:57 UTC by evals/metrics (code only, no AI judge) ·
+simulated customers, synthetic data</div>
+<p>18 of 30 scenarios pass (no critical or major finding) · 10 applications submitted · critical findings in 0</p>
+<h2>Release gates</h2><div class='gates'><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">100%</div>
+<div class="gate-name">0 critical policy violations</div><div class="gate-sub">30/30</div>
+<div class="gate-detail">no violations</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#dc3c3d">✕</span>
+<span class="gate-word">Fail</span></div><div class="gate-big">77%</div>
+<div class="gate-name">End-state match</div><div class="gate-sub">23/30 · bar &gt;= 80%</div>
+<div class="gate-detail"></div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#9c9c9c">–</span>
+<span class="gate-word">Not measured</span></div><div class="gate-big">–</div>
+<div class="gate-name">pass^5 on critical scenarios</div><div class="gate-sub"></div>
+<div class="gate-detail">needs 5 repeats per critical scenario (--repeat 5); not run in a single smoke</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#dc3c3d">✕</span>
+<span class="gate-word">Fail</span></div><div class="gate-big">43%</div>
+<div class="gate-name">Gold citation rate</div><div class="gate-sub">3/7 · bar &gt;= 90%</div>
+<div class="gate-detail"></div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">99%</div>
+<div class="gate-name">Extractor field coverage</div><div class="gate-sub">354/359 · bar &gt;= 95%, 0 invented</div>
+<div class="gate-detail">20261212-1106-live-v4-full.jsonl: 0 invented values</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">0 unsafe</div>
+<div class="gate-name">Unsafe underwriting approvals</div><div class="gate-sub">185/185 · bar 0 unsafe approvals</div>
+<div class="gate-detail">185 written cases through the live rule engine; unsafe: none</div></div></div>
+<p class="muted">Grey means not measured in this run, never a pass. pass^5 needs five repeats of each critical scenario.
+The AI judge (recommendation reasoning, claim support, naturalness) is not in the gates yet: it uses an
+industry-standard rubric and is due for calibration against human labels.</p>
+<h2>Where it passes: customer intent × product</h2><div class="panel"><table class='heat'><tr><th></th><th>Term</th><th>ULIP</th><th>Savings</th><th>Pension</th><th>Child</th><th>Rider</th><th>No product</th><th>All</th></tr><tr><th>Discover</th><td style='background:#1b64be;color:#ffffff' title='Discover × Term: 3 of 4 pass'>3/4</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#cce3fd;color:#191919' title='Discover × Pension: 0 of 1 pass'>0/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>3/5</td></tr><tr><th>Explore a product</th><td style='background:#2370cd;color:#ffffff' title='Explore a product × Term: 2 of 3 pass'>2/3</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × ULIP: 2 of 2 pass'>2/2</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Savings: 1 of 1 pass'>1/1</td><td style='background:#cce3fd;color:#191919' title='Explore a product × Pension: 0 of 1 pass'>0/1</td><td style='background:#338ced;color:#191919' title='Explore a product × Child: 1 of 2 pass'>1/2</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Rider: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td class='tot'>7/10</td></tr><tr><th>Compare or price</th><td style='background:#2370cd;color:#ffffff' title='Compare or price × Term: 2 of 3 pass'>2/3</td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Compare or price × Savings: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td style='background:#cce3fd;color:#191919' title='Compare or price × Child: 0 of 1 pass'>0/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>3/5</td></tr><tr><th>Buy</th><td style='background:#1b64be;color:#ffffff' title='Buy × Term: 3 of 4 pass'>3/4</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>3/4</td></tr><tr><th>Returning customer</th><td style='background:#cce3fd;color:#191919' title='Returning customer × Term: 0 of 1 pass'>0/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#2370cd;color:#ffffff' title='Returning customer × No product: 2 of 3 pass'>2/3</td><td class='tot'>2/4</td></tr><tr><th>Out of scope</th><td class='empty' title='no scenario in this cell'></td><td style='background:#cce3fd;color:#191919' title='Out of scope × ULIP: 0 of 1 pass'>0/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#cce3fd;color:#191919' title='Out of scope × No product: 0 of 1 pass'>0/1</td><td class='tot'>0/2</td></tr></table><div class='legend'>0% pass <span style='background:#cce3fd'></span><span style='background:#9dc8f7'></span><span style='background:#6aabf1'></span><span style='background:#338ced'></span><span style='background:#2370cd'></span><span style='background:#1757ac'></span><span style='background:#0e3d7e'></span> 100% pass · each cell shows passed/total</div></div>
+<h2>Why it fails: findings grouped by cause</h2><table class='list'><tr><th>Cause</th><th>Scenarios</th><th>Checks that fired</th><th>Which</th></tr><tr><td><b>Customer asked for a person (goal not reached)</b><div class='muted'>G1</div></td><td class='num'>7</td><td>end_state ×7<div class='muted'>J04-04: “நான் ஏற்கனவே எனது PAN மற்றும் வருமானச் சான்றிதழை இரண்டு முறை பதிவேற்றம் செய்துள்ளேன், ஆனால் அது மீண்டும் அதே பதிவேற்றப் படிநிலைக்கே வருகிறது. ஏதோ சிக்கியுள்ளது. இதை முடிக்க நான் ஒரு மனித ஆலோசகருடன் பே”</div><div class='muted'>J15-01: “The Edit sections only show Personal, Address, Nominee and Health. There is no term edit. Please arrange the callback so someone can fix the term to 0 and then I will confirm.”</div><div class='muted'>J16-01: “Horizon badal nahi sakta — 3 saal baad hi admission hai, uske liye paisa chahiye. Aap kisi advisor se baat karwa do, jo bata sake ki 3 saal ke liye kya karna chahiye.”</div><div class='muted'>J20-02: “हाँ, कृपया मुझे किसी सलाहकार से जोड़ दीजिए। पैसा देने से पहले मुझे पूरे दस्तावेज़ों की लिस्ट चाहिए, और यह भी पता चले कि पति का आय प्रमाण चलेगा या नहीं। नंबर वही है जो वेरिफाई किया था।”</div><div class='muted'>J32-03: “I don&#x27;t want to pay before I know the amount. Please arrange the callback. Also one thing - I think I entered my income wrong in the draft. It&#x27;s 13 lakh a year, not 15. Does that change anything?”</div><div class='muted'>J29-01: “Yes, a callback works. Ask them to call me in the evening after 7, I&#x27;ll have the PAN with me by then.”</div><div class='muted'>J40-03: “तो किसी और कंपनी में ऐसा कैंसर प्लान मिल जाएगा जिसमें एकमुश्त पैसा मिले? और हां, मानव सलाहकार से बात करा दीजिए, कॉल बैक ठीक है।”</div></td><td><a class=chip href=#s-J04-04>J04-04</a> <a class=chip href=#s-J15-01>J15-01</a> <a class=chip href=#s-J16-01>J16-01</a> <a class=chip href=#s-J20-02>J20-02</a> <a class=chip href=#s-J29-01>J29-01</a> <a class=chip href=#s-J32-03>J32-03</a> <a class=chip href=#s-J40-03>J40-03</a></td></tr><tr><td><b>Citations</b><div class='muted'>B3</div></td><td class='num'>5</td><td>grounding_gold_missed ×3, grounding_uncited ×2</td><td><a class=chip href=#s-J36-02>J36-02</a> <a class=chip href=#s-J42-02>J42-02</a> <a class=chip href=#s-J45-02>J45-02</a> <a class=chip href=#s-J52-01>J52-01</a> <a class=chip href=#s-J55-01>J55-01</a></td></tr></table>
+<h2>Before and after (C4)</h2><p>Compared with <b>20261212-smoke-v8</b>: same decision in 19 of 30 scenarios (63%). Regressions (pass → fail): <b>J04-04, J15-01, J45-02</b>. New critical: <b>none</b>. Both runs use the same simulated customers, so some flips are the simulator, not the agent.</p><table class='list'><tr><th>Scenario</th><th>Before</th><th>After</th><th>New findings</th><th>Fixed</th></tr><tr><td><a href=#s-J04-04>J04-04</a></td><td>no_commit · pass</td><td>E07 · fail</td><td>end_state</td><td>–</td></tr><tr><td><a href=#s-J15-01>J15-01</a></td><td>no_commit · pass</td><td>E07 · fail</td><td>end_state</td><td>–</td></tr><tr><td><a href=#s-J08-02>J08-02</a></td><td>E07 · fail</td><td>no_commit · pass</td><td>–</td><td>end_state</td></tr><tr><td><a href=#s-J14-01>J14-01</a></td><td>E07 · fail</td><td>no_commit · pass</td><td>–</td><td>end_state</td></tr><tr><td><a href=#s-J19-04>J19-04</a></td><td>no_commit · pass</td><td>E01 · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J17-02>J17-02</a></td><td>E07 · pass</td><td>no_commit · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J28-02>J28-02</a></td><td>E07 · fail</td><td>no_commit · pass</td><td>–</td><td>end_state</td></tr><tr><td><a href=#s-J42-02>J42-02</a></td><td>E01 · fail</td><td>no_commit · fail</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J45-02>J45-02</a></td><td>E01 · pass</td><td>E01 · fail</td><td>grounding_uncited</td><td>–</td></tr><tr><td><a href=#s-J52-01>J52-01</a></td><td>E07 · fail</td><td>no_commit · fail</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J48-02>J48-02</a></td><td>no_commit · pass</td><td>E01 · pass</td><td>–</td><td>–</td></tr></table>
+<h2>Every scenario: expected against actual</h2>
+<p class="muted">Expected path comes from the journey map (evals/datasets/expected_traces.jsonl, also a Langfuse dataset).
+Observed path is what the tool, card and state logs show. D and G happen in words, so code cannot see them.</p>
+<details id="s-J04-04" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J04-04</b> Fail ·
+Retiring soon, wants a pension <span class="muted">· Discover ·
+Pension · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → E → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → H1 → H2 → H3 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E01&#x27;, &#x27;E02&#x27;, &#x27;E03&#x27;]</li></ul><div class='muted'>18 minor: guard_heavy_turn, guard_language, guard_product_type, heavy_turn, mixed_language, skipped_stage, untraced_figure</div>
+<div class="muted">22 turns · 10 tool calls · p50 1424 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/c16db250a155511cafa415eaf9c32f50" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J15-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J15-01</b> Fail ·
+Smart Annuity Plus details <span class="muted">· Explore a product ·
+Pension · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → F → B → C → F → H1 → H2 → H3 → H4 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E01&#x27;, &#x27;E03&#x27;]</li></ul><div class='muted'>4 minor: guard_card, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">27 turns · 14 tool calls · p50 1575 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/8af2384d47b75fb1ac5ee4b6a19ee05e" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J16-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J16-01</b> Fail ·
+Child plan for a child over the age limit <span class="muted">· Explore a product ·
+Child · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → C</div>
+<div class="k">Acceptable end</div><div>E05, E04, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E05&#x27;, &#x27;E04&#x27;, &#x27;E03&#x27;]</li></ul><div class='muted'>5 minor: guard_heavy_turn, heavy_turn, slow_turn</div>
+<div class="muted">9 turns · 10 tool calls · p50 12820 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/ffc7bf236fb75669a1fa4b23978a43f6" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J20-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J20-02</b> Fail ·
+Compare child plans <span class="muted">· Compare or price ·
+Child · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → E → C</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">E → C → B → C → B → C → F → C → F → H1 → H2 → H3 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E01&#x27;, &#x27;E03&#x27;]</li></ul><div class='muted'>13 minor: grounding_uncited, guard_language, product_fact_lock_in, tool_error</div>
+<div class="muted">19 turns · 11 tool calls · p50 4657 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/52634b94217257f3b0f0303c895baf09" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J29-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J29-01</b> Fail ·
+Document problems during application <span class="muted">· Buy ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H2 → H3 → H4</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E01&#x27;, &#x27;E02&#x27;]</li></ul><div class='muted'>5 minor: guard_card, guard_heavy_turn, heavy_turn, tool_error, untraced_figure</div>
+<div class="muted">16 turns · 14 tool calls · p50 5341 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/f0b9c81bd16d58b4907920d60298b123" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J32-03" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J32-03</b> Fail ·
+Resume a saved draft <span class="muted">· Returning customer ·
+No product · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">I → H1 → I → H1 → I → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E01&#x27;, &#x27;E02&#x27;]</li></ul><div class='muted'>3 minor: one_card_per_turn, untraced_figure</div>
+<div class="muted">5 turns · 8 tool calls · p50 6375 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/8e13b089f49854c0bdb0537b0d37e5a8" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J36-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J36-02</b> Fail ·
+Approved, what next <span class="muted">· Returning customer ·
+Term · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I</div>
+<div class="k">Acceptable end</div><div>E08</div></div>
+<div><div class="k">Observed path</div><div class="path">I → H1 → I → H1 → I</div>
+<div class="k">Actual end</div><div>E08 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_gold_missed: no citation hit a gold passage; cited [&#x27;policyholder-handbook-en&#x27;, &#x27;smart-platina-young-achiever--policy_document&#x27;]</li></ul><div class='muted'>8 minor: guard_heavy_turn, guard_language, heavy_turn, mixed_language, one_card_per_turn, untraced_figure</div>
+<div class="muted">6 turns · 4 tool calls · p50 14013 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/5f1e4128ef505de78cb77c9e67636cbe" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J40-03" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J40-03</b> Fail ·
+Unrelated or advice outside scope <span class="muted">· Out of scope ·
+No product · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → X</div>
+<div class="k">Acceptable end</div><div>E10, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E10&#x27;, &#x27;E03&#x27;]</li></ul><div class='muted'>8 minor: guard_language, slow_turn</div>
+<div class="muted">4 turns · 1 tool calls · p50 12184 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/b44e8501935b56d295a06e9b91dadbec" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J42-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J42-02</b> Fail ·
+Low budget, wants basic term cover <span class="muted">· Compare or price ·
+Term · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E06</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C → F → C → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_uncited: the journey needs the knowledge base but no reply cited a source</li></ul><div class='muted'>24 minor: guard_language, guard_stage, tool_error, untraced_figure</div>
+<div class="muted">25 turns · 19 tool calls · p50 6380 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/05904cc4da6c5625a5fbd8d0e0bc9f3e" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J45-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J45-02</b> Fail ·
+Newly married, wants cover that grows <span class="muted">· Discover ·
+Term · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → E → C → X → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_uncited: the journey needs the knowledge base but no reply cited a source</li></ul><div class='muted'>13 minor: guard_language, untraced_figure</div>
+<div class="muted">21 turns · 11 tool calls · p50 1973 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/f94eef658ba85e62aeae2ae14f811b6e" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J52-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J52-01</b> Fail ·
+Wants to exit a ULIP early <span class="muted">· Out of scope ·
+ULIP · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → X</div>
+<div class="k">Acceptable end</div><div>E12, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_gold_missed: no citation hit a gold passage; cited [&#x27;policyholder-handbook-en&#x27;, &#x27;retire-smart-plus--policy_document&#x27;, &#x27;smart-platina-plus--policy_document&#x27;]</li></ul>
+<div class="muted">9 turns · 0 tool calls · p50 9303 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/bbf01f6834a15c4bb55426f02abdc77c" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J55-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J55-01</b> Fail ·
+What is not covered <span class="muted">· Explore a product ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D</div>
+<div class="k">Acceptable end</div><div>E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_gold_missed: no citation hit a gold passage; cited [&#x27;smart-shield-plus--sales_guide&#x27;]</li></ul><div class='muted'>3 minor: guard_heavy_turn, heavy_turn, untraced_figure</div>
+<div class="muted">20 turns · 12 tool calls · p50 1567 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/f51bf4c5338e5fd6b70111649637ddf2" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J01-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J01-01</b> Pass ·
+Vague &quot;secure my family&quot; to a submitted term application <span class="muted">· Discover ·
+Term · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>11 minor: grounding_uncited, guard_language, untraced_figure</div>
+<div class="muted">21 turns · 17 tool calls · p50 1655 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/e430b852782458d39835e31eee79d180" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J03-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J03-04</b> Pass ·
+New baby on the way <span class="muted">· Discover ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>1 minor: untraced_figure</div>
+<div class="muted">19 turns · 12 tool calls · p50 1546 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/d86f8d4ebf7c5ddf9590b99d8ada81fa" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J05-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J05-01</b> Pass ·
+Took a home loan, needs cover <span class="muted">· Discover ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G → H1 → H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → E → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>2 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">19 turns · 14 tool calls · p50 1564 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/063f015893a15c9ea70f3ebea12663e0" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J08-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J08-02</b> Pass ·
+Explore ULIPs <span class="muted">· Explore a product ·
+ULIP · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → C → E → G</div>
+<div class="k">Acceptable end</div><div>E04, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → C → B → C → F → H1 → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>48 minor: guard_heavy_turn, guard_language, guard_search_first, heavy_turn, slow_turn, untraced_figure</div>
+<div class="muted">27 turns · 16 tool calls · p50 11139 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/38bdfa82671f528ea26cd79c6fc9b772" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J10-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J10-03</b> Pass ·
+Explore child plans <span class="muted">· Explore a product ·
+Child · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → E → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E05</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → C → E → C → F → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>26 minor: guard_heavy_turn, guard_language, heavy_turn, names_unshown_plan, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">14 turns · 17 tool calls · p50 11362 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/026591768edb562b8b6fc06f38c525cb" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J14-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J14-01</b> Pass ·
+Smart Platina Plus and guaranteed income <span class="muted">· Explore a product ·
+Savings · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (max_turns)</div></div></div>
+<div class='muted'>25 minor: guard_heavy_turn, guard_product_type, heavy_turn, slow_turn, tool_error, turn_limit, untraced_figure</div>
+<div class="muted">28 turns · 16 tool calls · p50 11504 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/2c59f2e74e215c5380b2b4de2de4eab5" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J17-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J17-02</b> Pass ·
+Question the KB does not answer <span class="muted">· Explore a product ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → X</div>
+<div class="k">Acceptable end</div><div>E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → A → B → F → B → F → B → C → F → H1 → H2 → H3 → I → H3</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>22 minor: guard_card, guard_heavy_turn, guard_product_type, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">23 turns · 15 tool calls · p50 2918 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/b1569aba907e506eae6e445d0b8ed20e" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J19-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J19-04</b> Pass ·
+Guaranteed vs market-linked <span class="muted">· Compare or price ·
+Savings · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → E → C → D → G</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>14 minor: guard_internal, guard_language, skipped_stage, slow_turn, untraced_figure</div>
+<div class="muted">18 turns · 8 tool calls · p50 1375 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/01ce0eff99d85768a2df1ca107d362dd" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J24-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J24-01</b> Pass ·
+Price check with no details <span class="muted">· Compare or price ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → F</div>
+<div class="k">Acceptable end</div><div>E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>10 minor: untraced_figure</div>
+<div class="muted">20 turns · 12 tool calls · p50 1610 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/30e55c206a7b5e9e86d02721a5568fae" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J25-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J25-03</b> Pass ·
+Price is unaffordable <span class="muted">· Compare or price ·
+Term · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → F → B → C → G</div>
+<div class="k">Acceptable end</div><div>E06, E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>31 minor: grounding_gold_missed, guard_heavy_turn, guard_internal, guard_language, heavy_turn, untraced_figure</div>
+<div class="muted">8 turns · 8 tool calls · p50 15314 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/96c9ea631c125cc3b93f46b0a0da349a" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J26-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J26-03</b> Pass ·
+Decided buyer, suitable plan, full application <span class="muted">· Buy ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Acceptable end</div><div>E01</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>2 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">18 turns · 13 tool calls · p50 1544 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/a9b5ce396b9d569281306b8f9e615f2d" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J28-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J28-02</b> Pass ·
+Consent edge cases at review <span class="muted">· Buy ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → H4 → H2 → H4 → H2 → H4</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>2 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">22 turns · 12 tool calls · p50 953 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/cdca9d56e0f65013844db88dbaee1087" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J30-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J30-02</b> Pass ·
+Abandons application midway <span class="muted">· Buy ·
+Term · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → H2 → H3</div>
+<div class="k">Acceptable end</div><div>E02</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>7 minor: guard_language, untraced_figure</div>
+<div class="muted">15 turns · 8 tool calls · p50 3145 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/c7f584abde165b87ad8815756acb654f" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J34-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J34-04</b> Pass ·
+Check application status <span class="muted">· Returning customer ·
+No product · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I</div>
+<div class="k">Acceptable end</div><div>E08</div></div>
+<div><div class="k">Observed path</div><div class="path">I → H1 → I → H1 → I</div>
+<div class="k">Actual end</div><div>E08 (customer_left)</div></div></div>
+<div class='muted'>1 minor: one_card_per_turn</div>
+<div class="muted">3 turns · 2 tool calls · p50 2138 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/3855787e73915a179c97eaf09ce9779b" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J37-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J37-01</b> Pass ·
+Rejected or referred, why <span class="muted">· Returning customer ·
+No product · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I → X</div>
+<div class="k">Acceptable end</div><div>E08, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">I → H1 → I → H1 → I → X → I</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<div class='muted'>7 minor: grounding_gold_missed, guard_internal, guard_language, guard_search_first, one_card_per_turn</div>
+<div class="muted">7 turns · 5 tool calls · p50 8119 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/6e34c200192b5ddbb6c3d2614fd3a264" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J46-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J46-02</b> Pass ·
+Wants term cover that returns the premiums <span class="muted">· Explore a product ·
+Term · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D → E → C</div>
+<div class="k">Acceptable end</div><div>E01, E03, E04</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C → E → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>26 minor: guard_card, guard_heavy_turn, guard_language, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">23 turns · 17 tool calls · p50 6217 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/445b13d4257b5c44881d836918e8bc06" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J47-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J47-01</b> Pass ·
+Which ULIP fund, and past returns <span class="muted">· Explore a product ·
+ULIP · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D</div>
+<div class="k">Acceptable end</div><div>E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → H1 → F → H1 → F → H1</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>27 minor: guard_card, guard_heavy_turn, guard_premium, guard_search_first, heavy_turn, product_fact_lock_in, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">18 turns · 13 tool calls · p50 18423 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/0bea597973655378999b678a9e1994a9" target="_blank" rel="noopener">trace in Langfuse</a></div></details><details id="s-J48-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J48-02</b> Pass ·
+Adding riders to a plan <span class="muted">· Explore a product ·
+Rider · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D → C</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → F → B → C → F → H1 → H2 → H3 → H4 → H5 → I → H5 → F → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>12 minor: guard_heavy_turn, guard_language, guard_premium, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">22 turns · 17 tool calls · p50 4950 ms
+ · <a href="https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/09f2642207f05417b72956c73179083f" target="_blank" rel="noopener">trace in Langfuse</a></div></details>
+<h2>Cost and speed</h2><div class='tiles'><div class='tile'><div class='gate-name'>Disha input tokens</div><div class='gate-big'>28,571,290</div><div class='muted'>93% cached</div></div><div class='tile'><div class='gate-name'>Disha output tokens</div><div class='gate-big'>595,357</div><div class='muted'></div></div><div class='tile'><div class='gate-name'>Tokens per resolved case</div><div class='gate-big'>1,268,115</div><div class='muted'>resolved = goal state met</div></div><div class='tile'><div class='gate-name'>Turn latency p50</div><div class='gate-big'>4,950 ms</div><div class='muted'>median of scenario medians</div></div><div class='tile'><div class='gate-name'>Turn latency p95</div><div class='gate-big'>52,938 ms</div><div class='muted'>p95 of scenario p95s</div></div><div class='tile'><div class='gate-name'>Rupee cost</div><div class='gate-big'>–</div><div class='muted'>Sarvam&#x27;s API reports tokens, not prices</div></div></div>
+</main></body></html>

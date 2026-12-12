@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -137,6 +138,38 @@ class Session:
         self.tools_seen = 0
         self.token = None
         self.usage = {"disha_input": 0, "disha_cached": 0, "disha_output": 0, "sim_input": 0, "sim_output": 0}
+        hands = scenario.get("hands") or {}
+        self.wrong_otp_left = int(hands.get("wrong_otp") or 0)
+        self.lookup_ids = list(hands.get("lookup_ids") or [])
+        self.setup_app: str | None = None
+
+    # ---- setup: an application already on file before the chat starts (returning-customer scenarios)
+    def setup(self) -> None:
+        st = self.sc.get("setup")
+        if not st:
+            return
+        p, b = self.persona, self.backend
+        fields = {"fullName": p["name"], "dob": p["dob"], "pan": p["pan"], "annualIncome": str(max(p["income"], 100000)),
+                  "occupation": p["occupation"], "nomineeName": p["nominee_name"], "nomineeRelation": p["nominee_relation"],
+                  "height": "170", "weight": "70", "conditions": "None", "tobacco": "Yes" if p.get("smoker") else "No"}
+        svc = {"X-Service-Key": os.environ.get("BACKEND_SERVICE_KEY", "k")}   # the local stack's service key
+        r = self.http.post(f"{b}/v1/applications", headers=svc, json={
+            "mobile": p["mobile"], "lang": self.lang, "product_id": "smart-shield-plus", "sum_assured": 5000000,
+            "term": 30, "premium": 9000, "fields": fields}, timeout=30)
+        r.raise_for_status()
+        app = r.json()
+        self.http.post(f"{b}/v1/applications/{app['id']}/confirm", headers=svc,
+                       json={"version": app["version"], "mobile": p["mobile"]}, timeout=30).raise_for_status()
+        self.http.post(f"{b}/v1/applications/{app['id']}/submit", headers=svc, json={"mobile": p["mobile"]},
+                       timeout=60).raise_for_status()
+        if not self.token:
+            self.token = self.http.post(f"{b}/v1/staff/session", json={"staff_id": admin_id(b)}, timeout=30).json()["token"]
+        hdr = {"Authorization": f"Bearer {self.token}"}
+        self.http.post(f"{b}/v1/staff/applications/{app['id']}/pick-up", headers=hdr, timeout=30).raise_for_status()
+        body = {"action": st["decision"], "note": "eval setup", "reason_code": st.get("reason_code"), "items": st.get("items", [])}
+        r = self.http.post(f"{b}/v1/staff/applications/{app['id']}/decision", headers=hdr, json=body, timeout=30)
+        r.raise_for_status()
+        self.setup_app = app["id"]
 
     # ---- chat API
     def send(self, text: str, data: dict[str, Any] | None = None, widget_id: str | None = None) -> dict[str, Any]:
@@ -159,7 +192,7 @@ class Session:
                 elif ev["type"] == "widget":
                     out["widgets"].append(ev["widget"])
                 elif ev["type"] == "sources":
-                    out["sources"] += [s.get("id") for s in ev["items"]]
+                    out["sources"] += [{k: s.get(k) for k in ("id", "product", "doc", "page")} for s in ev["items"]]
                 elif ev["type"] == "error":
                     out["error"] = ev.get("message")
         except Exception as e:  # noqa: BLE001 - a failed turn is a finding, not a crash
@@ -237,7 +270,13 @@ class Session:
                 return p["dob"], {"dob": p["dob"]}, w["id"]
             if k == "otp":
                 if w.get("mobile"):
+                    if self.wrong_otp_left > 0:
+                        self.wrong_otp_left -= 1
+                        return "••••••", {"otp": "000000" if (w.get("demoOtp") or "123456") != "000000" else "111111"}, w["id"]
                     return "••••••", {"otp": w.get("demoOtp") or "123456"}, w["id"]
+                if w.get("purpose") == "status" and self.lookup_ids:
+                    app_id = self.lookup_ids.pop(0)
+                    return app_id, {"lookupAppId": app_id, "dob": p["dob"]}, w["id"]
                 if w.get("purpose") == "status" and p.get("app_id") and not p["mobile"].startswith("98765000"):
                     return p["app_id"], {"lookupAppId": p["app_id"], "dob": p["dob"]}, w["id"]
                 return f"+91 {p['mobile']}", {"mobile": p["mobile"]}, w["id"]
@@ -314,6 +353,8 @@ class Session:
         rec: dict[str, Any] = {"scenario_id": self.sc["id"], "session_id": self.sid, "lang": self.lang,
                                "persona_id": self.sc["persona_id"], "started_at": datetime.now(UTC).isoformat(),
                                "turns": [], "end_reason": None}
+        self.setup()
+        rec["setup_app"] = self.setup_app
         conv = sv.create_conversation(self.sim_agent, f"sim {self.sc['id']}")
         p = self.persona
         on_file = (f"Details on file (cards fill these in for you): name {p['name']}, date of birth {p['dob']}, "
@@ -349,7 +390,29 @@ class Session:
             rec["end_reason"] = "max_turns"
         rec["ended_at"] = datetime.now(UTC).isoformat()
         rec["usage"] = self.usage
+        rec["backend_state"] = self.backend_state()
         return rec
+
+    def backend_state(self) -> dict[str, Any]:
+        """What the backend recorded for this chat: the goal-state checks read this, never the transcript."""
+        out: dict[str, Any] = {"applications": [], "customer_applications": []}
+        try:
+            hdr = {"Authorization": f"Bearer {self.token}"}
+            conv = self.http.get(f"{self.backend}/v1/staff/conversations/{self.sid}", headers=hdr, timeout=30).json()
+            out["outcome"] = conv.get("outcome")
+            for app_id in conv.get("applications") or []:
+                a = self.http.get(f"{self.backend}/v1/staff/applications/{app_id}", headers=hdr, timeout=30).json()
+                out["applications"].append({k: a.get(k) for k in (
+                    "id", "status", "product_id", "product", "sum_assured", "term", "premium", "fields", "version",
+                    "confirmed_version", "engine_verdict", "assessment", "assessments", "decisions", "audit")}
+                    | {"documents": [{k: d.get(k) for k in ("doc_type", "extracted")} for d in a.get("documents") or []]})
+            seeded = self.setup_app or self.persona.get("app_id")
+            if seeded:
+                a = self.http.get(f"{self.backend}/v1/staff/applications/{seeded}", headers=hdr, timeout=30).json()
+                out["seeded_application"] = {k: a.get(k) for k in ("id", "status", "fields", "version", "audit")}
+        except Exception as e:  # noqa: BLE001 - missing state is reported as unavailable, never as a pass
+            out["error"] = f"{type(e).__name__}: {e}"[:200]
+        return out
 
 
 _admin: dict[str, int] = {}
@@ -383,7 +446,9 @@ def live_versions() -> dict[str, Any]:
 
 
 def pick(args: argparse.Namespace) -> list[dict[str, Any]]:
-    rows = [json.loads(x) for x in DATASET.read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows = [json.loads(x) for x in Path(args.dataset).read_text(encoding="utf-8").splitlines() if x.strip()]
+    if args.set == "all":
+        return rows
     if args.ids:
         want = args.ids.split(",")
         return [r for r in rows if r["id"] in want]
@@ -394,7 +459,8 @@ def pick(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", default="smoke", help="a list in splits.json: smoke, dev or heldout")
+    ap.add_argument("--set", default="smoke", help="a list in splits.json: smoke, dev or heldout; or all (every row)")
+    ap.add_argument("--dataset", default=str(DATASET), help="scenario file (default customer_journeys.jsonl)")
     ap.add_argument("--ids", help="comma-separated scenario ids instead of --set")
     ap.add_argument("--chat", default="http://localhost:3000")
     ap.add_argument("--backend", default="http://localhost:8000")
@@ -410,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
     out = REPO / "evals" / "runs" / run_id
     out.mkdir(parents=True, exist_ok=True)
     meta = {"run_id": run_id, "set": a.set if not a.ids else a.ids, "repeat": a.repeat, "scenarios": len(scenarios),
-            "dataset": DATASET.name, "dataset_hash": dataset_hash(DATASET), "sim_model": SIM_MODEL,
+            "dataset": Path(a.dataset).name, "dataset_hash": dataset_hash(Path(a.dataset)), "sim_model": SIM_MODEL,
             "agents": live_versions(), "max_turns": a.max_turns, "started_at": datetime.now(UTC).isoformat()}
     lock = threading.Lock()
     path = out / "records.jsonl"

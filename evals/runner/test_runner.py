@@ -41,9 +41,21 @@ def test_splits_are_by_journey_and_stable():
     journey = {r["id"]: r["journey_id"] for r in rows}
     assert not {journey[i] for i in a["dev"]} & {journey[i] for i in a["heldout"]}
     assert set(a["smoke"]) <= set(a["dev"]) and len(a["smoke"]) == 30
-    assert len({journey[i] for i in a["smoke"]}) == 30  # at most one per journey
+    assert len({journey[i] for i in a["smoke_v1"]}) == 30  # the old pick: at most one per journey
     saved = json.loads(splits.OUT.read_text(encoding="utf-8"))
-    assert saved["smoke"] == a["smoke"] and saved["heldout"] == a["heldout"]
+    assert saved["smoke"] == a["smoke"] and saved["heldout"] == a["heldout"] and saved["smoke_v1"] == a["smoke_v1"]
+
+
+def test_stratified_smoke_covers_every_intent_and_product():
+    from evals.runner.strata import PRODUCTS, stratum
+
+    a = splits.build()
+    rows = {json.loads(x)["id"]: json.loads(x) for x in splits.DATASET.read_text(encoding="utf-8").splitlines() if x.strip()}
+    dev_cells = {stratum(rows[i]) for i in a["dev"]}
+    smoke_cells = {stratum(rows[i]) for i in a["smoke"]}
+    assert {c[0] for c in dev_cells} == {c[0] for c in smoke_cells}
+    assert {c[1] for c in dev_cells} - {"none"} <= {c[1] for c in smoke_cells} | {"none"}
+    assert set(PRODUCTS) >= {c[1] for c in smoke_cells}
 
 
 def _session() -> Session:
