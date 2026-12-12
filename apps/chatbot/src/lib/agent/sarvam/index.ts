@@ -6,7 +6,7 @@ import { byId } from "../../products";
 import { T, STEP } from "../copy";
 import { agentHooks, chips, runMockAgent, tapEvidence } from "../mock-agent";
 import { readExtraction } from "./extract";
-import { asksForStatus } from "./intents";
+import { asksForStatus, changeAsk, typedOfferAnswer } from "./intents";
 import { createConversation, postToolResults, sendMessage, sse, SarvamError, type StreamEvent } from "./api";
 import { context, runTool, type TurnCtx } from "./tools";
 import { CITED, collectNumbers, guardText } from "../journey/guards";
@@ -22,6 +22,7 @@ import { personalCardAllowed } from "../journey/stage";
 //    `disha-advisor` agent, which answers from the SBI Life knowledge base and shows cards only through its
 //    function tools (./tools.ts), which run here against this session and enforce the card contract.
 
+const APPLICATION_WORD = /\b(application|app|aavedan|avedan|submitted|proposal|registered)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|ऐप्लिकेशन|रजिस्टर्ड|नोंदणीकृत|விண்ணப்ப|பதிவு/i;
 const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
 const MAX_TOOL_ROUNDS = 8;
 type Pending = { requestId: string; calls: { toolCallId: string; name: string; arguments: unknown }[] };
@@ -212,6 +213,32 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, action: "status" } } }, s);
     return;
   }
+  // A typed yes or no to the lower-cover offer on screen runs the same step as the card's Accept / Decline. The live
+  // agent version has no tool for it and used to book a callback instead.
+  if (s.openOffer && !tapOf(data) && (s.screen?.kind === "offer" || /offer|cover|ऑफर|प्रस्ताव|कवर|ऑफ़र/i.test(req.turn.text ?? ""))) {
+    const answer = typedOfferAnswer(req.turn.text ?? "", s.lastReply);
+    if (answer) {
+      (s.turnGuards ??= []).push({ guard: "offer", detail: `typed ${answer} to the open offer: ran the offer step in code` });
+      yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, offerResponse: answer, applicationId: s.openOffer.applicationId } } }, s);
+      return;
+    }
+  }
+  // An unverified customer asking to change a submitted application gets the OTP step first, as for a status ask.
+  // "Cover badal do" while choosing a new plan is not about a submitted application, so outside the status part of
+  // the chat the customer has to say it is about their application.
+  const typedText = req.turn.text ?? "";
+  const aboutTheirApp = ["submitted", "status"].includes(s.state) || APPLICATION_WORD.test(typedText);
+  const appIdTyped = typedText.toUpperCase().match(/SBIL-\d{4}-\d{6}/)?.[0];
+  // "SBIL-2026-004823 wali" right after Disha asked which application: the change asked for last turn.
+  const pending = s.pendingChange && appIdTyped ? s.pendingChange : undefined;
+  s.pendingChange = undefined;
+  const changeKind = pending?.change
+    ?? (!tapOf(data) && aboutTheirApp && !["verify", "collect", "documents", "review"].includes(s.state) ? changeAsk(typedText) : null);
+  if (changeKind && !s.verified) {
+    (s.turnGuards ??= []).push({ guard: "status", detail: `unverified change ask (${changeKind}): ran the status step in code` });
+    yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, action: "status" } } }, s);
+    return;
+  }
   const lang: Lang = req.lang;
   // The language Disha must reply in (the session language, or the native script the customer just typed in).
   const replyLang: Lang = replyLanguage(lang, req.turn.text ?? "");
@@ -255,6 +282,16 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     stepOpen = name;
     const r = yield* runTool(s, lang, turn, name, args);
     uiEvent = `[ui_event] The customer tapped ${tap.kind === "compare" ? "Compare" : "Choose"}. Disha's app ran ${name}(${JSON.stringify(args)}) and got: ${r.output}\nA card is already on screen this turn, so do not call another card tool. Reply in at most two short sentences.`;
+  }
+
+  // A verified customer asking to change a submitted application: the change request is recorded in code (it never
+  // edits the submitted form), and Disha tells them what happened. The live agent version has no tool for it.
+  if (!tap && changeKind && s.verified) {
+    const args = { change: changeKind, details: (pending ? `${pending.details}\n${turn.text}` : turn.text).slice(0, 1000), ...(appIdTyped ? { application_id: appIdTyped } : {}) };
+    const r = yield* runTool(s, lang, turn, "request_application_change", args);
+    if (r.output.includes('"which_application"')) s.pendingChange = { change: changeKind, details: args.details };
+    (s.turnGuards ??= []).push({ guard: "change", detail: `change ask (${changeKind}): ran request_application_change in code` });
+    uiEvent = `[ui_event] The customer asked to change their submitted application. Disha's app ran request_application_change(${JSON.stringify(args)}) and got: ${r.output}\nTell the customer what happened, following the note in that result: the submitted form itself is not edited in chat. If there is a reference, give it. Do not call any card tool this turn, and call request_human_callback only if the customer asked for a call in this message. Reply in at most three short sentences.`;
   }
 
   let res: Response;

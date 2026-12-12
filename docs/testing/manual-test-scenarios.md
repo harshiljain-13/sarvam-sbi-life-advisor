@@ -1,8 +1,8 @@
 # Manual test scenarios
 
-25 scenarios to run by hand on the live demo and see what Disha, the backend and the staff portal can do. All data is synthetic.
+25 scenarios to run by hand on the live app and see what Disha, the backend and the staff portal can do. All data is synthetic.
 
-- **Chat:** https://sarvam-sbi-life-advisor.vercel.app/chat. The demo OTP is always **123456** (it is shown on the OTP card).
+- **Chat:** https://sarvam-sbi-life-advisor.vercel.app/chat. The test OTP is always **123456** (it is shown on the OTP card).
 - **Portal:** https://sarvam-sbi-life-advisor-c553.vercel.app. Sign in by picking a person: **Priya Nair** or **Arjun Mehta** (underwriters) or **Kavya Rao** (admin).
 - **Personas and documents:** use a persona's mobile, date of birth and PAN from the table below. Their PAN card and salary slip images are in `evals/runner/docs/` (for example `P01-pan.jpg` and `P01-salary_slip.jpg`). Each persona's full facts are in `evals/journeys/personas.yaml`.
 - **Order:** scenarios 9 to 13 create the applications that 14 to 20 decide on. Run the chat in one browser window and the portal in another.

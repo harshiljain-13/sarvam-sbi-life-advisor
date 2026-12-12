@@ -99,7 +99,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
           </span>
           <span>
             <b>Underwriting</b>
-            <small>Disha · SBI Life demo</small>
+            <small>Disha · SBI Life</small>
           </span>
         </div>
         <div className="relative" ref={menuRef}>
@@ -145,7 +145,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        <p className="sfoot">Concept demo with synthetic data. Not affiliated with SBI Life. Agents run on Sarvam Managed Agents.</p>
+        <p className="sfoot">Not affiliated with SBI Life. Agents run on Sarvam Managed Agents.</p>
       </aside>
       <main className="main">
         <header className="top">

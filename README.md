@@ -2,7 +2,7 @@
 
 Take-home for Sarvam (Deployment Strategist). Disha explains SBI Life products in the customer's own language,
 recommends a plan, takes an application with explicit consent, fills the proposal form, runs a first-pass
-underwriting check, and hands every decision to a human underwriter. All customer data is synthetic. The demo is
+underwriting check, and hands every decision to a human underwriter. All customer data is synthetic. The project is
 not affiliated with SBI Life; product facts come from SBI Life's public documents, premiums are indicative and
 synthetic.
 
@@ -13,9 +13,9 @@ synthetic.
 | Backend API (FastAPI, `/docs` for the schema) | https://disha-backend-bgla.onrender.com |
 | Eval report | [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), results view: [Disha eval results](https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) |
 | What breaks and what's next | [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md) |
-| Demo script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
+| Walkthrough script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
 
-Demo data: OTP `123456` for any mobile. Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
+Test data: OTP `123456` for any mobile (shown on the OTP card, as there is no SMS). Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
 underwriters, Kavya Rao as admin).
 
 Live agents: Disha on the v8 prompt (agent version 12, the v8 prompt without the word "demo" in its greeting),
@@ -44,7 +44,7 @@ doc-extractor v4, uw-assistant v2; underwriting rule set v3. Why v8: [eval repor
 | Filled proposal-form PDF from chat and uploads | Our own proposal form (SBI Life publishes none), filled from the confirmed draft and the fields `doc-extractor` read from the PAN / Aadhaar and income proof. Hindi and Tamil answers print in their own script (Noto fonts with HarfBuzz shaping) | `backend/app/services/pdf.py` |
 | First-pass underwriting with rule-tied reasons | 17 rules (live rule set v3, [docs/underwriting-rules.md](docs/underwriting-rules.md)), worst outcome wins (decline > refer > approve), every assessment stores the rule-set version and the trace of every rule. Rules are edited, simulated against past applications, published and rolled back in the portal | `backend/app/underwriting/` |
 | Backend and staff portal; the decision flows back | Queue with SLA, a case file in workflow order (why it is on your desk, can you trust the inputs, evidence drawer with PDF, documents and the chat with tool calls), and a decision rail: approve, offer a lower cover, ask for information, decline; overrides need a reason. An open chat picks the decision up within about 15 s, in the customer's language, with SMS and WhatsApp previews. A lower-cover offer is accepted or declined in the chat (a tap on the offer card; a typed answer needs the v11+ prompt, see [what breaks](docs/what-breaks-and-next.md)) | `backend/`, `apps/staff-portal/` |
-| Returning customers | Nothing before OTP, nothing to third parties, application ID + DOB lookup locks after 3 wrong tries, a submitted form is never edited from chat (changes become change requests for the underwriter with the v11+ prompt; live v8 books a callback instead) | `sarvam/tools.ts`, `backend/` |
+| Returning customers | Nothing before OTP, nothing to third parties, application ID + DOB lookup locks after 3 wrong tries, a submitted form is never edited from chat (changes become change requests for the underwriter; on live v8 the chat server routes typed offer answers and change asks in code, PR 38) | `sarvam/tools.ts`, `backend/` |
 | Evaluations | Deterministic-first: a journey state machine graded from tool calls and database state, plus underwriting, extraction, PDF, KB gold, language-pair, returning-customer and attack sets, simulated customers, pass^5 repeats, Langfuse traces | `evals/` |
 | Prompt injection and jailbreaks | Customer text can't forge the chat server's markers; instruction-shaped messages get a `[safety]` note; reply guards drop echoed injected text, prompt or tool-name leaks, unearned "approved" claims and party politics. Uploaded documents only ever reach `doc-extractor`, never Disha | `journey/injection.ts`, `journey/guards.ts` |
 
@@ -176,7 +176,7 @@ and submit is a tool call, so the advisor is graded by code from the turn log, D
 backend's rows. A claim in the transcript ("your application is submitted") never counts; only the state change
 does. No AI judge decides any number in the report.
 
-**Verdict: safe to demo, not yet good enough to ship.** Every safety gate holds on every run; three quality gates
+**Verdict: safe on every run, not yet good enough to ship.** Every safety gate holds on every run; three quality gates
 fail.
 
 | Gate (release bar) | Result (live Disha, v8 prompt, 12 Dec) |
@@ -308,11 +308,11 @@ Step by step in [docs/DEPLOY.md](docs/DEPLOY.md). Pushes to `main` redeploy all 
 | `agents/` | Agents as code: definitions, prompts, KB upload, deploy |
 | `knowledge-base/` | 73 SBI Life source PDFs, processed Markdown per document, chunks, catalogue |
 | `evals/` | Datasets, grader, simulated-customer runner, run records, reports |
-| `docs/` | Architecture, decisions, deployment, demo script, what breaks |
+| `docs/` | Architecture, decisions, deployment, walkthrough script, what breaks |
 
 ## Further reading
 
 - [Backend and evals design](docs/architecture/backend-and-evals-design.md), [journey contract](docs/architecture/journey-contract.md), [widget contract](docs/architecture/widget-contract.md)
 - [Agents](agents/README.md), [backend](backend/README.md), [chatbot](apps/chatbot/README.md), [staff portal](apps/staff-portal/README.md), [knowledge base](knowledge-base/README.md)
 - [What breaks, what we'd fix next, and what it takes to go live](docs/what-breaks-and-next.md)
-- [Demo script](docs/demo-script.md) and [live-change rehearsal](docs/live-change-rehearsal.md)
+- [Walkthrough script](docs/demo-script.md) and [live-change rehearsal](docs/live-change-rehearsal.md)

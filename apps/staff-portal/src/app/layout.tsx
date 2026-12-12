@@ -9,8 +9,8 @@ const deva = Noto_Sans_Devanagari({ variable: "--font-deva", subsets: ["devanaga
 const tamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"], weight: ["400", "500", "600"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Disha underwriting desk (demo)",
-  description: "Staff portal for the Disha advisor demo. Synthetic data. Not affiliated with SBI Life.",
+  title: "Disha underwriting desk",
+  description: "Staff portal for the Disha advisor. Not affiliated with SBI Life.",
   robots: { index: false },
 };
 

@@ -116,6 +116,8 @@ export type Session = {
   // Live Langfuse trace bookkeeping (src/lib/langfuse.ts): turns traced so far, when the first one started, and the
   // first customer message (the trace's input). One trace per chat session, like one portal conversation.
   trace?: { turns: number; start: number; input?: string };
+  // A change ask waiting for the customer to say which application (request_application_change said which_application).
+  pendingChange?: { change: string; details: string };
   openOffer?: { applicationId: string; offeredCover: number; premium: number; previousCover: number };
   // The verified customer's submitted applications as the last status lookup returned them (plan, cover, term,
   // indicative premium, status), so Disha answers "how much is my first premium?" from the record, not a new quote.

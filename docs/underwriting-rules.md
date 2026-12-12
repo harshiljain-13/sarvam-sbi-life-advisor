@@ -2,7 +2,7 @@
 
 Live rule set: **version 3**, published 2026-12-12 (adds UW-DOC-03, income proof recency). Source of truth is the rule set in the backend database (portal: Rules page; API: `GET /v1/staff/rulesets/live`). The seed copy is `backend/app/underwriting/`.
 
-All thresholds are synthetic demo values. The engine runs every rule and the worst outcome wins: **decline > refer > approve**. If no rule fires, the verdict is approve. The engine never makes the final call: an underwriter decides every case in the portal.
+All thresholds are synthetic values. The engine runs every rule and the worst outcome wins: **decline > refer > approve**. If no rule fires, the verdict is approve. The engine never makes the final call: an underwriter decides every case in the portal.
 
 | Rule | What it checks | Fires when | Outcome |
 |---|---|---|---|

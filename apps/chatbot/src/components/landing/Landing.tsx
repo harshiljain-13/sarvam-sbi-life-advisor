@@ -73,7 +73,7 @@ export function Landing() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
           <div className="flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl brand-gradient text-sm font-black text-white">SL</span>
-            <span className="text-lg font-extrabold tracking-tight text-indigo">SBI Life <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wider text-sky-600">Demo</span></span>
+            <span className="text-lg font-extrabold tracking-tight text-indigo">SBI Life</span>
           </div>
           <nav className="hidden gap-6 text-sm font-medium text-ink-muted md:flex">
             {["Term", "ULIP", "Savings", "Retirement", "Child"].map((n) => <a key={n} href="#plans" className="transition hover:text-indigo">{n}</a>)}
@@ -144,7 +144,7 @@ export function Landing() {
       </section>
 
       <footer className="border-t border-line bg-canvas py-8 text-center text-xs text-ink-muted">
-        Demo built for an interview. Not affiliated with SBI Life. Synthetic data only.
+        Not affiliated with SBI Life.
       </footer>
 
       {/* Launcher */}

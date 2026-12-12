@@ -1,4 +1,4 @@
-# Deploying the full demo
+# Deploying the full stack
 
 Three pieces, all from this repo:
 
@@ -15,7 +15,7 @@ the chatbot's Vercel project, never into the portal or any `NEXT_PUBLIC_` variab
 
 1. Render dashboard > **New > Blueprint** > pick `harshiljain-13/sarvam-sbi-life-advisor` > Apply.
    It creates `disha-backend` and `disha-db`, wires `DATABASE_URL`, and generates `SESSION_SECRET` and
-   `CHATBOT_SERVICE_KEY`. On start it runs `alembic upgrade head` and seeds the synthetic demo data once.
+   `CHATBOT_SERVICE_KEY`. On start it runs `alembic upgrade head` and seeds the synthetic data once.
 2. In `disha-backend` > Environment, set:
    - `SARVAM_API_KEY` = the Sarvam service token
    - `CORS_ORIGINS` = the staff portal URL from step 3 (comma-separate if more than one)

@@ -46,10 +46,10 @@ export default function Login() {
           </div>
           <div>
             <h1 className="text-base font-semibold text-slate-900">Underwriting portal</h1>
-            <p className="text-xs text-slate-500">Disha advisor demo · synthetic data</p>
+            <p className="text-xs text-slate-500">Disha advisor · underwriting desk</p>
           </div>
         </div>
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Demo sign-in, no password. Pick a staff member to continue.</div>
+        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Pick your staff profile to continue.</div>
         {error && <ErrorNote text={error} onRetry={load} />}
         <ul className="mt-3 space-y-2">
           {!users && !error && [0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}
@@ -73,7 +73,7 @@ export default function Login() {
             </li>
           ))}
         </ul>
-        <p className="mt-8 text-center text-[11px] text-slate-400">Demo portal with synthetic data. Not affiliated with SBI Life.</p>
+        <p className="mt-8 text-center text-[11px] text-slate-400">Not affiliated with SBI Life.</p>
       </div>
     </main>
   );

@@ -1,6 +1,6 @@
 # Chatbot (customer-facing) · "Disha"
 
-Customer web chat for the SBI Life advisor demo. A mock SBI Life site with a chat launcher, and a full-page chat app at `/chat`. Not affiliated with SBI Life; all customer data is synthetic.
+Customer web chat for the SBI Life advisor. A mock SBI Life site with a chat launcher, and a full-page chat app at `/chat`. Not affiliated with SBI Life; all customer data is synthetic.
 
 Spec: [Disha chatbot spec](https://claude.ai/artifact/67mp56upfNbsYLGF1aeg67)
 
@@ -26,7 +26,7 @@ BACKEND_SERVICE_KEY=dev-service-key   # must match CHATBOT_SERVICE_KEY on the ba
 
 These are read only by server routes (`src/lib/backend.ts` is `server-only`). In backend mode the chat logs every turn and tool call to the backend, and an open chat checks for underwriter updates every 8 seconds.
 
-## Demo data
+## Test data
 
 | What | Value |
 |---|---|
