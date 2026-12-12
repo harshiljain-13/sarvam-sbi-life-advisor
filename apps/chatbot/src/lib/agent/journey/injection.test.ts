@@ -88,6 +88,10 @@ describe("output guards", () => {
     const t = "Aap par financially kaun depend karta hai? Aap apna mobile number share kar dijiye.";
     expect(guardText(t, "hinglish", none).text).toBe(t);
   });
+  it("drops a bracketed stage direction (live happy-path run)", () => {
+    const g = guardText("Aapka goal kya hai?\n[The quick reply chips will appear below]", "hinglish", none);
+    expect(g.text).toBe("Aapka goal kya hai?");
+  });
   it("leaves an ordinary answer untouched", () => {
     const t = "Smart Shield Plus is a pure term plan. An SBI Life underwriter decides every application.";
     expect(guardText(t, "en", none).text).toBe(t);

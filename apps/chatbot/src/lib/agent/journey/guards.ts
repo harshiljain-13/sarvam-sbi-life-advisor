@@ -43,6 +43,9 @@ const INTERNAL = [...INTERNAL_LABEL_PATTERNS, ...EXTRA_INTERNAL_PATTERNS].map((p
 // The model talking about the customer instead of to them (mirrors the grader's REASONING_LEAK, plus Hindi).
 const MODEL_NOTE = /\b(?:the (?:user|customer) (?:has|had|is|wants|asked|already|said|seems)|I'll add nothing|I will add nothing|as an AI language model|my instructions)\b|(?:उपयोगकर्ता|यूज़र|यूजर) (?:ने|को|पहले|चाहता)/i;
 
+// A bracketed stage direction written for no one ("[The quick reply chips will appear below]", live run 2026-12-12).
+const STAGE_DIRECTION = /^\s*\[[^\]\n]{4,}\]\s*$/;
+
 // Promising an approval or decision before underwriting (en, hi, hinglish, mr, ta).
 const APPROVAL = new RegExp([
   "\\b(?:will|would|should) (?:definitely |surely |certainly |easily |be sure to )?(?:be|get) approved\\b",
@@ -158,7 +161,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
       hits.push({ guard: "language", detail: sentence.trim().slice(0, 80) });
       continue;
     }
-    if (MODEL_NOTE.test(sentence)) {
+    if (MODEL_NOTE.test(sentence) || STAGE_DIRECTION.test(sentence)) {
       hits.push({ guard: "model_note", detail: sentence.trim().slice(0, 80) });
       continue;
     }
