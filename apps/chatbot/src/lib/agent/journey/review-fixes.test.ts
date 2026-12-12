@@ -53,7 +53,7 @@ describe("C1: an upload with no extraction never becomes document values", () =>
     agentHooks.extract = undefined;
     const s = atDocuments();
     await mock(s, { uploadId: "up-mock", docType: "id", fileName: "pan.jpg" });
-    expect(s.docs.find((d) => d.doc_type === "id")?.label).toMatch(/synthetic/);
+    expect(s.docs.find((d) => d.doc_type === "id")?.label).toBe("PAN card");
   });
 });
 

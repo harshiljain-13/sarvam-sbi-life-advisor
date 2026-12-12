@@ -669,7 +669,7 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
         { key: "fullName", label: tr("Full name (as on PAN)", "पूरा नाम (PAN के अनुसार)", "Poora naam (PAN ke hisaab se)", "पूर्ण नाव (PAN प्रमाणे)", "முழுப் பெயர் (PAN படி)"), type: "text", autoComplete: "name", maxLength: 60, pattern: NAME, error: nameErr, echo: "plain", value: f.fullName },
         { key: "gender", label: tr("Gender", "लिंग", "Gender", "लिंग", "பாலினம்"), type: "select", options: [tr("Female", "महिला", "Female", "स्त्री", "பெண்"), tr("Male", "पुरुष", "Male", "पुरुष", "ஆண்"), tr("Transgender", "ट्रांसजेंडर", "Transgender", "तृतीयपंथी", "திருநர்")], echo: "plain", value: f.gender },
         { key: "maritalStatus", label: tr("Marital status", "वैवाहिक स्थिति", "Marital status", "वैवाहिक स्थिती", "திருமண நிலை"), type: "select", options: [tr("Single", "अविवाहित", "Single", "अविवाहित", "திருமணமாகாதவர்"), tr("Married", "विवाहित", "Married", "विवाहित", "திருமணமானவர்"), tr("Divorced", "तलाकशुदा", "Divorced", "घटस्फोटित", "விவாகரத்தானவர்"), tr("Widowed", "विधवा/विधुर", "Widowed", "विधवा/विधुर", "கணவன்/மனைவியை இழந்தவர்")], value: f.maritalStatus },
-        { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)", "PAN मध्ये 5 अक्षरे, 4 अंक, मग 1 अक्षर असते (ABCDE1234F)", "PAN இல் 5 எழுத்துகள், 4 இலக்கங்கள், பிறகு 1 எழுத்து (ABCDE1234F)"), hint: tr("Synthetic PAN only, e.g. ABCDE1234F", "केवल सिंथेटिक PAN, जैसे ABCDE1234F", "Sirf synthetic PAN, jaise ABCDE1234F", "फक्त सिंथेटिक PAN, उदा. ABCDE1234F", "செயற்கை PAN மட்டும், எ.கா. ABCDE1234F"), echo: "mask", value: f.pan },
+        { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)", "PAN मध्ये 5 अक्षरे, 4 अंक, मग 1 अक्षर असते (ABCDE1234F)", "PAN இல் 5 எழுத்துகள், 4 இலக்கங்கள், பிறகு 1 எழுத்து (ABCDE1234F)"), hint: tr("10 characters, e.g. ABCDE1234F", "10 अक्षर, जैसे ABCDE1234F", "10 characters, jaise ABCDE1234F", "10 अक्षरे, उदा. ABCDE1234F", "10 எழுத்துகள், எ.கா. ABCDE1234F"), echo: "mask", value: f.pan },
         { key: "email", label: "Email", type: "email", autoComplete: "email", maxLength: 80, placeholder: "name@example.com", value: f.email },
       ],
     },
@@ -846,11 +846,11 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
         { key: "dob", label: tr("Date of birth", "जन्म तिथि", "Date of birth", "जन्मतारीख", "பிறந்த தேதி"), value: extractedDob, confidence: 0.88 },
       ];
       s.docs = s.docs.filter((d) => d.doc_type !== "id");
-      s.docs.push({ doc_type: "id", label: "PAN card (synthetic)", filename: String(data.fileName ?? ""), extracted: idFields.map((x) => ({
+      s.docs.push({ doc_type: "id", label: "PAN card", filename: String(data.fileName ?? ""), extracted: idFields.map((x) => ({
         ...x, label: { fullName: "Name", pan: "PAN", dob: "Date of birth" }[x.key] ?? x.key,
         customer_value: x.key === "fullName" ? (f.fullName ?? "").toUpperCase() : x.key === "dob" ? (f.dob || s.dob || "") : (f.pan ?? ""),
       })) });
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN card (synthetic)", "PAN कार्ड (सिंथेटिक)", "PAN அட்டை (செயற்கை)"), fields: idFields } };
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("PAN card", "PAN कार्ड", "PAN card", "PAN कार्ड", "PAN அட்டை"), fields: idFields } };
       s.draft.step = "doc-id";
     } else {
       const stated = Number(f.annualIncome || 0);
@@ -860,11 +860,11 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
         : undefined;
       yield* say(tr("And from your income proof:", "और आपके आय प्रमाण से:", "Aur aapke income proof se:", "आणि तुमच्या उत्पन्नाच्या पुराव्यातून:", "உங்கள் வருமானச் சான்றிலிருந்து:"));
       s.docs = s.docs.filter((d) => d.doc_type !== "income");
-      s.docs.push({ doc_type: "income", label: "Salary slip (synthetic)", filename: String(data.fileName ?? ""), extracted: [
+      s.docs.push({ doc_type: "income", label: "Salary slip", filename: String(data.fileName ?? ""), extracted: [
         { key: "employer", label: "Employer", value: "Acme Tech Pvt Ltd", confidence: 0.91, customer_value: f.employer ?? "" },
         { key: "annualIncome", label: "Annual income", value: String(read), confidence: 0.79, customer_value: f.annualIncome ?? "" },
       ] });
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("Salary slip (synthetic)", "वेतन पर्ची (सिंथेटिक)", "Salary slip (synthetic)", "पगार स्लिप (सिंथेटिक)", "சம்பளச் சீட்டு (செயற்கை)"), fields: [
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: tr("Salary slip", "वेतन पर्ची", "Salary slip", "पगार स्लिप", "சம்பளச் சீட்டு"), fields: [
         { key: "employer", label: tr("Employer", "नियोक्ता", "Employer", "नियोक्ता", "பணியமர்த்துபவர்"), value: "Acme Tech Pvt Ltd", confidence: 0.91 },
         { key: "annualIncome", label: tr("Annual income (₹)", "सालाना आय (₹)", "Saalana income (₹)", "वार्षिक उत्पन्न (₹)", "ஆண்டு வருமானம் (₹)"), value: String(read), confidence: 0.79, mismatch },
       ] } };
@@ -899,7 +899,7 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
     yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "income", title: tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று") } };
     return;
   }
-  yield* say(tr("Almost there. Please upload a photo ID, like a PAN card. Use a synthetic sample, not a real document.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें। असली नहीं, सिंथेटिक नमूना इस्तेमाल करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye. Asli nahi, synthetic sample use kijiye.", "जवळजवळ झाले. कृपया PAN कार्डसारखे फोटो ID अपलोड करा. खरे नाही, सिंथेटिक नमुना वापरा.", "கிட்டத்தட்ட முடிந்தது. PAN அட்டை போன்ற புகைப்பட ID பதிவேற்றவும். உண்மையானது அல்ல, செயற்கை மாதிரியைப் பயன்படுத்தவும்."));
+  yield* say(tr("Almost there. Please upload a photo ID, like a PAN card.", "लगभग पूरा। कृपया फ़ोटो ID, जैसे PAN कार्ड, अपलोड करें।", "Bas thoda sa aur. Photo ID, jaise PAN card, upload kijiye.", "जवळजवळ झाले. कृपया PAN कार्डसारखे फोटो ID अपलोड करा.", "கிட்டத்தட்ட முடிந்தது. PAN அட்டை போன்ற புகைப்பட ID பதிவேற்றவும்."));
   yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: "id", title: tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") } };
 }
 
@@ -1108,7 +1108,7 @@ async function* infoReply(s: Session, lang: Lang, appId: string, fileName: strin
     return;
   }
   try {
-    const app = await answerInfoRequest(appId, s.mobile, { doc_type: "other", label: "Document shared in chat (synthetic)", filename: fileName, extracted: [] }, "Uploaded in chat", s.toolLog);
+    const app = await answerInfoRequest(appId, s.mobile, { doc_type: "other", label: "Document shared in chat", filename: fileName, extracted: [] }, "Uploaded in chat", s.toolLog);
     yield { type: "avatar", mood: "happy" };
     yield* say(tr(
       "Thank you! It's with the underwriter now. We'll tell you here as soon as there's a decision.",
