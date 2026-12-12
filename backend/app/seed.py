@@ -20,9 +20,9 @@ from .services import rules
 from .underwriting import engine as uw
 
 STAFF = [
-    ("Priya Nair", "priya.nair@demo.sbil", "underwriter", "Senior Underwriter"),
-    ("Arjun Mehta", "arjun.mehta@demo.sbil", "underwriter", "Underwriter"),
-    ("Kavya Rao", "kavya.rao@demo.sbil", "admin", "Underwriting Lead (Admin)"),
+    ("Priya Nair", "priya.nair@sbil.example", "underwriter", "Senior Underwriter"),
+    ("Arjun Mehta", "arjun.mehta@sbil.example", "underwriter", "Underwriter"),
+    ("Kavya Rao", "kavya.rao@sbil.example", "admin", "Underwriting Lead (Admin)"),
 ]
 
 NAMES = [
