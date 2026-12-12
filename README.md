@@ -13,6 +13,7 @@ synthetic.
 | Backend API (FastAPI, `/docs` for the schema) | https://disha-backend-bgla.onrender.com |
 | Eval report | [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), results view: [Disha eval results](https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) |
 | What breaks and what's next | [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md) |
+| Decision memo (go / no-go for a risk reader) | [docs/decision-memo.md](docs/decision-memo.md) |
 | Walkthrough script (Hindi/Hinglish) and live-change rehearsal | [docs/demo-script.md](docs/demo-script.md), [docs/live-change-rehearsal.md](docs/live-change-rehearsal.md) |
 
 Test data: OTP `123456` for any mobile (shown on the OTP card, as there is no SMS). Staff sign-in is a role picker (Priya Nair or Arjun Mehta as
