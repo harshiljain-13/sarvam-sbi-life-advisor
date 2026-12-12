@@ -38,6 +38,9 @@ SARVAM_KB_ID=01M9K3SHGEFRPE8WYEMKGEXAWD               # sbi-life-products, 70/71
 Eval-only agents (same account): `eval-sim-customer` 01M9KNJ56WSJ8325K0F355E7ZR (simulated customer,
 `evals/runner/sim_agent.py`, deepseekv4.1-flash) and `doc-extractor-candidate` 01M9KNXHMSZEKVBJVZBK1EZB4P (where the new
 extractor contract was tested; the live `doc-extractor` has run that contract since v3, deployed 2026-12-11).
+`disha-advisor-candidate` 01M9KTMTJDS86J26PQH5C2KQH8 and `uw-assistant-candidate` 01M9KTJRMVX5HRA8TZ6JV1V2FC hold
+new prompts for local eval runs before the real agents get a new live version (`definitions.disha(name=...)`,
+`uw_assistant(name=...)`, `doc_extractor(name=...)`).
 
 ## Platform notes found while building
 

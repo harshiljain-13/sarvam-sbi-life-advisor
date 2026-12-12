@@ -190,6 +190,16 @@ describe("ranking follows the playbook", () => {
 
 describe("output guards", () => {
   const amounts = new Set([14820, 10000000]);
+  it("drops a whole English sentence from a Hindi, Marathi or Tamil reply, keeps product names", () => {
+    const mr = guardText("तुमचे मुख्य ध्येय काय आहे?\n\nPlease choose one of the options above.", "mr", amounts);
+    expect(mr.text).toBe("तुमचे मुख्य ध्येय काय आहे?");
+    expect(mr.hits.map((h) => h.guard)).toContain("language");
+    const hi = guardText("SBI Life Smart Shield Plus आपके लिए सबसे सही है।", "hi", amounts);
+    expect(hi.text).toContain("Smart Shield Plus");
+    const ta = guardText("இது உங்களுக்கு சரியானது. Let us know if you want to proceed.", "ta", amounts);
+    expect(ta.text).toBe("இது உங்களுக்கு சரியானது.");
+    expect(guardText("Please choose one of the options above.", "hinglish", amounts).text).toContain("Please");
+  });
   it("removes internal names", () => {
     const g = guardText("We used show_plan_cards and UW-FIN-01A to pick smart-shield-plus for you.", "en", amounts);
     expect(g.text).not.toMatch(/show_plan_cards|UW-FIN|smart-shield-plus/);

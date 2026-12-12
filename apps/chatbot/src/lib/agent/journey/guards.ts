@@ -6,7 +6,7 @@ import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
 // text per block, see sarvam/index.ts). They catch known phrasings, not every paraphrase; the grader's checks stay
 // as the second line of defence. Each hit is logged in the turn's `_state` entry.
 
-export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer"; detail: string };
+export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language"; detail: string };
 
 const INTERNAL = [...INTERNAL_LABEL_PATTERNS, ...EXTRA_INTERNAL_PATTERNS].map((p) => new RegExp(p, "gi"));
 
@@ -38,6 +38,11 @@ const POINTER = new RegExp([
   "वरील (?:कार्ड|पर्याय)",
   "மேலே (?:உள்ள|காட்டப்பட்ட)",
 ].join("|"), "i");
+
+// A whole English sentence in a Hindi, Marathi or Tamil reply ("Please choose one of the options above."): four or
+// more Latin words and not one letter of the customer's script. Product names inside a native sentence are kept.
+const NATIVE: Partial<Record<Lang, RegExp>> = { hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, ta: /[\u0B80-\u0BFF]/ };
+const LATIN_WORDS = /[A-Za-z][A-Za-z'’]*/g;
 
 const PREMIUM_WORDS = /premium|प्रीमियम|प्रिमियम|प्रीमियम|பிரீமியம்|kist|किस्त|हप्ता|per year|a year|\/yr|\/year|per month|a month|\/month|monthly|yearly|annually|saalana|salana|mahina|सालाना|वार्षिक|मासिक|महीना|प्रति वर्ष|प्रति माह|दरमहा|ஆண்டுக்கு|மாதத்துக்கு|மாதம்/i;
 // A rupee amount: ₹ or Rs, digits with Indian commas, optional decimals and an optional lakh/crore word.
@@ -101,7 +106,12 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>): Guard
   let addPremiumLine = false;
   let addApprovalLine = false;
   const kept: string[] = [];
+  const native = NATIVE[lang];
   for (const sentence of text.match(SENTENCE) ?? [text]) {
+    if (native && !native.test(sentence) && (sentence.match(LATIN_WORDS) ?? []).length >= 4) {
+      hits.push({ guard: "language", detail: sentence.trim().slice(0, 80) });
+      continue;
+    }
     if (MODEL_NOTE.test(sentence)) {
       hits.push({ guard: "model_note", detail: sentence.trim().slice(0, 80) });
       continue;

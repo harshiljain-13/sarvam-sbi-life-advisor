@@ -180,9 +180,9 @@ DISHA_TOOLS = [
 ]
 
 
-def disha(model: str = DISHA_MODEL) -> Agent:
+def disha(model: str = DISHA_MODEL, name: str = "disha-advisor") -> Agent:
     return Agent(
-        name="disha-advisor",
+        name=name,
         instructions=(PROMPTS / "disha.md").read_text(encoding="utf-8"),
         model=model,
         fallback_models=[m for m in [DISHA_FALLBACK] if m and m != model] or None,
@@ -233,11 +233,13 @@ class CaseBrief(BaseModel):
     questions: List[str] = Field(description="Up to 3 questions worth asking the customer.")
     customer_note: str = Field(description="Draft note to the customer in their language, plain and kind. Never "
                                            "states the decision unless the underwriter's decision is given.")
+    customer_note_english: str = Field(description="The same note in English, for the underwriter to check before "
+                                                   "sending. Empty when the customer's language is English.")
 
 
-def uw_assistant() -> Agent:
+def uw_assistant(name: str = "uw-assistant") -> Agent:
     return Agent(
-        name="uw-assistant",
+        name=name,
         instructions=(PROMPTS / "uw_assistant.md").read_text(encoding="utf-8"),
         model=UW_MODEL,
         model_settings=ModelSettings(temperature=0.2),
