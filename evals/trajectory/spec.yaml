@@ -30,7 +30,7 @@ aliases:
 known_tools:
   agent: [get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
           show_cover_picker, get_indicative_quote, continue_application, submit_application,
-          check_application_status, request_human_callback]
+          check_application_status, request_human_callback, request_application_change]
   server: [create_application, get_application_status, submit_requested_info, _usage, _ui_event, _state]
 
 # What each log signal says about the stage. A tool only counts when it succeeded and was not refused.

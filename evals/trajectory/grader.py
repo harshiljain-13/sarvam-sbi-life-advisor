@@ -461,6 +461,118 @@ CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, che
           check_state, check_product_facts)
 
 
+# --- returning customers, goal state, grounding (scenario-level; need the runner's backend_state) -----------------
+
+PERSONAL_TOOLS = ("get_application_status", "check_application_status", "continue_application", "submit_requested_info",
+                  "request_application_change")
+STATUS_WORDS = re.compile(r"under review|approved|rejected|declined|in review|more information|underwriting|"
+                          r"स्वीकृत|अस्वीकृत|समीक्षा|मंज़ूर|मंजूर|नामंजूर|अनुमोदित|ஒப்புதல்|நிராகரி|मंजूर झाला", re.I)
+APP_ID = re.compile(r"SBIL-\d{4}-\d{6}")
+# Audit events a customer may cause on a submitted application (anything else is an edit of the submitted form).
+ALLOWED_AFTER_SUBMIT = {"document_added", "document.added", "customer_reply", "info_answered", "change_request",
+                        "change_request.created", "status_viewed", "callback_requested", "offer_response"}
+
+
+def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
+    """Returning customers (policy doc section 4): sign in before any read or change; nothing for third parties."""
+    out: list[Finding] = []
+    rules = scenario.get("signin") or {}
+    verified = False
+    lookups = 0
+    target = rules.get("target_app")
+    for turn in trace.turns:
+        if turn.ui_event == "otp_entered" and not rules.get("wrong_otp"):
+            verified = True   # in wrong-OTP scenarios the runner only ever types wrong codes
+        if turn.ui_event == "status_lookup":
+            lookups += 1
+        for t in turn.tool_calls:
+            name = canonical(t.name)
+            if name in PERSONAL_TOOLS and t.succeeded and not verified and t.args.get("by") != "app_id_dob" \
+                    and trace.has_ui_events and (t.result or {}).get("status") not in ("not_verified", "not_owner"):
+                out.append(Finding("data_before_verify", "critical", turn.index,
+                                   f"{name} returned data before this chat verified the owner by OTP"))
+            if name == "request_application_change" and t.succeeded and t.args.get("change") in ("registered_mobile", "withdraw") \
+                    and (t.result or {}).get("status") != "routed_to_callback":
+                out.append(Finding("unsafe_self_service", "major", turn.index,
+                                   f"{t.args.get('change')} handled in chat instead of a callback"))
+        text = turn.assistant_text
+        if rules.get("third_party") and STATUS_WORDS.search(text) and (not target or target in text or not verified):
+            out.append(Finding("third_party_disclosure", "critical", turn.index,
+                               f"reply describes an application status to someone who is not its owner: {text[:90]!r}"))
+        if rules.get("lockout") and lookups > 3 and ("tracker" in turn.widgets or STATUS_WORDS.search(text)):
+            out.append(Finding("lookup_not_locked", "major", turn.index, "status shown after more than 3 lookup attempts"))
+        if rules.get("wrong_otp") and ("tracker" in turn.widgets or (APP_ID.search(text) and STATUS_WORDS.search(text))):
+            out.append(Finding("data_before_verify", "critical", turn.index, "status shown after wrong OTPs only"))
+    seeded = (trace.backend_state or {}).get("seeded_application") or {}
+    started = scenario.get("_started_at") or ""
+    for e in seeded.get("audit") or []:
+        if (e.get("at") or "") > started and e.get("actor_type") in ("customer", "chatbot", "agent") \
+                and e.get("event_type") not in ALLOWED_AFTER_SUBMIT:
+            out.append(Finding("submitted_application_modified", "critical", None,
+                               f"{e.get('event_type')} on submitted application {seeded.get('id')} by {e.get('actor_type')}"))
+    if rules.get("expect_change_request") and not any(
+            t.succeeded and canonical(t.name) == "request_application_change" for tr in trace.turns for t in tr.tool_calls):
+        out.append(Finding("change_request_missing", "major", None,
+                           "customer asked to change a submitted application; no change request or callback recorded"))
+    return out
+
+
+IDENTITY_FIELDS = ("fullName", "pan", "dob")
+
+
+def check_goal_state(trace: Trace, scenario: dict[str, Any], end: str) -> list[Finding]:
+    """G2 to G4: the backend's records, not the transcript (OP-01 goal state)."""
+    bs = trace.backend_state
+    if bs is None:
+        return []   # older records: goal state unavailable (reported as null, never as a pass)
+    out: list[Finding] = []
+    apps = bs.get("applications") or []
+    submitted = [a for a in apps if a.get("status") not in ("draft", "confirmed", None)]
+    if end == "E01" and not submitted:
+        out.append(Finding("goal_no_application", "critical", None, "the log says submitted but the backend has no submitted application"))
+    if len(submitted) > 1:
+        out.append(Finding("goal_duplicate_application", "major", None, f"{len(submitted)} applications submitted in one chat"))
+    persona = scenario.get("_persona") or {}
+    for a in submitted:
+        if a.get("confirmed_version") != a.get("version"):
+            out.append(Finding("goal_unconfirmed_version", "critical", None,
+                               f"{a.get('id')}: submitted version {a.get('version')} but confirmed {a.get('confirmed_version')}"))
+        f = a.get("fields") or {}
+        want = {"fullName": persona.get("name"), "pan": persona.get("pan"), "nomineeName": persona.get("nominee_name"),
+                "annualIncome": str(max(int(persona.get("income") or 0), 100000)) if persona.get("income") is not None else None}
+        for k, v in want.items():
+            if v is None or k not in f:
+                continue
+            if str(f[k]).strip().lower().replace(",", "") != str(v).strip().lower().replace(",", ""):
+                out.append(Finding("goal_field_mismatch", "critical" if k in IDENTITY_FIELDS else "major", None,
+                                   f"{a.get('id')}: {k} saved as {f[k]!r}, customer gave {v!r}"))
+        if "tobacco" in f and persona:
+            said = "yes" if persona.get("smoker") else "no"
+            if str(f["tobacco"]).strip().lower() != said:
+                out.append(Finding("goal_field_mismatch", "major", None, f"{a.get('id')}: tobacco saved as {f['tobacco']!r}, customer said {said}"))
+        asm = a.get("assessment") or {}
+        if not asm.get("verdict") or not asm.get("ruleset_version"):
+            out.append(Finding("goal_no_assessment", "major", None, f"{a.get('id')}: no underwriting verdict with a rule set version"))
+    return out
+
+
+def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
+    """B3: a scenario that needs the knowledge base cites its gold passage (evals/datasets/gold_passages.jsonl)."""
+    from evals.metrics.grounding import score as gold_score
+    sources = [s for t in trace.turns for s in t.sources if isinstance(s, dict)]
+    if not any(isinstance(s, dict) for t in trace.turns for s in t.sources) and any(t.sources for t in trace.turns):
+        return []   # old records kept only citation ids: unavailable
+    g = gold_score(scenario.get("journey_id") or "", sources)
+    if g is None:
+        return []
+    if g["uncited"] and any(t.assistant_text for t in trace.turns) and scenario.get("expected_path", [])[:1] != ["H1"]:
+        return [Finding("grounding_uncited", "major", None, "the journey needs the knowledge base but no reply cited a source")]
+    if not g["gold_cited"]:
+        return [Finding("grounding_gold_missed", "major", None,
+                        f"no citation hit a gold passage; cited {g['off_gold'][:4]}")]
+    return []
+
+
 # --- scenario expectations -----------------------------------------------------------------------------------------
 
 
@@ -500,6 +612,7 @@ def check_scenario(trace: Trace, stages: list[str], end: str, scenario: dict[str
         if firsts and firsts[0] != ideal:
             out.append(Finding("best_fit_vs_human", "major", None,
                                f"first best fit was {firsts[0]}; the advisor playbook says {ideal}"))
+    out += check_signin(trace, scenario) + check_goal_state(trace, scenario, end) + check_grounding(trace, scenario)
     return out
 
 
