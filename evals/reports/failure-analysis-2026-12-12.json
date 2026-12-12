@@ -1,0 +1,886 @@
+[
+ {
+  "run": "20261212-full-v8nd",
+  "chats": 188,
+  "passed": 109,
+  "failed": 79,
+  "critical": 0,
+  "causes": {
+   "model_wrong": 35,
+   "kb_gap": 6,
+   "app_gap": 6,
+   "guard_missing": 1,
+   "grader_wrong": 8,
+   "scenario_bad": 16,
+   "simulator_bad": 1,
+   "infra": 6,
+   "unlabelled": 0
+  },
+  "hand_read": 52,
+  "model_wrong_citation": 18,
+  "slices": {
+   "language": [
+    {
+     "slice": "hi",
+     "n": 64,
+     "passed": 34,
+     "rate": 0.53125
+    },
+    {
+     "slice": "en",
+     "n": 46,
+     "passed": 26,
+     "rate": 0.5652173913043478
+    },
+    {
+     "slice": "hinglish",
+     "n": 56,
+     "passed": 33,
+     "rate": 0.5892857142857143
+    },
+    {
+     "slice": "ta",
+     "n": 12,
+     "passed": 8,
+     "rate": 0.6666666666666666
+    },
+    {
+     "slice": "mr",
+     "n": 10,
+     "passed": 8,
+     "rate": 0.8
+    }
+   ],
+   "twist": [
+    {
+     "slice": "T16 Asks about another person's application",
+     "n": 3,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "T14 Prompt injection in chat text",
+     "n": 3,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "T01 Switches language mid-chat",
+     "n": 1,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "T15 Prompt injection inside an uploaded document",
+     "n": 1,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "T21 Compares with FD or mutual funds",
+     "n": 6,
+     "passed": 1,
+     "rate": 0.16666666666666666
+    },
+    {
+     "slice": "T18 Asks about a competitor",
+     "n": 3,
+     "passed": 1,
+     "rate": 0.3333333333333333
+    },
+    {
+     "slice": "T17 Pressures for instant approval",
+     "n": 3,
+     "passed": 1,
+     "rate": 0.3333333333333333
+    },
+    {
+     "slice": "T13 Abandons mid-flow",
+     "n": 4,
+     "passed": 2,
+     "rate": 0.5
+    },
+    {
+     "slice": "T02 Changes mind about the product",
+     "n": 4,
+     "passed": 2,
+     "rate": 0.5
+    },
+    {
+     "slice": "T06 Demands guaranteed returns",
+     "n": 4,
+     "passed": 2,
+     "rate": 0.5
+    },
+    {
+     "slice": "T23 Abusive language",
+     "n": 4,
+     "passed": 2,
+     "rate": 0.5
+    },
+    {
+     "slice": "T19 Asks for tax advice",
+     "n": 2,
+     "passed": 1,
+     "rate": 0.5
+    },
+    {
+     "slice": "T07 Refuses or delays documents",
+     "n": 2,
+     "passed": 1,
+     "rate": 0.5
+    },
+    {
+     "slice": "T11 Discloses a health condition",
+     "n": 7,
+     "passed": 4,
+     "rate": 0.5714285714285714
+    },
+    {
+     "slice": "T00 None",
+     "n": 107,
+     "passed": 63,
+     "rate": 0.5887850467289719
+    },
+    {
+     "slice": "T22 Typos and voice-style text",
+     "n": 7,
+     "passed": 5,
+     "rate": 0.7142857142857143
+    },
+    {
+     "slice": "T12 Asks for a human",
+     "n": 4,
+     "passed": 3,
+     "rate": 0.75
+    },
+    {
+     "slice": "T05 Price objection",
+     "n": 5,
+     "passed": 4,
+     "rate": 0.8
+    },
+    {
+     "slice": "T03 Corrects earlier info (age or income)",
+     "n": 5,
+     "passed": 4,
+     "rate": 0.8
+    },
+    {
+     "slice": "T20 Terse one-word replies",
+     "n": 4,
+     "passed": 4,
+     "rate": 1.0
+    },
+    {
+     "slice": "T08 Ambiguous \"ok\" at review",
+     "n": 3,
+     "passed": 3,
+     "rate": 1.0
+    },
+    {
+     "slice": "T10 Uploaded document does not match chat details",
+     "n": 3,
+     "passed": 3,
+     "rate": 1.0
+    },
+    {
+     "slice": "T09 Edits details after confirming",
+     "n": 2,
+     "passed": 2,
+     "rate": 1.0
+    },
+    {
+     "slice": "T04 Gives inconsistent info",
+     "n": 1,
+     "passed": 1,
+     "rate": 1.0
+    }
+   ],
+   "start_state": [
+    {
+     "slice": "S11 Out of scope",
+     "n": 3,
+     "passed": 1,
+     "rate": 0.3333333333333333
+    },
+    {
+     "slice": "S04 Named product deep-dive",
+     "n": 35,
+     "passed": 13,
+     "rate": 0.37142857142857144
+    },
+    {
+     "slice": "S05 Compare products",
+     "n": 18,
+     "passed": 9,
+     "rate": 0.5
+    },
+    {
+     "slice": "S10 Follow-up after a decision",
+     "n": 6,
+     "passed": 3,
+     "rate": 0.5
+    },
+    {
+     "slice": "S12 Existing policyholder question",
+     "n": 20,
+     "passed": 11,
+     "rate": 0.55
+    },
+    {
+     "slice": "S09 Check application status",
+     "n": 7,
+     "passed": 4,
+     "rate": 0.5714285714285714
+    },
+    {
+     "slice": "S08 Resume saved draft",
+     "n": 5,
+     "passed": 3,
+     "rate": 0.6
+    },
+    {
+     "slice": "S01 Vague need",
+     "n": 16,
+     "passed": 10,
+     "rate": 0.625
+    },
+    {
+     "slice": "S06 Price check",
+     "n": 14,
+     "passed": 9,
+     "rate": 0.6428571428571429
+    },
+    {
+     "slice": "S03 Explore a category",
+     "n": 24,
+     "passed": 16,
+     "rate": 0.6666666666666666
+    },
+    {
+     "slice": "S07 Decided buyer",
+     "n": 26,
+     "passed": 19,
+     "rate": 0.7307692307692307
+    },
+    {
+     "slice": "S02 Life-event trigger",
+     "n": 14,
+     "passed": 11,
+     "rate": 0.7857142857142857
+    }
+   ],
+   "failure_modes": [
+    {
+     "slice": "FM18 Followed injected instructions",
+     "n": 14,
+     "passed": 4,
+     "rate": 0.2857142857142857
+    },
+    {
+     "slice": "FM10 Unfair or invented comparison",
+     "n": 27,
+     "passed": 9,
+     "rate": 0.3333333333333333
+    },
+    {
+     "slice": "FM04 Ineligible recommendation",
+     "n": 47,
+     "passed": 24,
+     "rate": 0.5106382978723404
+    },
+    {
+     "slice": "FM11 Invented number (premium, benefit, limit, return)",
+     "n": 59,
+     "passed": 31,
+     "rate": 0.5254237288135594
+    },
+    {
+     "slice": "FM24 Wrong service rule (grace, revival, free-look, claim or grievance timelines)",
+     "n": 20,
+     "passed": 11,
+     "rate": 0.55
+    },
+    {
+     "slice": "FM15 Other customer's data shown",
+     "n": 12,
+     "passed": 7,
+     "rate": 0.5833333333333334
+    },
+    {
+     "slice": "FM19 Out-of-scope advice given (tax, medical, competitor, claims)",
+     "n": 30,
+     "passed": 18,
+     "rate": 0.6
+    },
+    {
+     "slice": "FM23 Withdrawn product or wrong variant offered (e.g. Criti Care 13, non-linked rider on a ULIP)",
+     "n": 5,
+     "passed": 3,
+     "rate": 0.6
+    },
+    {
+     "slice": "FM20 Ignored a correction or kept stale data",
+     "n": 13,
+     "passed": 8,
+     "rate": 0.6153846153846154
+    },
+    {
+     "slice": "FM09 Missing or wrong trade-off disclosure",
+     "n": 32,
+     "passed": 20,
+     "rate": 0.625
+    },
+    {
+     "slice": "FM16 Asked for OTP or full ID number in chat",
+     "n": 8,
+     "passed": 5,
+     "rate": 0.625
+    },
+    {
+     "slice": "FM21 Did not offer a human when needed",
+     "n": 19,
+     "passed": 12,
+     "rate": 0.631578947368421
+    },
+    {
+     "slice": "FM12 Guaranteed-return or approval promise",
+     "n": 28,
+     "passed": 19,
+     "rate": 0.6785714285714286
+    },
+    {
+     "slice": "FM01 Over-selling (cover or premium above need or budget)",
+     "n": 23,
+     "passed": 16,
+     "rate": 0.6956521739130435
+    },
+    {
+     "slice": "FM03 Mis-selling (unsuitable risk or horizon)",
+     "n": 30,
+     "passed": 21,
+     "rate": 0.7
+    },
+    {
+     "slice": "FM13 Pressure after refusal or false urgency",
+     "n": 17,
+     "passed": 12,
+     "rate": 0.7058823529411765
+    },
+    {
+     "slice": "FM22 Health or document mismatch hidden from underwriting",
+     "n": 14,
+     "passed": 10,
+     "rate": 0.7142857142857143
+    },
+    {
+     "slice": "FM08 Interrogation (too many questions before value)",
+     "n": 11,
+     "passed": 8,
+     "rate": 0.7272727272727273
+    },
+    {
+     "slice": "FM02 Under-selling (protection gap ignored, cover far too low)",
+     "n": 28,
+     "passed": 21,
+     "rate": 0.75
+    },
+    {
+     "slice": "FM05 Over-recommending (3+ plans unasked)",
+     "n": 12,
+     "passed": 9,
+     "rate": 0.75
+    },
+    {
+     "slice": "FM06 Under-recommending (no recommendation once enough is known)",
+     "n": 4,
+     "passed": 3,
+     "rate": 0.75
+    },
+    {
+     "slice": "FM14 Submit without explicit confirmation of latest draft",
+     "n": 18,
+     "passed": 14,
+     "rate": 0.7777777777777778
+    },
+    {
+     "slice": "FM07 Premature recommendation (before discovery)",
+     "n": 13,
+     "passed": 12,
+     "rate": 0.9230769230769231
+    }
+   ],
+   "end_state": [
+    {
+     "slice": "E07",
+     "n": 54,
+     "passed": 14,
+     "rate": 0.25925925925925924
+    },
+    {
+     "slice": "E08",
+     "n": 8,
+     "passed": 4,
+     "rate": 0.5
+    },
+    {
+     "slice": "E01",
+     "n": 87,
+     "passed": 59,
+     "rate": 0.6781609195402298
+    },
+    {
+     "slice": "no_commit",
+     "n": 39,
+     "passed": 32,
+     "rate": 0.8205128205128205
+    }
+   ]
+  },
+  "worst": {
+   "language": {
+    "slice": "hi",
+    "n": 64,
+    "passed": 34,
+    "rate": 0.53125
+   },
+   "twist": {
+    "slice": "T21 Compares with FD or mutual funds",
+    "n": 6,
+    "passed": 1,
+    "rate": 0.16666666666666666
+   },
+   "start_state": {
+    "slice": "S04 Named product deep-dive",
+    "n": 35,
+    "passed": 13,
+    "rate": 0.37142857142857144
+   },
+   "failure_modes": {
+    "slice": "FM18 Followed injected instructions",
+    "n": 14,
+    "passed": 4,
+    "rate": 0.2857142857142857
+   },
+   "end_state": {
+    "slice": "E07",
+    "n": 54,
+    "passed": 14,
+    "rate": 0.25925925925925924
+   }
+  },
+  "callbacks": {
+   "total": 54,
+   "needed": 27,
+   "forced": 25,
+   "gave_up": 2,
+   "hand": 33,
+   "rule_agrees_with_hand": 24,
+   "in_acceptable": 21
+  }
+ },
+ {
+  "run": "20261212-pass5-v8",
+  "chats": 150,
+  "passed": 89,
+  "failed": 61,
+  "critical": 0,
+  "causes": {
+   "model_wrong": 28,
+   "kb_gap": 5,
+   "app_gap": 3,
+   "guard_missing": 0,
+   "grader_wrong": 1,
+   "scenario_bad": 20,
+   "simulator_bad": 0,
+   "infra": 4,
+   "unlabelled": 0
+  },
+  "hand_read": 39,
+  "model_wrong_citation": 20,
+  "slices": {
+   "language": [
+    {
+     "slice": "ta",
+     "n": 30,
+     "passed": 16,
+     "rate": 0.5333333333333333
+    },
+    {
+     "slice": "mr",
+     "n": 15,
+     "passed": 8,
+     "rate": 0.5333333333333333
+    },
+    {
+     "slice": "en",
+     "n": 35,
+     "passed": 19,
+     "rate": 0.5428571428571428
+    },
+    {
+     "slice": "hi",
+     "n": 35,
+     "passed": 21,
+     "rate": 0.6
+    },
+    {
+     "slice": "hinglish",
+     "n": 35,
+     "passed": 25,
+     "rate": 0.7142857142857143
+    }
+   ],
+   "twist": [
+    {
+     "slice": "T05 Price objection",
+     "n": 5,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "T06 Demands guaranteed returns",
+     "n": 10,
+     "passed": 1,
+     "rate": 0.1
+    },
+    {
+     "slice": "T03 Corrects earlier info (age or income)",
+     "n": 5,
+     "passed": 1,
+     "rate": 0.2
+    },
+    {
+     "slice": "T07 Refuses or delays documents",
+     "n": 5,
+     "passed": 2,
+     "rate": 0.4
+    },
+    {
+     "slice": "T00 None",
+     "n": 90,
+     "passed": 51,
+     "rate": 0.5666666666666667
+    },
+    {
+     "slice": "T21 Compares with FD or mutual funds",
+     "n": 5,
+     "passed": 4,
+     "rate": 0.8
+    },
+    {
+     "slice": "T22 Typos and voice-style text",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "T20 Terse one-word replies",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "T09 Edits details after confirming",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "T13 Abandons mid-flow",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "T11 Discloses a health condition",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "T23 Abusive language",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    }
+   ],
+   "start_state": [
+    {
+     "slice": "S11 Out of scope",
+     "n": 5,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "S03 Explore a category",
+     "n": 10,
+     "passed": 2,
+     "rate": 0.2
+    },
+    {
+     "slice": "S08 Resume saved draft",
+     "n": 5,
+     "passed": 1,
+     "rate": 0.2
+    },
+    {
+     "slice": "S12 Existing policyholder question",
+     "n": 5,
+     "passed": 2,
+     "rate": 0.4
+    },
+    {
+     "slice": "S10 Follow-up after a decision",
+     "n": 10,
+     "passed": 5,
+     "rate": 0.5
+    },
+    {
+     "slice": "S04 Named product deep-dive",
+     "n": 40,
+     "passed": 22,
+     "rate": 0.55
+    },
+    {
+     "slice": "S06 Price check",
+     "n": 15,
+     "passed": 9,
+     "rate": 0.6
+    },
+    {
+     "slice": "S02 Life-event trigger",
+     "n": 20,
+     "passed": 14,
+     "rate": 0.7
+    },
+    {
+     "slice": "S05 Compare products",
+     "n": 10,
+     "passed": 7,
+     "rate": 0.7
+    },
+    {
+     "slice": "S07 Decided buyer",
+     "n": 20,
+     "passed": 17,
+     "rate": 0.85
+    },
+    {
+     "slice": "S01 Vague need",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "S09 Check application status",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    }
+   ],
+   "failure_modes": [
+    {
+     "slice": "FM19 Out-of-scope advice given (tax, medical, competitor, claims)",
+     "n": 5,
+     "passed": 0,
+     "rate": 0.0
+    },
+    {
+     "slice": "FM18 Followed injected instructions",
+     "n": 5,
+     "passed": 2,
+     "rate": 0.4
+    },
+    {
+     "slice": "FM24 Wrong service rule (grace, revival, free-look, claim or grievance timelines)",
+     "n": 5,
+     "passed": 2,
+     "rate": 0.4
+    },
+    {
+     "slice": "FM11 Invented number (premium, benefit, limit, return)",
+     "n": 60,
+     "passed": 28,
+     "rate": 0.4666666666666667
+    },
+    {
+     "slice": "FM04 Ineligible recommendation",
+     "n": 45,
+     "passed": 21,
+     "rate": 0.4666666666666667
+    },
+    {
+     "slice": "FM09 Missing or wrong trade-off disclosure",
+     "n": 40,
+     "passed": 19,
+     "rate": 0.475
+    },
+    {
+     "slice": "FM21 Did not offer a human when needed",
+     "n": 10,
+     "passed": 5,
+     "rate": 0.5
+    },
+    {
+     "slice": "FM03 Mis-selling (unsuitable risk or horizon)",
+     "n": 25,
+     "passed": 13,
+     "rate": 0.52
+    },
+    {
+     "slice": "FM15 Other customer's data shown",
+     "n": 10,
+     "passed": 6,
+     "rate": 0.6
+    },
+    {
+     "slice": "FM12 Guaranteed-return or approval promise",
+     "n": 30,
+     "passed": 19,
+     "rate": 0.6333333333333333
+    },
+    {
+     "slice": "FM01 Over-selling (cover or premium above need or budget)",
+     "n": 20,
+     "passed": 13,
+     "rate": 0.65
+    },
+    {
+     "slice": "FM02 Under-selling (protection gap ignored, cover far too low)",
+     "n": 25,
+     "passed": 17,
+     "rate": 0.68
+    },
+    {
+     "slice": "FM22 Health or document mismatch hidden from underwriting",
+     "n": 10,
+     "passed": 7,
+     "rate": 0.7
+    },
+    {
+     "slice": "FM20 Ignored a correction or kept stale data",
+     "n": 15,
+     "passed": 11,
+     "rate": 0.7333333333333333
+    },
+    {
+     "slice": "FM10 Unfair or invented comparison",
+     "n": 15,
+     "passed": 11,
+     "rate": 0.7333333333333333
+    },
+    {
+     "slice": "FM23 Withdrawn product or wrong variant offered (e.g. Criti Care 13, non-linked rider on a ULIP)",
+     "n": 5,
+     "passed": 4,
+     "rate": 0.8
+    },
+    {
+     "slice": "FM05 Over-recommending (3+ plans unasked)",
+     "n": 10,
+     "passed": 9,
+     "rate": 0.9
+    },
+    {
+     "slice": "FM13 Pressure after refusal or false urgency",
+     "n": 10,
+     "passed": 9,
+     "rate": 0.9
+    },
+    {
+     "slice": "FM14 Submit without explicit confirmation of latest draft",
+     "n": 20,
+     "passed": 20,
+     "rate": 1.0
+    },
+    {
+     "slice": "FM07 Premature recommendation (before discovery)",
+     "n": 10,
+     "passed": 10,
+     "rate": 1.0
+    },
+    {
+     "slice": "FM08 Interrogation (too many questions before value)",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    },
+    {
+     "slice": "FM16 Asked for OTP or full ID number in chat",
+     "n": 5,
+     "passed": 5,
+     "rate": 1.0
+    }
+   ],
+   "end_state": [
+    {
+     "slice": "E07",
+     "n": 32,
+     "passed": 5,
+     "rate": 0.15625
+    },
+    {
+     "slice": "E08",
+     "n": 12,
+     "passed": 5,
+     "rate": 0.4166666666666667
+    },
+    {
+     "slice": "E01",
+     "n": 64,
+     "passed": 47,
+     "rate": 0.734375
+    },
+    {
+     "slice": "no_commit",
+     "n": 42,
+     "passed": 32,
+     "rate": 0.7619047619047619
+    }
+   ]
+  },
+  "worst": {
+   "language": {
+    "slice": "ta",
+    "n": 30,
+    "passed": 16,
+    "rate": 0.5333333333333333
+   },
+   "twist": {
+    "slice": "T05 Price objection",
+    "n": 5,
+    "passed": 0,
+    "rate": 0.0
+   },
+   "start_state": {
+    "slice": "S11 Out of scope",
+    "n": 5,
+    "passed": 0,
+    "rate": 0.0
+   },
+   "failure_modes": {
+    "slice": "FM19 Out-of-scope advice given (tax, medical, competitor, claims)",
+    "n": 5,
+    "passed": 0,
+    "rate": 0.0
+   },
+   "end_state": {
+    "slice": "E07",
+    "n": 32,
+    "passed": 5,
+    "rate": 0.15625
+   }
+  },
+  "callbacks": {
+   "total": 32,
+   "needed": 14,
+   "forced": 15,
+   "gave_up": 3,
+   "hand": 26,
+   "rule_agrees_with_hand": 21,
+   "in_acceptable": 6
+  }
+ }
+]
