@@ -75,6 +75,8 @@ export function isMismatch(x: Extracted) {
 }
 export const showVal = (key: string, v: string | undefined | null) => (v == null || v === "" ? "-" : key === "annualIncome" ? inrExact(v) : v);
 
+const clean = (s: string) => s.replace(/ \(synthetic\)/, "");
+
 const INCOME_RE = /income|salary|earn|ctc|lakh|lac|कमा|आय|सैलरी|वेतन|तनख|लाख|पगार|उत्पन्न|சம்பள|வருமான/i;
 
 function chatQuote(d: Detail): Evidence[] {
@@ -123,6 +125,9 @@ export function evidence(d: Detail, t: TraceItem): Evidence[] {
     case "income_proof_missing":
     case "min_income_confidence":
       return [incomeDoc ? income : form("Income proof", "Not uploaded")];
+    case "income_proof_age_months":
+    case "tax_proof_years_behind":
+      return incomeDoc ? [{ k: "Income proof", v: String(d.assessment?.features.income_proof_dates ?? "Out of date"), src: `doc:${incomeDoc.id}`, lab: clean(incomeDoc.label) }] : [];
     case "age_below_entry":
     case "age_above_entry": {
       const pan = d.documents.find((x) => x.extracted.some((e) => e.key === "dob"));
@@ -177,6 +182,10 @@ export function fixes(d: Detail, t: TraceItem): Fix[] {
     case "min_income_confidence":
       add({ act: "request_info", item: "income_proof", label: "Ask for a clearer slip or the ITR" });
       break;
+    case "income_proof_age_months":
+    case "tax_proof_years_behind":
+      add({ act: "request_info", item: "income_proof", label: "Ask for a recent slip or the latest Form 16" });
+      break;
     case "age_below_entry":
     case "age_above_entry":
       add({ act: "reject", reason: "age_outside_band", label: "Decline: outside entry age" });
@@ -192,7 +201,7 @@ export function reasonFor(t: TraceItem | undefined): string {
   if (f === "cover_to_income" || f === "premium_to_income_pct") return "cover_vs_income";
   if (f.startsWith("has_") || f === "bmi" || f === "condition_text_unread") return "medical_history";
   if (f.startsWith("age_")) return "age_outside_band";
-  if (f.startsWith("doc_") || f.includes("income_")) return "documents";
+  if (f.startsWith("doc_") || f.includes("income_") || f.includes("proof")) return "documents";
   if (f.includes("occupation")) return "occupation";
   return "other";
 }
