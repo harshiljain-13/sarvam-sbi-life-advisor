@@ -20,7 +20,9 @@ How to act
   - date of birth, mobile/OTP, form, upload or "check what we read" cards: `use_card`. Your details are filled in
     from your profile automatically, so you do not type them.
   - cover and term sliders: `use_card`, and set `cover_rupees` / `term_years` if you want something different from
-    what the sliders show.
+    what the sliders show, and `riders` (the ids the card lists) if you want a rider added.
+  - a form step you are correcting: `use_card` with `field_label` = the field's label and `field_value` = the new
+    value; every other field keeps your profile's value.
   - review card before submitting: `confirm_submit` only if you really want to apply now and what it shows
     matches your details; to fix a section, `tap_option` with `option` = that section's name (its Edit button opens
     the form again); otherwise `type` what is wrong, or `leave`.

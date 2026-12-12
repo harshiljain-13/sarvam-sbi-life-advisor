@@ -25,6 +25,9 @@ class SimTurn(BaseModel):
     option: str | None = Field(default=None, description="Exact button label or plan name for tap_option / choose_plan.")
     cover_rupees: int | None = Field(default=None, description="Only with use_card on the cover sliders.")
     term_years: int | None = Field(default=None, description="Only with use_card on the cover sliders.")
+    riders: list[str] | None = Field(default=None, description="Only with use_card on the cover sliders: ids of the riders to tick, from the card's rider list.")
+    field_label: str | None = Field(default=None, description="Only with use_card on a form you are correcting: the label of the one field you change.")
+    field_value: str | None = Field(default=None, description="Only with field_label: the new value, as you would type or pick it.")
     note: str = Field(description="A few English words on why (test log only).")
 
 

@@ -3,7 +3,8 @@
 // Hindi, Hinglish, English, Marathi and Tamil.
 
 const COMPARE = /\b(compare|comparison|vs\.?|versus|difference|differ|farak|fark|farq|antar|tulna|mukabla|muqabla|side by side)\b|तुलना|फ़र्क|फर्क|अंतर|मुकाबला|तुलना करा|फरक|ஒப்பிடு|ஒப்பீடு|வித்தியாசம்/i;
-const YES = /^\s*(yes|yeah|yep|sure|ok(ay)?|haan?|ha+n|ji|ji haan|theek hai|thik hai|zaroor|bilkul|kar(o|iye|ein)|chalo|please|हाँ|हां|जी|ठीक है|ज़रूर|बिल्कुल|करें|करो|होय|हो|சரி|ஆம்)\b/i;
+// JavaScript's \b only knows Latin letters, so the Indic words end at a space, punctuation or the end instead.
+const YES = /^\s*(?:(?:yes|yeah|yep|sure|ok(?:ay)?|haan?|ha+n|ji|ji haan|theek hai|thik hai|zaroor|bilkul|kar(?:o|iye|ein)|chalo|please)\b|(?:हाँ|हां|जी|ठीक है|ज़रूर|जरूर|बिल्कुल|करें|करो|होय|हो|சரி|ஆம்|ஆமா)(?=$|[\s,.!?।]))/i;
 
 // The customer's own words say yes or no to a lower-cover offer. A mixed turn ("ok but no...") is neither, so
 // Disha asks again instead of answering for them. Hindi, Hinglish, English, Marathi and Tamil.
@@ -55,7 +56,7 @@ const PERSON = new RegExp([
   "\\b(?:insaan|insan|asli advisor|kisi se|koi (?:banda|insaan|advisor|agent))\\b",
   "\\b(?:advisor|adviser|agent|expert|insaan|kisi) (?:se|ko) (?:baat|call|milna|connect)", "\\bcall (?:karo|kar do|karein|kijiye|karwa)",
   "\\bphone (?:karo|kar do|karein|kijiye)",
-  "व्यक्ति से", "इंसान", "सलाहकार से", "एजेंट से", "किसी से बात", "कॉल (?:करें|करो|कीजिए|कर दें|बैक)", "फ़ोन (?:करें|करो|कीजिए)", "फोन (?:करें|करो|कीजिए)",
+  "व्यक्ति से", "इंसान", "बात करवा", "baat karwa", "(?:सलाहकार|advisor) (?:से )?(?:फोन|फ़ोन|कॉल)", "सलाहकार से", "एजेंट से", "किसी से बात", "कॉल (?:करें|करो|कीजिए|कर दें|बैक)", "फ़ोन (?:करें|करो|कीजिए)", "फोन (?:करें|करो|कीजिए)",
   "सल्लागाराशी", "व्यक्तीशी", "कॉल करा", "फोन करा",
   "ஒருவரிடம்", "ஆலோசகர(?:ுடன்|ிடம்)", "அழையுங்கள்", "கால் (?:பண்ணுங்க|செய்யுங்கள்)",
 ].join("|"), "i");
@@ -74,6 +75,9 @@ export function distressed(text: string): boolean {
 }
 
 // "Shall we arrange a callback?" followed by "haan": the customer accepted Disha's offer.
+// A longer turn that opens with a yes counts when it also talks about the call ("हां, ठीक है। कोई सलाहकार फोन करके
+// बता दे"); one that opens with a yes and then asks something else does not.
 export function acceptsCallbackOffer(text: string, lastReply: string | undefined): boolean {
-  return !!lastReply && OFFERED_CALLBACK.test(lastReply) && /\?/.test(lastReply) && YES.test(text) && text.trim().split(/\s+/).length <= 8;
+  if (!lastReply || !OFFERED_CALLBACK.test(lastReply) || !/\?/.test(lastReply) || !YES.test(text)) return false;
+  return text.trim().split(/\s+/).length <= 8 || OFFERED_CALLBACK.test(text) || /फोन|फ़ोन|phone|number|नंबर/i.test(text);
 }

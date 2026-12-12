@@ -137,6 +137,11 @@ export function context(s: Session, lang: Lang, customerText = "") {
       : null,
     consent: p ? (s.consentVersion !== undefined && s.consentVersion === s.draft.version ? "confirmed" : "not_confirmed") : null,
     submitted_application: s.submittedId ?? null,
+    // Their submitted applications from the last status lookup (after OTP only): answer premium, cover and term
+    // questions about an existing application from these, never from a new quote.
+    their_applications: s.verified && s.knownApps?.length
+      ? s.knownApps.map((a) => ({ application_id: a.id, plan: a.product, cover: a.cover, term_years: a.term, indicative_premium_yearly: a.premium, status: a.status }))
+      : null,
     open_offer: s.openOffer
       ? { application_id: s.openOffer.applicationId, applied_cover: s.openOffer.previousCover, offered_cover: s.openOffer.offeredCover, indicative_premium_yearly: s.openOffer.premium }
       : null,
@@ -246,7 +251,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (!goal || !(GOALS as readonly string[]).includes(goal)) return { error: "unknown goal: save_needs the goal first" };
     if (!s.dob) return refuse("need the customer's date of birth first: call ask_date_of_birth");
     const ranked = rankPlans(s, goal as Goal);
-    if (!ranked) return { eligible: false, note: "No plan for this goal accepts the customer's age. Say so plainly and offer a human callback; do not promise an exception." };
+    if (!ranked) return { eligible: false, note: "No plan for this goal accepts the customer's age. Say so plainly and kindly, say what would fit instead if the knowledge base shows one (another goal's plan, or their existing cover), and leave the door open. Do not promise an exception. Offer a callback only if they ask for a person." };
     const ids = [ranked.best, ...(ranked.alternative ? [ranked.alternative] : [])];
     const g = gate(s, t, "plans", ids);
     if (g) return g;
@@ -300,11 +305,20 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const id = str(a.product_id);
     const p = id ? byId(id) : undefined;
     if (!p) return { error: "unknown product_id" };
-    if (["verify", "collect", "documents", "review"].includes(s.state) && s.draft.productId === p.id && s.draft.cover) {
-      return refuse("this plan's application is already under way; use continue_application");
-    }
     const g = gate(s, t, "cover", [p.id]);
     if (g) return g;
+    if (["verify", "collect", "documents", "review"].includes(s.state) && s.draft.productId === p.id && s.draft.cover) {
+      // Mid-application change of cover, term or riders: the picker opens on the current draft, and its Continue
+      // re-prices the draft and returns to the step they were on (form and uploads kept).
+      s.coverEditFrom = s.state;
+      const w = { ...coverCard(s, lang, p.id), cover: s.draft.cover, term: s.draft.term ?? coverCard(s, lang, p.id).term, selectedRiders: s.draft.riders };
+      shown(s, t, w, [p.id]);
+      yield { type: "widget", widget: w };
+      return {
+        shown_to_customer: ["cover"], product: p.name, current_cover: s.draft.cover, current_term_years: s.draft.term ?? null, current_riders: s.draft.riders,
+        note: "The picker opens on their current numbers. When they tap Continue the draft is re-priced and they return to where they were; nothing they filled in is lost. Their consent is needed again on the review card.",
+      };
+    }
     if (s.submittedId && s.state === "submitted") {
       // A new application after a submitted one starts a fresh draft.
       s.draft = { riders: [], fields: { ...s.draft.fields }, version: 0, step: "", progress: 0 };
@@ -398,7 +412,10 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (t.cards.length) return refuse(`a ${t.cards[0]} card is already on screen this turn`);
     s.intent = "status";
     const r = yield* flow(s, t, status(s, lang, "", {}));
-    return { verified: s.verified, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text };
+    return {
+      verified: s.verified, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text,
+      ...(s.verified && s.knownApps?.length ? { applications: context(s, lang).their_applications, note: "Premium, cover and term questions about these applications are answered from these records (the premium is the indicative yearly premium on the application; the policy schedule has the final one). Do not quote a new premium for them." } : {}),
+    };
   },
 
   // The customer's yes or no to a lower-cover offer, typed instead of tapped. It changes their application, so:

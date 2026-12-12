@@ -11,7 +11,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
   const steps = useMemo(() => COVER_STEPS.filter((c) => c >= widget.minCover && c <= widget.maxCover), [widget]);
   const [ci, setCi] = useState(Math.max(0, steps.findIndex((c) => c >= widget.cover)));
   const [term, setTerm] = useState(widget.term);
-  const [riders, setRiders] = useState<string[]>([]);
+  const [riders, setRiders] = useState<string[]>(widget.selectedRiders ?? []);
   const [monthly, setMonthly] = useState(false);
   const [premium, setPremium] = useState<number | null>(null);
   const [payout, setPayout] = useState<number | null>(null);

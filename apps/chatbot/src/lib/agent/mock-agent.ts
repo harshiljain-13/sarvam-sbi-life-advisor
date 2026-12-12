@@ -4,6 +4,7 @@ import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, 
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
+import { wrongScript } from "./journey/language";
 import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, respondToOffer, BackendError } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
@@ -171,6 +172,16 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   if (wantsStatus && !inApply && s.state !== "status") {
     s.intent = "status";
     s.state = "status";
+  }
+
+  // ---- Cover picker reopened mid-application (change cover, term or riders) ----
+  // The new numbers re-price the draft and bump its version (consent is needed again); the customer goes back to
+  // the step they were on, so the form and uploads already done are kept.
+  if (data.cover && s.draft.productId && ["verify", "collect", "documents", "review"].includes(s.state)) {
+    yield* coverEdit(s, lang, data);
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
   }
 
   // ---- State machine -------------------------------------------------------
@@ -478,6 +489,30 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
     return;
   }
   yield* faq(s, lang, text);
+}
+
+async function* coverEdit(s: Session, lang: Lang, data: Record<string, unknown>): AsyncGenerator<Out> {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  s.draft.cover = Number(data.cover);
+  if (data.term !== undefined) s.draft.term = Number(data.term);
+  s.draft.riders = Array.isArray(data.riders) ? (data.riders as string[]).map(String) : s.draft.riders;
+  const age = s.dob ? ageFrom(s.dob) : 30;
+  s.draft.premium = indicativePremium({ productId: s.draft.productId!, age, cover: s.draft.cover, term: s.draft.term ?? 10, smoker: !!s.smoker, riders: s.draft.riders });
+  s.draft.version += 1;
+  s.coverEditFrom = undefined;
+  if (s.mobile) db.drafts.set(s.mobile, { ...s.draft, step: s.state });
+  yield* step("q", T(lang, STEP.quote), 300);
+  yield* say(tr(
+    `Updated: ${inr(s.draft.cover)} for ${s.draft.term} years, about ${inrExact(s.draft.premium)} a year (indicative). Everything else you filled in is kept.`,
+    `बदल दिया: ${s.draft.term} साल के लिए ${inr(s.draft.cover)}, लगभग ${inrExact(s.draft.premium)} सालाना (अनुमानित)। बाकी भरी हुई जानकारी वैसी ही है।`,
+    `Badal diya: ${s.draft.term} saal ke liye ${inr(s.draft.cover)}, lagbhag ${inrExact(s.draft.premium)} saalana (indicative). Baaki bhari hui details waisi hi hain.`,
+    `बदलले: ${s.draft.term} वर्षांसाठी ${inr(s.draft.cover)}, अंदाजे ${inrExact(s.draft.premium)} वार्षिक (अंदाजित). बाकी भरलेली माहिती तशीच आहे.`,
+    `மாற்றப்பட்டது: ${s.draft.term} ஆண்டுகளுக்கு ${inr(s.draft.cover)}, ஆண்டுக்குச் சுமார் ${inrExact(s.draft.premium)} (தோராயமானது). நீங்கள் நிரப்பிய மற்ற விவரங்கள் அப்படியே உள்ளன.`,
+  ) + " ");
+  if (s.state === "review") return yield* review(s, lang, {});
+  if (s.state === "documents") return yield* documents(s, lang, {});
+  if (s.state === "collect") return yield* collect(s, lang, {}, true, true);
+  yield* askMobile(s, lang, "");
 }
 
 export async function* askMobile(s: Session, lang: Lang, lead: string): AsyncGenerator<Out> {
@@ -1137,6 +1172,7 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
   const apps = backendEnabled() ? await listApplications(s.mobile!, s.toolLog) : appsFor(s.mobile!);
   s.state = "submitted";
   s.outcome = s.outcome ?? "status_check";
+  s.knownApps = apps.map((a) => ({ id: a.id, product: a.productName, cover: a.cover, term: a.term, premium: a.premium, status: a.status }));
   if (!apps.length) {
     yield* say(tr("There's no application on this number yet. Would you like to explore plans?", "इस नंबर पर अभी कोई आवेदन नहीं है। क्या प्लान देखना चाहेंगे?", "Is number par abhi koi application nahi hai. Kya plans dekhna chahenge?", "या नंबरवर अजून कोणताही अर्ज नाही. प्लॅन पाहायचे आहेत का?", "இந்த எண்ணில் இன்னும் விண்ணப்பம் எதுவும் இல்லை. திட்டங்களைப் பார்க்க விரும்புகிறீர்களா?"));
     yield { type: "widget", widget: chips([[tr("Explore plans", "प्लान देखें", "Plans dekhein", "प्लॅन पाहा", "திட்டங்களைப் பாருங்கள்"), "explore"]]) };
@@ -1152,7 +1188,10 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
       REJECTED: tr(`could not be approved. Reason: ${app.customerReason ?? "see the letter sent to you"}. An advisor can talk you through options.`, `स्वीकृत नहीं हो सका। कारण: ${app.customerReason ?? "भेजा गया पत्र देखें"}। सलाहकार विकल्प समझा सकते हैं।`, `approve nahi ho payi. Kaaran: ${app.customerReason ?? "bheja gaya letter dekhiye"}. Advisor options samjha sakte hain.`, `मंजूर होऊ शकला नाही. कारण: ${app.customerReason ?? "तुम्हाला पाठवलेले पत्र पाहा"}. सल्लागार पर्याय समजावून सांगू शकतात.`, `ஏற்கப்படவில்லை. காரணம்: ${app.customerReason ?? "உங்களுக்கு அனுப்பிய கடிதத்தைப் பாருங்கள்"}. ஆலோசகர் வழிகளை விளக்க முடியும்.`),
     }[app.status];
     if (app.status === "APPROVED") yield { type: "avatar", mood: "happy" };
-    const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
+    // The underwriter's note is written in the application's language; in a chat in another language the standard
+    // line is used instead (the tracker card still carries the note).
+    const note = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
+    const staffNote = note && !wrongScript(note, lang) ? note : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
     if (app.status === "NEEDS_INFO") {
