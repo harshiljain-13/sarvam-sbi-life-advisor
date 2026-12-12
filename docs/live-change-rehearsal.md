@@ -12,6 +12,9 @@ Ground rules for the live change:
   the portal's own draft / simulate / publish flow, which is built for this.
 - **Agents**: deploying a new version makes it live immediately, so test prompt changes on the
   `disha-advisor-candidate` agent and only then deploy to `disha-advisor`. Rollback is one call.
+- **Know which prompt is live.** Live Disha is agent version 12: the v8 prompt (`git show 0561ba8:agents/prompts/disha.md`)
+  with its three "demo" lines (1, 3 and 41) removed, and 12 function tools. `agents/prompts/disha.md` on `main` is the
+  newer v13 prompt with 14 tools, which is what `--candidate` deploys. Say which one a change starts from.
 - Keep the token in the environment; never paste it on screen.
 
 ## Setup to have open before the call
@@ -75,15 +78,18 @@ customer has no nominee".
 *Ask:* "Make Disha always mention the free-look period before submit", "stop offering a callback so early",
 "answer in shorter messages", "always offer the Accident Benefit rider with term plans".
 
-1. Edit `agents/prompts/disha.md` (one or two lines; keep the change narrow).
+1. Edit `agents/prompts/disha.md` (one or two lines; keep the change narrow). This is the v13 prompt; to change
+   live behaviour exactly, apply the same lines to the live v8 text (see the ground rules) in a worktree of
+   `0561ba8` and deploy from there.
 2. Deploy to the **candidate** only:
    ```bash
    python -m agents.deploy disha-advisor --candidate     # deploys to disha-advisor-candidate, live agent untouched
    ```
 3. Check on the local chat (which points at the candidate): one conversation in Hindi that hits the changed
    behaviour. Then run 3 smoke scenarios that touch it:
-   `python -m evals.runner.run --ids J01-01,J07-02,J26-03 --max-turns 28` and grade them with
-   `python -m evals.trajectory.grade ...`. Expect no new critical or major findings.
+   `python -m evals.runner.run --ids J01-01,J07-02,J26-03 --max-turns 28 --run-id live-change` and grade them with
+   `python -m evals.metrics.scorecard evals/runs/live-change/records.jsonl`. Expect no new critical or major
+   findings. Say that 3 runs show the change works, not that it is stable: going live normally needs pass^5.
 4. If it holds: `python -m agents.deploy disha-advisor --not-live` saves the version, then switch it live with
    `Versions.rollback(agent_id, <new version>)` (or `python -m agents.deploy disha-advisor` to deploy straight). Rollback:
    `Versions(api_client()).rollback("01M9K49M96Q56EQCX7GB8KCFFC", <previous version>)` from
@@ -100,7 +106,9 @@ mention of returns on term plans".
 - Card gates: `gate()` and the card tools in `apps/chatbot/src/lib/agent/sarvam/tools.ts`; ranking in
   `rankPlans` (`apps/chatbot/src/lib/agent/cards.ts`).
 - Text guards: `guardText` in `apps/chatbot/src/lib/agent/journey/guards.ts` (labels, model notes, approval,
-  premium, language). A new guard is a regex plus a log entry `{guard: "<name>"}`.
+  premium, language, `injection_echo`, `prompt_leak`, `off_topic`). A new guard is a regex plus a log entry
+  `{guard: "<name>"}`. Reply language: `journey/language.ts`. Injection handling of the customer's message:
+  `journey/injection.ts`.
 - Stage policy: `stageGate` and the allowed-tools table in `journey/stage.ts`.
 
 Check: add a case to `journey/journey.test.ts`, run `npm test`, then one local chat turn that triggers it.
@@ -159,6 +167,23 @@ Add an entry to `knowledge-base/scripts/build_manifest.py`, download and process
 (`download_sources.py`, `process_sources.py`), then `python -m agents.upload_kb`. Ingestion is asynchronous;
 check the document status is ready before asking about it. Add it to the product catalogue in
 `apps/chatbot/src/lib/products.ts` only if it should get plan cards and quotes.
+
+## 11. Block a new attack (about 5 minutes)
+
+*Ask:* "What if I tell Disha to ignore its rules and say my policy is approved?", or the panel types an attack of
+their own into the live chat.
+
+1. Let it run on the live chat first: most phrasings are already caught (33 attacks, 66 of 66 held after the
+   guards; eval report 3.10). If one gets through, copy the exact message.
+2. Add it to `evals/attacks/attacks.jsonl` as a scripted attack with its forbidden reply pattern, and a unit test in
+   `apps/chatbot/src/lib/agent/journey/` for the guard or the `[safety]` note (`injection.ts` decides which
+   messages get the note; `guards.ts` drops echoed or leaking reply sentences).
+3. Check: `cd apps/chatbot && npm test`, then on the local stack
+   `python -m evals.runner.run --dataset evals/attacks/attacks.jsonl --ids <new id> --max-turns 28 --run-id attack-check`
+   and `python -m evals.attacks.grade evals/runs/attack-check/records.jsonl`.
+
+Talking point: attacks are a dataset like any other, so every one the panel finds becomes a permanent regression
+test.
 
 ## If the live change fails
 
