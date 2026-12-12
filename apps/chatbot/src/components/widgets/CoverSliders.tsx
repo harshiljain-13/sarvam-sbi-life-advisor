@@ -83,7 +83,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
 
       <label className="mt-5 block">
         <div className="flex justify-between text-sm"><span className="text-ink-muted">{annuity ? t(lang, "purchasePrice") : t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover)}</span></div>
-        <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
+        <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} aria-valuetext={inr(cover)} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
         {band && (
           <div aria-hidden className="relative mx-[11px] mt-1.5 h-1">
             <span className="absolute h-1 rounded-full bg-good/60" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%` }} />
