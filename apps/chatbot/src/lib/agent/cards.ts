@@ -1,6 +1,6 @@
 import type { Lang, PlanCardData, Widget } from "../types";
 import type { Session } from "../store";
-import { COMPARE_ROWS, RIDERS, byId, forGoal, indicativePremium, lk, sourceFor, type Goal } from "../products";
+import { COMPARE_ROWS, RIDERS, annuityPayouts, byId, forGoal, indicativePremium, lk, sourceFor, type Goal } from "../products";
 import { T } from "./copy";
 import { ageFrom, inr, inrExact } from "../format";
 import { planDefaults, suggestedCover } from "./mock-agent";
@@ -62,9 +62,20 @@ export function rankPlans(s: Session, goal: Goal): Ranked | null {
   } else if (goal === "child") {
     order = growth ? ["smart-scholar-plus", "smart-platina-young-achiever"] : ["smart-platina-young-achiever", ...(marketOk ? ["smart-scholar-plus"] : [])];
   } else {
-    const nearRetirement = (age !== undefined && age >= 55) || (horizon !== undefined && horizon < 5) || risk === "low";
-    order = nearRetirement ? ["smart-annuity-plus", ...(marketOk && eligible("retire-smart-plus") ? ["retire-smart-plus"] : [])] : ["retire-smart-plus", "smart-annuity-plus"];
-    reasons.push(nearRetirement ? "close to retirement or low risk: guaranteed income first" : "years to build a corpus: market-linked first");
+    // Retirement. Close to it: a single premium buys income now (annuity). Years away: build the money with
+    // yearly premiums, market-linked if they can take risk, guaranteed (Smart Platina Plus, guaranteed income
+    // after the premium term) if they cannot. An annuity needs a lump sum, so it is the alternative there.
+    const nearRetirement = (age !== undefined && age >= 55) || (horizon !== undefined && horizon < 5);
+    if (nearRetirement) {
+      order = ["smart-annuity-plus", ...(marketOk && eligible("retire-smart-plus") ? ["retire-smart-plus"] : [])];
+      reasons.push("close to retirement: guaranteed income for life from a single premium");
+    } else if (!marketOk) {
+      order = ["smart-platina-plus", "smart-annuity-plus"];
+      reasons.push("years to retirement but low risk: guaranteed income built with yearly premiums");
+    } else {
+      order = ["retire-smart-plus", "smart-annuity-plus"];
+      reasons.push("years to build a corpus: market-linked first");
+    }
   }
   if (!marketOk && goal !== "protection") reasons.push("no market-linked plan: low risk appetite or a horizon under 5 years");
   const ids = order.filter(eligible);
@@ -80,6 +91,15 @@ export function plansCard(s: Session, lang: Lang, ids: string[]): Extract<Widget
     const d = planDefaults(p, s);
     const yearly = indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] });
     const monthly = Math.round((yearly / 12) * 1.04 / 10) * 10;
+    if (p.kind === "annuity") {
+      // A single premium buys a pension: show the pension, not a "premium a month".
+      const pay = annuityPayouts(d.cover).life.monthly;
+      return {
+        id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why(p, age, lang), highlights: p.highlights[k], source: sourceFor(p, "Key features"),
+        price: `${inrExact(pay)}${tr("/month pension", "/माह पेंशन", "/month pension", "/महिना पेन्शन", "/மாதம் ஓய்வூதியம்")}`,
+        priceNote: tr(`for a one-time ${inr(d.cover)}, at the sales guide's age-60 rate`, `एक बार ${inr(d.cover)} पर, सेल्स गाइड की 60 वर्ष की दर से`, `ek baar ${inr(d.cover)} par, sales guide ke age-60 rate se`, `एकदाच ${inr(d.cover)} वर, सेल्स गाइडच्या वय 60 दराने`, `ஒருமுறை ${inr(d.cover)} க்கு, விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில்`),
+      };
+    }
     return {
       id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why(p, age, lang), highlights: p.highlights[k], source: sourceFor(p, "Key features"),
       price: `${inrExact(monthly)}${tr("/month", "/माह", "/month", "/महिना", "/மாதம்")}`,
@@ -97,7 +117,7 @@ export function compareCard(s: Session, lang: Lang, ids: string[]): Extract<Widg
   const list = ids.map((id) => byId(id)!).filter(Boolean);
   const age = s.dob ? ageFrom(s.dob) : 30;
   const numeric = [
-    ...(s.dob ? [{ label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium", "तुमचा अंदाजित प्रीमियम", "உங்கள் தோராய பிரீமியம்"), values: list.map((p) => { const d = planDefaults(p, s); return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr", "/वर्ष", "/ஆண்டு")} · ${inr(d.cover)}`; }) }] : []),
+    ...(s.dob ? [{ label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium", "तुमचा अंदाजित प्रीमियम", "உங்கள் தோராய பிரீமியம்"), values: list.map((p) => { const d = planDefaults(p, s); if (p.kind === "annuity") return `${inr(d.cover)} ${tr("one-time", "एक बार", "ek baar", "एकदाच", "ஒருமுறை")}`; return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr", "/वर्ष", "/ஆண்டு")} · ${inr(d.cover)}`; }) }] : []),
     { label: tr("Entry age", "प्रवेश आयु", "Entry age", "प्रवेश वय", "சேரும் வயது"), values: list.map((p) => `${p.minAge}–${p.maxAge}`) },
     { label: tr("Policy term", "पॉलिसी अवधि", "Policy term", "पॉलिसी मुदत", "பாலிசி காலம்"), values: list.map((p) => `${p.minTerm}–${p.maxTerm} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}`) },
   ];
@@ -122,7 +142,7 @@ export function coverCard(s: Session, lang: Lang, productId: string): Extract<Wi
   return {
     kind: "cover", id: newId("cover"), productId: p.id, productName: p.name, cover, term,
     minCover: p.minCover, maxCover: p.maxCover, minTerm: p.minTerm, maxTerm: p.maxTerm,
-    age, suggested: isTerm ? suggestedCover(s) : undefined, isTerm,
+    age, suggested: isTerm ? suggestedCover(s) : undefined, isTerm, ...(p.kind === "annuity" ? { annuity: true } : {}),
     riders: RIDERS.map((r) => ({ id: r.id, label: r.label[k], desc: r.desc[k] })),
   };
 }

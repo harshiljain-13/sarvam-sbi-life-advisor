@@ -1,0 +1,204 @@
+{
+ "run": "20261212-1106-live-v4-full.jsonl",
+ "field_coverage": 0.986,
+ "fillable": 359,
+ "correct": 354,
+ "invented": 0,
+ "per_field": {
+  "Full name": {
+   "by_doc": {
+    "pan": {
+     "correct": 14
+    },
+    "aadhaar": {
+     "correct": 17,
+     "wrong": 1
+    },
+    "salary_slip": {
+     "correct": 19,
+     "wrong": 1
+    },
+    "form16": {
+     "correct": 14
+    },
+    "bank_statement": {
+     "correct": 15,
+     "wrong": 1
+    }
+   },
+   "correct": 79,
+   "wrong": 3,
+   "missing": 0,
+   "coverage": 0.963
+  },
+  "Date of birth": {
+   "by_doc": {
+    "pan": {
+     "correct": 14
+    },
+    "aadhaar": {
+     "correct": 16
+    }
+   },
+   "correct": 30,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  },
+  "PAN": {
+   "by_doc": {
+    "pan": {
+     "correct": 14
+    },
+    "salary_slip": {
+     "correct": 17
+    },
+    "form16": {
+     "correct": 13,
+     "wrong": 1
+    }
+   },
+   "correct": 44,
+   "wrong": 1,
+   "missing": 0,
+   "coverage": 0.978
+  },
+  "Gender": {
+   "by_doc": {
+    "aadhaar": {
+     "correct": 18
+    }
+   },
+   "correct": 18,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  },
+  "Address": {
+   "by_doc": {
+    "aadhaar": {
+     "correct": 17,
+     "wrong": 1
+    },
+    "bank_statement": {
+     "correct": 16
+    }
+   },
+   "correct": 33,
+   "wrong": 1,
+   "missing": 0,
+   "coverage": 0.971
+  },
+  "Pincode": {
+   "by_doc": {
+    "aadhaar": {
+     "correct": 18
+    }
+   },
+   "correct": 18,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  },
+  "Annual income": {
+   "by_doc": {
+    "salary_slip": {
+     "correct": 20
+    },
+    "form16": {
+     "correct": 14
+    },
+    "bank_statement": {
+     "correct": 15
+    }
+   },
+   "correct": 49,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  },
+  "Employer": {
+   "by_doc": {
+    "salary_slip": {
+     "correct": 20
+    },
+    "form16": {
+     "correct": 13
+    }
+   },
+   "correct": 33,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  },
+  "Income proof date": {
+   "by_doc": {
+    "salary_slip": {
+     "correct": 20
+    },
+    "form16": {
+     "correct": 14
+    },
+    "bank_statement": {
+     "correct": 16
+    }
+   },
+   "correct": 50,
+   "wrong": 0,
+   "missing": 0,
+   "coverage": 1.0
+  }
+ },
+ "chat_only_fields": [
+  "Occupation",
+  "Marital status",
+  "Nominee name, relation and date of birth",
+  "Height and weight",
+  "Health conditions",
+  "Tobacco and alcohol",
+  "Existing cover",
+  "Email"
+ ],
+ "examples": [
+  {
+   "case": "X032",
+   "field": "Address",
+   "doc": "aadhaar",
+   "verdict": "wrong",
+   "got": "house 22, gandhi nagar, pune, maharashtra",
+   "want": "House 221, Gandhi Nagar, Pune, Maharashtra"
+  },
+  {
+   "case": "X034",
+   "field": "PAN",
+   "doc": "form16",
+   "verdict": "wrong",
+   "got": "TG6PP1002E",
+   "want": "TGGPP1002E"
+  },
+  {
+   "case": "X076",
+   "field": "Full name",
+   "doc": "aadhaar",
+   "verdict": "wrong",
+   "got": "harpreeet gill",
+   "want": "Harpreet Gill"
+  },
+  {
+   "case": "X092",
+   "field": "Full name",
+   "doc": "bank_statement",
+   "verdict": "wrong",
+   "got": "harppreet gill",
+   "want": "HARPREET GILL"
+  },
+  {
+   "case": "X111",
+   "field": "Full name",
+   "doc": "salary_slip",
+   "verdict": "wrong",
+   "got": "संकेत लोशी",
+   "want": "संजय जोशी"
+  }
+ ]
+}

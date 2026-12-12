@@ -33,6 +33,9 @@ python -m pytest evals/runner -q                         # offline tests, no cre
 `meta.json` next to each run's records holds the dataset hash, the live agent versions, the simulator model and
 token totals, so a score is only ever compared with a score from the same dataset and agent versions.
 
+**Repeat bar (decided 2026-12-12):** with `--repeat 5`, a scenario counts as reliable when it passes at least 4 of
+its 5 runs and none of the 5 has a critical finding.
+
 ## Limits to keep in mind
 
 - The simulator is an LLM too. It sometimes taps when a person would type, or leaves early. Its moves and its

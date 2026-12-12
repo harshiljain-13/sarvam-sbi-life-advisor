@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
-import { db } from "@/lib/store";
+import { db, expireVerification, startNewConversation } from "@/lib/store";
 import { stageOf } from "@/lib/agent/journey/stage";
+import { agentVersion } from "@/lib/agent/version";
 import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
 
@@ -31,9 +32,18 @@ export async function POST(req: NextRequest) {
   // Journey bookkeeping for the `_state` log entry: the stage before the turn, and a clean slate for this turn's
   // guard decisions. Any card from earlier turns stops being active the moment the customer sends something.
   const before = db.sessions.get(body.sessionId);
+  // Privacy guard, enforced here for every agent mode: an empty screen means a new conversation, and an idle
+  // verification lapses. Without this, a reload kept the earlier chat's answers (and its OTP) out of sight.
+  let privacy = "";
+  if (before && body.fresh === true) {
+    startNewConversation(before);
+    privacy = "new conversation from an empty screen: earlier answers, OTP and agent memory cleared";
+  } else if (before && expireVerification(before)) {
+    privacy = "OTP verification lapsed after 30 idle minutes";
+  }
   const stageBefore = stageOf(before);
   if (before) {
-    before.turnGuards = [];
+    before.turnGuards = privacy ? [{ guard: "privacy", detail: privacy }] : [];
     before.endedThisTurn = false;
     if (before.screen) before.screen.active = false;
   }
@@ -87,6 +97,7 @@ export async function POST(req: NextRequest) {
             error: seen.error,
             tool_calls: tools,
             outcome: s?.outcome,
+            agent_version: await agentVersion(),
           }).catch((e) => console.warn("turn log failed", e));
         }
         controller.close();

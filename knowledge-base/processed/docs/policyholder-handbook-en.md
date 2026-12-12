@@ -29,10 +29,10 @@ INSURANCE GUIDE
 Version: GBKPH.ver.02-09-19 BKL ENG
 
 CONTENTS
-Introduction..................................................1
-Insurance Policy Life cycle..........................1
+Introduction 1
+Insurance Policy Life cycle 1
 
-Understanding the policy document..........4
+Understanding the policy document 4
 1. Information Page
 2. First Premium Receipt
 3. Key Feature document
@@ -44,7 +44,7 @@ Understanding the policy document..........4
 9. Key Personal Information
 10. Scanned copy of proposal form
 
-Connecting with the insurer......................7
+Connecting with the insurer 7
 1. Nearest SBI Life Branch
 2. Call Centre
 3. Email
@@ -54,7 +54,7 @@ Connecting with the insurer......................7
 7. Customer Self Service Portal
 8. Mobile Application
 
-Renewing the Policy...................................12
+Renewing the Policy 12
 1. Through Website
 2. EFT
 3. Direct Remittance
@@ -67,7 +67,7 @@ Renewing the Policy...................................12
 8. E Wallets
 9. Mobile Banking
 
-Policy related services..............................14
+Policy related services 14
 A. Financial Services
 1. Free Look Cancellation
 2. Partial withdrawal
@@ -84,15 +84,15 @@ B. Non Financial Services
 8. Change in signature
 9. Dematerialize/Rematerialize policy
 
-Settlement of Claims..............................25
+Settlement of Claims 25
 1. Death Claim
 2. Rider Claims
 3. Maturity benefits
 4. Survival benefits
 5. Annuity payouts
 
-Glossary....................................................27
-Disclaimer.................................................29
+Glossary 27
+Disclaimer 29
 
 <!-- page 5 -->
 Policy Holder’s Insurance Guide | 2019
@@ -1237,48 +1237,9 @@ SBI Life Insurance Company Limited | 29
 <!-- page 34 -->
 Personal Memoranda
 Personal Memoranda
-Policy number:..........................................................................................................
-Policy number:..........................................................................................................
-Sum assured:.............................................................................................................
-Sum assured:.............................................................................................................
-Premium Amount:.....................................................................................................
-Premium Amount:.....................................................................................................
-Premium due date:....................................................................................................
-Premium due date:....................................................................................................
-Active Alternate payment mode:...............................................................................
-Active Alternate payment mode:...............................................................................
-....................................................................................................................................
-....................................................................................................................................
-Date of maturity:........................................................................................................
-Date of maturity:........................................................................................................
-Policy number:...........................................................................................................
-Policy number:...........................................................................................................
-Sum assured:.............................................................................................................
-Sum assured:.............................................................................................................
-Premium Amount:.....................................................................................................
-Premium Amount:.....................................................................................................
-Premium due date:....................................................................................................
-Premium due date:....................................................................................................
-Active Alternate payment mode:..............................................................................
-Active Alternate payment mode:..............................................................................
-Date of maturity:.......................................................................................................
-Date of maturity:.......................................................................................................
+Policy number: Policy number: Sum assured: Sum assured: Premium Amount: Premium Amount: Premium due date: Premium due date: Active Alternate payment mode: Active Alternate payment mode:   Date of maturity: Date of maturity: Policy number: Policy number: Sum assured: Sum assured: Premium Amount: Premium Amount: Premium due date: Premium due date: Active Alternate payment mode: Active Alternate payment mode: Date of maturity: Date of maturity: Insurance Intermediary Details
 
-Insurance Intermediary Details
-
-Name: .............................................................................
-
-Contact Number: ............................................................
-
-Name: .............................................................................
-
-Contact Number: ............................................................
-
-Name: .............................................................................
-
-Contact Number: ............................................................
-
-30 | SBI Life Insurance Company Limited
+Name:  Contact Number:  Name:  Contact Number:  Name:  Contact Number:  30 | SBI Life Insurance Company Limited
 30 | SBI Life Insurance Company Limited
 
 <!-- page 35 -->

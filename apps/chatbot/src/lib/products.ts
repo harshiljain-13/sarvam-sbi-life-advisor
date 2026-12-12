@@ -254,9 +254,40 @@ export function sourceFor(p: Product, section: string): Source {
 }
 
 // Synthetic rate table. Not SBI Life's real pricing.
+// Smart Annuity Plus is bought with one single premium (the purchase price) and pays an annuity for life. The
+// sales guide publishes one sample: annual annuity as a share of the purchase price at age 60 (Sample Immediate
+// Annuity Benefits Illustration, knowledge-base/processed/docs/smart-annuity-plus--sales_guide.md). Those are the
+// only rates we have, so payouts are shown at them and labelled "at age 60"; the real rate depends on age and on
+// the rates on the purchase date.
+export const ANNUITY_RATES_AGE_60: Record<string, { label: string; rate: number }> = {
+  life: { label: "Life Annuity", rate: 0.07783 },
+  life_rop: { label: "Life Annuity with Return of Purchase Price", rate: 0.06415 },
+  life_robp: { label: "Life Annuity with Return of Balance Purchase Price", rate: 0.07559 },
+  simple_3: { label: "Life Annuity with Annual Simple Increase of 3% p.a.", rate: 0.05952 },
+  simple_5: { label: "Life Annuity with Annual Simple Increase of 5% p.a.", rate: 0.05147 },
+  certain_10: { label: "Life Annuity with Certain Period of 10 years", rate: 0.07691 },
+  certain_20: { label: "Life Annuity with Certain Period of 20 years", rate: 0.07469 },
+  compound_3: { label: "Life Annuity with Annual Compound Increase of 3% p.a.", rate: 0.05510 },
+  compound_5: { label: "Life Annuity with Annual Compound Increase of 5% p.a.", rate: 0.04178 },
+  joint_100: { label: "Life & Last Survivor 100% Annuity (both the same age)", rate: 0.07070 },
+  joint_100_rop: { label: "Life & Last Survivor 100% Annuity with Return of Purchase Price (both the same age)", rate: 0.06388 },
+};
+
+export const isAnnuity = (productId: string) => byId(productId)?.kind === "annuity";
+
+/** Indicative annuity payouts for a purchase price, per option, at the sales guide's age-60 rates. */
+export function annuityPayouts(purchasePrice: number) {
+  return Object.fromEntries(Object.entries(ANNUITY_RATES_AGE_60).map(([k, v]) => {
+    const yearly = Math.round(purchasePrice * v.rate);
+    return [k, { option: v.label, yearly, monthly: Math.round(yearly / 12) }];
+  }));
+}
+
 export function indicativePremium(opts: { productId: string; age: number; cover: number; term: number; smoker: boolean; riders: string[] }): number {
   const p = byId(opts.productId);
   if (!p) return 0;
+  // A single premium: the purchase price itself (individual life policies are GST-exempt since 22 Sep 2025).
+  if (p.kind === "annuity") return Math.round(opts.cover);
   const ageFactor = 0.45 + Math.max(0, opts.age - 18) * 0.065;
   const termFactor = 0.85 + opts.term / 100;
   let perLakh: number;

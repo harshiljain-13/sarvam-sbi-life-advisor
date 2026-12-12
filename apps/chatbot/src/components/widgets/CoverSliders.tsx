@@ -14,6 +14,8 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
   const [riders, setRiders] = useState<string[]>([]);
   const [monthly, setMonthly] = useState(false);
   const [premium, setPremium] = useState<number | null>(null);
+  const [payout, setPayout] = useState<number | null>(null);
+  const annuity = !!widget.annuity;
   const [riderCost, setRiderCost] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState(false);
   const mv = useMotionValue(0);
@@ -25,8 +27,9 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
       try {
         const r = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, productId: widget.productId, cover, term, riders }) });
         if (!r.ok) throw new Error();
-        const q = (await r.json()) as { premium: number; riders?: Record<string, number> };
+        const q = (await r.json()) as { premium: number; riders?: Record<string, number>; payout?: number };
         setPremium(q.premium);
+        setPayout(q.payout ?? null);
         if (q.riders) setRiderCost(q.riders);
         setFailed(false);
       } catch {
@@ -37,11 +40,13 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
   }, [cover, term, riders, sid, widget.productId]);
 
   useEffect(() => {
-    if (premium == null) return;
-    const target = monthly ? premium / 12 * 1.04 : premium;
+    // An annuity's big number is the pension it pays (no loading for monthly); otherwise the premium.
+    const base = annuity ? payout : premium;
+    if (base == null) return;
+    const target = monthly ? (annuity ? base / 12 : base / 12 * 1.04) : base;
     const c = animate(mv, target, { duration: 0.35, ease: "easeOut" });
     return c.stop;
-  }, [premium, monthly, mv]);
+  }, [premium, payout, annuity, monthly, mv]);
 
   const fillC = steps.length > 1 ? (ci / (steps.length - 1)) * 100 : 100;
   const fillT = ((term - widget.minTerm) / Math.max(1, widget.maxTerm - widget.minTerm)) * 100;
@@ -72,11 +77,12 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
             </>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-ink-muted">{t(lang, "indicative")}</p>
+        {annuity && <p className="mt-1 text-xs font-semibold text-indigo">{t(lang, "pensionYouGet")}</p>}
+        <p className="mt-1 text-[11px] text-ink-muted">{annuity ? t(lang, "annuityNote") : t(lang, "indicative")}</p>
       </div>
 
       <label className="mt-5 block">
-        <div className="flex justify-between text-sm"><span className="text-ink-muted">{t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover)}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-ink-muted">{annuity ? t(lang, "purchasePrice") : t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover)}</span></div>
         <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
         {band && (
           <div aria-hidden className="relative mx-[11px] mt-1.5 h-1">
@@ -89,6 +95,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
           </span>
         )}
       </label>
+      {!annuity && (<>
       <label className="mt-5 block">
         <div className="flex justify-between text-sm">
           <span className="text-ink-muted">{tillAge != null && widget.isTerm ? t(lang, "coverTill") : t(lang, "term")}</span>
@@ -121,6 +128,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
           );
         })}
       </div>
+      </>)}
 
       <motion.button
         type="button"
@@ -128,6 +136,10 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         disabled={!active}
         onClick={() => {
           const span = tillAge != null && widget.isTerm ? `${t(lang, "coverTill")} ${tillAge}` : `${term} ${t(lang, "years")}`;
+          if (annuity) {
+            onAnswer({ text: `${t(lang, "purchasePrice")} ${inr(cover)}${payout ? ` · ${inrExact(payout)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders: [] }, widgetId: widget.id }, "");
+            return;
+          }
           onAnswer({ text: `${inr(cover)} · ${span}${premium ? ` · ${inrExact(premium)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders }, widgetId: widget.id }, "");
         }}
         className="mt-5 w-full rounded-xl bg-indigo py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-600 disabled:opacity-50"

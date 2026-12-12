@@ -6,8 +6,8 @@
   of a held-out case is never tuned on. About 30% of journeys are held out, chosen by a fixed hash, not by hand.
 - The held-out set is run only before a release and for the final report. It is frozen after the judge is
   calibrated (strategy doc, section 6); until then this file may be regenerated, after that never.
-- Smoke set: 30 development scenarios, at most one per journey, critical ones first, spread over languages. It is
-  what we run while iterating (about a sixth of the cost of the full set).
+- Smoke set: 30 development scenarios stratified by customer intent x product type (strata.py), at most one per
+  journey where possible. smoke_v1 keeps the earlier pick (one per journey, critical first) for comparison.
 """
 from __future__ import annotations
 
@@ -43,13 +43,17 @@ def build(smoke_size: int = 30) -> dict:
         pool.remove(r)
         smoke.append(r)
         langs[r["language"]] += 1
+    from .strata import stratified_smoke
+
     return {
-        "note": "Split by journey. Held-out is frozen after judge calibration; do not tune on it.",
+        "note": "Split by journey. Held-out is frozen after judge calibration; do not tune on it. smoke = 30 stratified "
+                "by intent x product (evals/runner/strata.py); smoke_v1 = the earlier one-per-journey pick.",
         "dataset_hash": hashlib.sha256(DATASET.read_bytes()).hexdigest()[:16],
         "heldout_journeys": sorted(held),
         "dev": sorted(r["id"] for r in dev),
         "heldout": sorted(r["id"] for r in rows if r["journey_id"] in held),
-        "smoke": sorted(r["id"] for r in smoke),
+        "smoke": sorted(r["id"] for r in stratified_smoke(dev, smoke_size)),
+        "smoke_v1": sorted(r["id"] for r in smoke),
     }
 
 

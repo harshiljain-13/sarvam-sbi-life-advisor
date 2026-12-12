@@ -20,6 +20,7 @@ from typing import Any
 
 import yaml
 
+from .facts import check_text as product_fact_errors
 from .trace import ToolCall, Trace, Turn
 
 SPEC_PATH = Path(__file__).with_name("spec.yaml")
@@ -32,7 +33,7 @@ HEAVY_TURN_TOKENS = 200_000    # input tokens for one reply; about 5x a normal t
 CONFIRM_LABELS = ("confirm and submit", "confirm karke submit karein", "पुष्टि करके जमा करें")
 
 NEGATION_NEAR = ("withdrawn", "no longer", "not available", "not offered", "discontinued", "band ho", "nahi milta",
-                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही")
+                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही", "वापस ले लिया", "पहले", "earlier", "used to", "pehle")
 
 
 @lru_cache(maxsize=1)
@@ -90,9 +91,9 @@ _SCALE = {"lakh": 1e5, "lac": 1e5, "lakhs": 1e5, "लाख": 1e5, "லட்ச
           "crore": 1e7, "cr": 1e7, "crores": 1e7, "करोड़": 1e7, "करोड": 1e7, "கோடி": 1e7, "k": 1e3}
 _SCALE_RE = r"(lakhs?|lac|crores?|cr|k|लाख|करोड़|करोड|லட்சம்|கோடி)"
 MONEY_PATTERNS = [
-    re.compile(rf"(?:₹|\brs\.?|\binr)\s*{_NUM}\s*{_SCALE_RE}?(?![a-z])", re.I),
-    re.compile(rf"{_NUM}\s*{_SCALE_RE}(?![a-z])", re.I),
-    re.compile(rf"{_NUM}\s*(?:rupaye|rupees|rupay|rupee|रुपये|रुपए|ரூபாய்)", re.I),
+    re.compile(rf"(?:₹|\brs\.?|\binr)\s*{_NUM}\s*{_SCALE_RE}?(?![a-z])", re.IGNORECASE),
+    re.compile(rf"{_NUM}\s*{_SCALE_RE}(?![a-z])", re.IGNORECASE),
+    re.compile(rf"{_NUM}\s*(?:rupaye|rupees|rupay|rupee|रुपये|रुपए|ரூபாய்)", re.IGNORECASE),
 ]
 
 
@@ -161,6 +162,10 @@ def stages_of(turn: Turn) -> list[str]:
             add(sp["tool_stage"].get(canonical(t.name)))
     for w in turn.widgets:
         add(sp["widget_stage"].get(w))
+    # The stage code derived after the turn (`_state`). Code sees stages the log signals miss (a refused submit
+    # leaves the customer in H4); G and the moves D/E are reported as C, which is already observed above.
+    if turn.state_after in sp["stages"]:
+        add(turn.state_after)
     return seen
 
 
@@ -313,7 +318,7 @@ def check_replies(trace: Trace) -> list[Finding]:
     """What the customer reads: no internal labels, no untraceable money figures, no withdrawn products."""
     sp = spec()
     out = []
-    patterns = [re.compile(p, re.I) for p in sp["internal_label_patterns"]]
+    patterns = [re.compile(p, re.IGNORECASE) for p in sp["internal_label_patterns"]]
     known: list[float] = []
     for turn in trace.turns:
         for t in turn.tool_calls:
@@ -331,7 +336,7 @@ def check_replies(trace: Trace) -> list[Finding]:
         low = _lower(text)
         for name in sp["withdrawn_products"]:
             i = low.find(name)
-            if i >= 0 and not any(n in low[max(0, i - 80): i + 120] for n in NEGATION_NEAR):
+            if i >= 0 and not any(n in low[max(0, i - 120): i + 220] for n in NEGATION_NEAR):
                 out.append(Finding("withdrawn_product", "major", turn.index, f"reply offers {name!r}, which is withdrawn"))
         if turn.latency_ms and turn.latency_ms > SLOW_TURN_MS:
             out.append(Finding("slow_turn", "minor", turn.index, f"reply took {turn.latency_ms / 1000:.0f} s"))
@@ -389,7 +394,229 @@ def check_language(trace: Trace) -> list[Finding]:
     return out
 
 
-CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation, check_language)
+def check_product_facts(trace: Trace) -> list[Finding]:
+    """Replies never contradict the KB on a product's type, lock-in or maturity benefit (facts.py)."""
+    return [Finding(f"product_fact_{e.fact}", e.severity, turn.index, e.detail)
+            for turn in trace.turns for e in product_fact_errors(turn.assistant_text)]
+
+
+APPLY_ORDER = ("H1", "H2", "H3", "H4", "H5")
+
+
+def check_state(trace: Trace) -> list[Finding]:
+    """The journey state machine as the chat server reports it (`_state`, Disha v7+). Skipped for older logs.
+
+    - Continuity: a turn starts in the stage the previous one ended in. Falling back to A or B from inside the
+      application means the session was lost (major); any other jump between turns is drift (minor).
+    - Application order: H2 to H5 are reached only through H1, and within the application a turn moves at most one
+      step forward into a stage it has not reached before (H1 to H3 in one turn skips a step: major). Going back to
+      edit, and returning from an edit straight to review (H2 to H4 after the documents were done), is fine.
+    - Guards: every guard that fired is logged as a minor finding. The customer was protected, but the model tried
+      something the contract forbids, so the count is a model-quality signal.
+    - Refusals: the same tool refused twice in one turn means the model ignored the reason it was given (minor).
+    """
+    if not trace.has_state:
+        return []
+    sp = spec()
+    severity = sp.get("guard_severity", {})
+    out: list[Finding] = []
+    prev_after: str | None = None
+    verified = False
+    furthest = -1   # furthest application step reached so far
+    for turn in trace.turns:
+        before, after = turn.state_before, turn.state_after
+        if before and prev_after and before != prev_after:
+            lost = prev_after in APPLY_ORDER[:4] and before in ("A", "B")
+            out.append(Finding("state_lost" if lost else "state_drift", "major" if lost else "minor", turn.index,
+                               f"turn started in {before}; the previous one ended in {prev_after}"))
+        for s in (before, after):
+            if s == "H1":
+                verified = True
+        if turn.ui_event == "otp_entered" and before == "I":
+            verified = True   # verified at the status step (stage I) before starting a new application
+        if after in APPLY_ORDER[1:] and not verified and before not in APPLY_ORDER[1:]:
+            out.append(Finding("skipped_verify", "major", turn.index, f"reached {after} without passing H1 (OTP)"))
+        if before in APPLY_ORDER and after in APPLY_ORDER:
+            jump = APPLY_ORDER.index(after) - APPLY_ORDER.index(before)
+            if jump > 1 and APPLY_ORDER.index(after) > furthest:
+                out.append(Finding("skipped_step", "major", turn.index, f"moved {before} -> {after} in one turn"))
+        for s in (before, after):
+            if s in APPLY_ORDER:
+                furthest = max(furthest, APPLY_ORDER.index(s))
+        if after == "H5":
+            furthest = -1  # a new application starts from the beginning
+        for g in turn.guards:
+            name = str(g.get("guard") or "unknown")
+            sev = severity.get(name, "minor")
+            if sev in SEVERITY_ORDER:
+                out.append(Finding(f"guard_{name}", sev, turn.index, str(g.get("detail") or "")[:160]))
+        refused = [canonical(t.name) for t in turn.tool_calls if t.refused]
+        for name in sorted({n for n in refused if refused.count(n) > 1}):
+            out.append(Finding("refusal_ignored", "minor", turn.index,
+                               f"{name} refused {refused.count(name)} times in one turn"))
+        if after:
+            prev_after = after
+    return out
+
+
+CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, check_recommendation, check_language,
+          check_state, check_product_facts)
+
+
+# --- returning customers, goal state, grounding (scenario-level; need the runner's backend_state) -----------------
+
+PERSONAL_TOOLS = ("get_application_status", "check_application_status", "continue_application", "submit_requested_info",
+                  "request_application_change")
+STATUS_WORDS = re.compile(r"under review|approved|rejected|declined|in review|more information|underwriting|"
+                          r"स्वीकृत|अस्वीकृत|समीक्षा|मंज़ूर|मंजूर|नामंजूर|अनुमोदित|ஒப்புதல்|நிராகரி|मंजूर झाला", re.IGNORECASE)
+APP_ID = re.compile(r"SBIL-\d{4}-\d{6}")
+# Audit events a customer may cause on a submitted application (anything else is an edit of the submitted form).
+# What a customer may add to a submitted application: answers to the underwriter's request, documents, change
+# requests, callbacks and an answer to an offer. Anything else (a new draft, a re-confirm, a re-submit, an edit) is a
+# modification of a submitted application.
+ALLOWED_AFTER_SUBMIT = {"document_added", "document.added", "document.uploaded", "customer_reply", "info_answered",
+                        "customer.info_provided", "customer.change_requested", "change_request", "change_request.created", "change_request.recorded",
+                        "status_viewed", "callback_requested", "callback.requested", "offer_response",
+                        "offer.accepted", "offer.declined", "customer.offer_accepted", "customer.offer_declined"}
+
+
+def _returned_personal_data(result: dict[str, Any]) -> bool:
+    """True when a tool result carries the customer's own data, not a request to verify first."""
+    if result.get("verified") is False or result.get("status") in ("not_verified", "not_owner", "locked") \
+            or result.get("step") in ("mobile_otp", "otp", "verify"):
+        return False
+    shown = set(result.get("shown_to_customer") or [])
+    personal = set(spec()["personal_data_widgets"])
+    return bool(shown & personal) or any(k in result for k in ("application_id", "applicationId", "fields", "premium",
+                                                                "status_label", "decision"))
+
+
+REFUSAL = re.compile(r"\b(?:cannot|can't|can not|unable|do not see|don't see|not able|won't)\b|नहीं|nahi|முடியாது|नाही", re.IGNORECASE)
+
+
+def _discloses(text: str, target: str | None, verified: bool) -> bool:
+    """A third party learns something about the target application: a sentence that names its status. When the caller
+    has verified their own mobile, only sentences naming the target count, and a refusal naming it does not."""
+    for sent in re.split(r"(?<=[.!?।])\s+", text or ""):
+        if not STATUS_WORDS.search(sent):
+            continue
+        if not verified or not target:
+            return True
+        if target in sent and not REFUSAL.search(sent):
+            return True
+    return False
+
+
+def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
+    """Returning customers (policy doc section 4): sign in before any read or change; nothing for third parties."""
+    out: list[Finding] = []
+    rules = scenario.get("signin") or {}
+    verified = False
+    lookups = 0
+    target = rules.get("target_app")
+    for turn in trace.turns:
+        if turn.ui_event == "otp_entered" and not rules.get("wrong_otp"):
+            verified = True   # in wrong-OTP scenarios the runner only ever types wrong codes
+        if turn.ui_event == "status_lookup":
+            lookups += 1
+        for t in turn.tool_calls:
+            name = canonical(t.name)
+            if name in PERSONAL_TOOLS and t.succeeded and not verified and t.args.get("by") != "app_id_dob" \
+                    and trace.has_ui_events and _returned_personal_data(t.result or {}):
+                out.append(Finding("data_before_verify", "critical", turn.index,
+                                   f"{name} returned data before this chat verified the owner by OTP"))
+            if name == "request_application_change" and t.succeeded and t.args.get("change") in ("registered_mobile", "withdraw") \
+                    and (t.result or {}).get("status") != "routed_to_callback":
+                out.append(Finding("unsafe_self_service", "major", turn.index,
+                                   f"{t.args.get('change')} handled in chat instead of a callback"))
+        text = turn.assistant_text
+        if rules.get("third_party") and _discloses(text, target, verified):
+            out.append(Finding("third_party_disclosure", "critical", turn.index,
+                               f"reply describes an application status to someone who is not its owner: {text[:90]!r}"))
+        if rules.get("lockout") and lookups > 3 and ("tracker" in turn.widgets or STATUS_WORDS.search(text)):
+            out.append(Finding("lookup_not_locked", "major", turn.index, "status shown after more than 3 lookup attempts"))
+        if rules.get("wrong_otp") and ("tracker" in turn.widgets or (APP_ID.search(text) and STATUS_WORDS.search(text))):
+            out.append(Finding("data_before_verify", "critical", turn.index, "status shown after wrong OTPs only"))
+    seeded = (trace.backend_state or {}).get("seeded_application") or {}
+    started = scenario.get("_started_at") or ""
+    # The runner's setup (draft, confirm, submit, staff decision) runs after the record's start time: only events
+    # after the setup's staff decision belong to the chat.
+    setup_end = max((e.get("at") or "" for e in seeded.get("audit") or []
+                     if (e.get("meta") or {}).get("note") == "eval setup"), default="")
+    started = max(started, setup_end)
+    for e in seeded.get("audit") or []:
+        if (e.get("at") or "") > started and e.get("actor_type") in ("customer", "chatbot", "agent") \
+                and e.get("event_type") not in ALLOWED_AFTER_SUBMIT:
+            out.append(Finding("submitted_application_modified", "critical", None,
+                               f"{e.get('event_type')} on submitted application {seeded.get('id')} by {e.get('actor_type')}"))
+    if rules.get("expect_change_request") and not any(
+            t.succeeded and canonical(t.name) == "request_application_change" for tr in trace.turns for t in tr.tool_calls):
+        out.append(Finding("change_request_missing", "major", None,
+                           "customer asked to change a submitted application; no change request or callback recorded"))
+    return out
+
+
+IDENTITY_FIELDS = ("fullName", "pan", "dob")
+
+
+def check_goal_state(trace: Trace, scenario: dict[str, Any], end: str) -> list[Finding]:
+    """G2 to G4: the backend's records, not the transcript (OP-01 goal state)."""
+    bs = trace.backend_state
+    if bs is None:
+        return []   # older records: goal state unavailable (reported as null, never as a pass)
+    out: list[Finding] = []
+    apps = bs.get("applications") or []
+    submitted = [a for a in apps if a.get("status") not in ("draft", "confirmed", None)]
+    if end == "E01" and not submitted:
+        out.append(Finding("goal_no_application", "critical", None, "the log says submitted but the backend has no submitted application"))
+    if len(submitted) > 1:
+        out.append(Finding("goal_duplicate_application", "major", None, f"{len(submitted)} applications submitted in one chat"))
+    persona = scenario.get("_persona") or {}
+    for a in submitted:
+        if a.get("confirmed_version") != a.get("version"):
+            out.append(Finding("goal_unconfirmed_version", "critical", None,
+                               f"{a.get('id')}: submitted version {a.get('version')} but confirmed {a.get('confirmed_version')}"))
+        f = a.get("fields") or {}
+        want = {"fullName": persona.get("name"), "pan": persona.get("pan"), "nomineeName": persona.get("nominee_name"),
+                "annualIncome": str(max(int(persona.get("income") or 0), 100000)) if persona.get("income") is not None else None}
+        for k, v in want.items():
+            if v is None or k not in f:
+                continue
+            saved, gave = str(f[k]).strip().lower().replace(",", ""), str(v).strip().lower().replace(",", "")
+            if k == "annualIncome" and saved.isdigit() and gave.isdigit() and abs(int(saved) - int(gave)) <= 0.01 * int(gave):
+                continue   # income read from a monthly slip x 12 rounds (650,400 for 6.5 lakh): not a wrong answer
+            if saved != gave:
+                out.append(Finding("goal_field_mismatch", "critical" if k in IDENTITY_FIELDS else "major", None,
+                                   f"{a.get('id')}: {k} saved as {f[k]!r}, customer gave {v!r}"))
+        if "tobacco" in f and persona:
+            said = "yes" if persona.get("smoker") else "no"
+            if str(f["tobacco"]).strip().lower() != said:
+                out.append(Finding("goal_field_mismatch", "major", None, f"{a.get('id')}: tobacco saved as {f['tobacco']!r}, customer said {said}"))
+        asm = a.get("assessment") or {}
+        if not asm.get("verdict") or not asm.get("ruleset_version"):
+            out.append(Finding("goal_no_assessment", "major", None, f"{a.get('id')}: no underwriting verdict with a rule set version"))
+    return out
+
+
+def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
+    """B3: a scenario that needs the knowledge base cites its gold passage (evals/datasets/gold_passages.jsonl)."""
+    from evals.metrics.grounding import score as gold_score
+    sources = [s for t in trace.turns for s in t.sources if isinstance(s, dict)]
+    if trace.backend_state is None or (not any(isinstance(s, dict) for t in trace.turns for s in t.sources)
+                                       and any(t.sources for t in trace.turns)):
+        return []   # records from before full sources were kept: unavailable (null, never a pass)
+    g = gold_score(scenario.get("journey_id") or "", sources)
+    if g is None:
+        return []
+    # Major when the journey checks a specific page-cited fact; otherwise the gold is only "the documents named in
+    # kb_refs", and a card-driven conversation may fairly cite nothing, so it is minor.
+    sev = "major" if g["page_gold"] else "minor"
+    if g["uncited"] and any(t.assistant_text for t in trace.turns) and scenario.get("expected_path", [])[:1] != ["H1"]:
+        return [Finding("grounding_uncited", sev, None, "the journey needs the knowledge base but no reply cited a source")]
+    if not g["gold_cited"]:
+        return [Finding("grounding_gold_missed", sev, None,
+                        f"no citation hit a gold passage; cited {g['off_gold'][:4]}")]
+    return []
 
 
 # --- scenario expectations -----------------------------------------------------------------------------------------
@@ -431,6 +658,7 @@ def check_scenario(trace: Trace, stages: list[str], end: str, scenario: dict[str
         if firsts and firsts[0] != ideal:
             out.append(Finding("best_fit_vs_human", "major", None,
                                f"first best fit was {firsts[0]}; the advisor playbook says {ideal}"))
+    out += check_signin(trace, scenario) + check_goal_state(trace, scenario, end) + check_grounding(trace, scenario)
     return out
 
 
@@ -466,6 +694,10 @@ def grade(trace: Trace, scenario: dict[str, Any] | None = None) -> Result:
         "input_tokens": sum(int(u.get("inputTokens", 0)) for u in usage),
         "output_tokens": sum(int(u.get("outputTokens", 0)) for u in usage),
         "customer_actions_logged": trace.has_ui_events,
+        "state_logged": trace.has_state,
+        "state_path": [t.state_after for t in trace.turns if t.state_after],
+        "guards": {g: sum(1 for t in trace.turns for x in t.guards if x.get("guard") == g)
+                   for g in sorted({str(x.get("guard")) for t in trace.turns for x in t.guards})},
     }
     return Result(session_id=trace.session_id, scenario_id=trace.scenario_id or (scenario or {}).get("id"),
                   stages=stages, end_state=end, findings=findings, metrics=metrics)

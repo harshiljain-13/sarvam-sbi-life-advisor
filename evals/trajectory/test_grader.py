@@ -285,3 +285,69 @@ def test_whole_english_reply_in_a_hindi_chat_is_flagged():
 
     r = grade(from_record({"session_id": "s", "lang": "hi", "turns": [{"user_text": "x", "assistant_text": "Smart Shield Plus is the best fit for your family."}]}))
     assert any(f.check == "mixed_language" and "whole reply" in f.detail for f in r.findings)
+
+
+# --- the `_state` log (Disha v7+) -----------------------------------------------------------------------------------
+
+HAPPY_STATES = [("A", "B"), ("B", "C"), ("C", "F"), ("F", "H1"), ("H1", "H2"), ("H2", "H3"), ("H3", "H3"),
+                ("H3", "H4"), ("H4", "H5")]
+
+
+def with_state(rec, states=HAPPY_STATES, guards=None):
+    rec = copy.deepcopy(rec)
+    for i, (t, (b, a)) in enumerate(zip(rec["turns"], states, strict=True)):
+        t["tool_calls"].append(tool("_state", {}, {"before": b, "after": a, "guards": (guards or {}).get(i, [])}))
+    return rec
+
+
+def test_state_log_on_the_happy_path_adds_no_findings():
+    r = grade(from_record(with_state(happy_path())))
+    assert r.passed and not r.findings
+    assert r.metrics["state_logged"] and r.metrics["state_path"][-1] == "H5"
+
+
+def test_lost_session_mid_application_is_major():
+    states = list(HAPPY_STATES)
+    states[6] = ("A", "B")  # the documents turn starts from scratch: the session was lost
+    assert ("state_lost", "major") in findings(with_state(happy_path(), states))
+
+
+def test_skipping_a_step_or_otp_is_major():
+    states = list(HAPPY_STATES)
+    states[5] = ("H2", "H4")
+    assert ("skipped_step", "major") in findings(with_state(happy_path(), states))
+    no_otp = [("A", "B"), ("B", "C"), ("C", "F"), ("F", "F"), ("F", "H2"), ("H2", "H3"), ("H3", "H3"), ("H3", "H4"),
+              ("H4", "H5")]
+    assert ("skipped_verify", "major") in findings(with_state(happy_path(), no_otp))
+
+
+def test_returning_from_an_edit_to_review_is_not_a_skip():
+    # Customer at review edits the form (H4 -> H2), saves, and goes straight back to review (H2 -> H4).
+    states = list(HAPPY_STATES)
+    states[7] = ("H3", "H4")
+    rec = happy_path()
+    rec["turns"].insert(8, turn("Edit", event="edit_section", text="Badal dijiye.", widgets=["form"]))
+    rec["turns"].insert(9, turn("Details", event="form_submitted", text="Ek baar sab dekh lijiye.", widgets=["review"]))
+    states[8:8] = [("H4", "H2"), ("H2", "H4")]
+    assert not {c for c, _ in findings(with_state(rec, states))} & {"skipped_step", "state_drift", "state_lost"}
+
+
+def test_guards_are_minor_and_counted():
+    rec = with_state(happy_path(), guards={1: [{"guard": "premium", "detail": "dropped Rs 9,999 a year"}],
+                                           3: [{"guard": "stage", "tool": "submit_application", "detail": "not at review"}]})
+    r = grade(from_record(rec))
+    assert r.passed
+    assert {("guard_premium", "minor"), ("guard_stage", "minor")} <= {(f.check, f.severity) for f in r.findings}
+    assert r.metrics["guards"] == {"premium": 1, "stage": 1}
+
+
+def test_ignoring_a_refusal_is_flagged():
+    rec = with_state(happy_path())
+    refusal = {"refused": True, "reason": "not at review yet", "stage": "H2", "allowed_next": []}
+    rec["turns"][4]["tool_calls"][:0] = [tool("submit_application", {}, refusal), tool("submit_application", {}, refusal)]
+    assert ("refusal_ignored", "minor") in findings(rec)
+
+
+def test_logs_without_state_skip_the_check():
+    r = grade(from_record(happy_path()))
+    assert not r.metrics["state_logged"] and not any(f.check.startswith(("state_", "guard_")) for f in r.findings)

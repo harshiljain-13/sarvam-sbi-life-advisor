@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { cn } from "@/lib/cn";
 import { STATUS_LABEL } from "@/lib/format";
 
-// Small set of primitives in the shadcn style (slate surfaces, indigo primary, thin borders).
+// Primitives for the underwriting desk: pill buttons (black for the one primary action), pastel tags, white panels.
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "success";
 export function Button({
@@ -21,94 +21,87 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-[13px]",
-        variant === "primary" && "bg-brand text-white hover:bg-brand-600",
-        variant === "secondary" && "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
-        variant === "ghost" && "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-        variant === "danger" && "bg-red-600 text-white hover:bg-red-700",
-        variant === "success" && "bg-emerald-600 text-white hover:bg-emerald-700",
+        "pill",
+        size === "sm" && "sm",
+        (variant === "primary" || variant === "success") && "blk",
+        variant === "danger" && "red",
+        variant === "ghost" && "border-transparent bg-transparent",
         className,
       )}
     >
-      {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+      {loading && <Loader2 className="animate-spin" aria-hidden />}
       {children}
     </button>
   );
 }
 
-export function Badge({ tone = "slate", children, className }: { tone?: "slate" | "green" | "amber" | "red" | "blue" | "indigo" | "sky"; children: ReactNode; className?: string }) {
-  const tones = {
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
-    green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-800 ring-amber-200",
-    red: "bg-red-50 text-red-700 ring-red-200",
-    blue: "bg-blue-50 text-blue-700 ring-blue-200",
-    indigo: "bg-brand-50 text-brand ring-brand-100",
-    sky: "bg-sky-50 text-sky-700 ring-sky-200",
-  };
-  return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
+const TONE = { slate: "", green: "g", amber: "a", red: "r", blue: "b", indigo: "l", sky: "b" } as const;
+export function Badge({ tone = "slate", children, className }: { tone?: keyof typeof TONE; children: ReactNode; className?: string }) {
+  return <span className={cn("tag", TONE[tone], className)}>{children}</span>;
 }
 
-export function VerdictBadge({ verdict, size = "sm" }: { verdict: string | null | undefined; size?: "sm" | "lg" }) {
+export const VERDICT = {
+  approve: { tone: "green" as const, icon: Check, label: "Approve" },
+  refer: { tone: "amber" as const, icon: AlertTriangle, label: "Refer" },
+  decline: { tone: "red" as const, icon: CircleSlash, label: "Decline" },
+};
+export function VerdictBadge({ verdict }: { verdict: string | null | undefined; size?: "sm" | "lg" }) {
   if (!verdict) return <Badge>-</Badge>;
-  const map = {
-    approve: { tone: "green" as const, icon: Check, label: "Approve" },
-    refer: { tone: "amber" as const, icon: AlertTriangle, label: "Refer" },
-    decline: { tone: "red" as const, icon: CircleSlash, label: "Decline" },
-  }[verdict as "approve" | "refer" | "decline"];
+  const map = VERDICT[verdict as keyof typeof VERDICT];
   if (!map) return <Badge>{verdict}</Badge>;
   const Icon = map.icon;
   return (
-    <Badge tone={map.tone} className={size === "lg" ? "px-2 py-1 text-[13px]" : ""}>
-      <Icon className={size === "lg" ? "size-4" : "size-3"} aria-hidden />
+    <Badge tone={map.tone}>
+      <Icon aria-hidden />
       {map.label}
     </Badge>
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const tone = ({ approved: "green", rejected: "red", awaiting_customer: "blue", in_review: "indigo", underwriting_done: "sky" } as const)[status as "approved"] ?? "slate";
+// `returned`: the customer answered a request or an offer and the case is back in the queue. It is not "New".
+export function StatusBadge({ status, returned }: { status: string; returned?: boolean }) {
+  const back = returned && status === "underwriting_done";
+  const tone = back ? "blue" : ({ approved: "green", rejected: "red", awaiting_customer: "blue", in_review: "indigo", underwriting_done: "slate" } as const)[status as "approved"] ?? "slate";
   const Icon = status === "awaiting_customer" ? Hourglass : status === "in_review" ? Clock : null;
   return (
     <Badge tone={tone}>
-      {Icon && <Icon className="size-3" aria-hidden />}
-      {STATUS_LABEL[status] ?? status}
+      {Icon && <Icon aria-hidden />}
+      {back ? "Back from customer" : STATUS_LABEL[status] ?? status}
     </Badge>
   );
 }
 
 export function Card({ title, actions, children, className, pad = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={cn("rounded-lg border border-slate-200 bg-white", className)}>
+    <section className={cn("card", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-          <h2 className="text-[13px] font-semibold text-slate-900">{title}</h2>
+        <header className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-5 py-3.5">
+          <h2 className="text-[16px] font-semibold">{title}</h2>
           {actions}
         </header>
       )}
-      <div className={pad ? "p-4" : ""}>{children}</div>
+      <div className={pad ? "p-5" : ""}>{children}</div>
     </section>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-slate-100", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-[var(--soft)]", className)} />;
 }
 
 export function Empty({ title, body, icon }: { title: string; body?: string; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="rounded-full bg-slate-100 p-3 text-slate-500">{icon ?? <Inbox className="size-5" />}</div>
-      <p className="text-sm font-medium text-slate-800">{title}</p>
-      {body && <p className="max-w-sm text-[13px] text-slate-500">{body}</p>}
+      <div className="rounded-full bg-[var(--soft)] p-3 text-[var(--mute)]">{icon ?? <Inbox className="size-5" />}</div>
+      <p className="text-[15px] font-medium">{title}</p>
+      {body && <p className="max-w-sm text-[14px] text-[var(--mute)]">{body}</p>}
     </div>
   );
 }
 
 export function ErrorNote({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
+    <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-[var(--rB)] px-4 py-2.5 text-[14px] text-[var(--rF)]">
       <span>{text}</span>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
@@ -120,85 +113,137 @@ export function ErrorNote({ text, onRetry }: { text: string; onRetry?: () => voi
 }
 
 export const inputCls =
-  "h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50";
+  "h-10 w-full rounded-xl border border-[var(--line2)] bg-white px-3 text-[14.5px] placeholder:text-[var(--mute)] focus:border-[var(--mute)] focus:outline-none disabled:bg-[var(--soft2)]";
 export const textareaCls =
-  "w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+  "w-full rounded-xl border border-[var(--line2)] bg-white px-3 py-2.5 text-[14.5px] placeholder:text-[var(--mute)] focus:border-[var(--mute)] focus:outline-none";
 
 export function Field({ label, hint, children, error }: { label: string; hint?: string; children: ReactNode; error?: string | null }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium text-slate-700">{label}</span>
+    <label className="block space-y-1.5">
+      <span className="text-[13.5px] text-[var(--ink2)]">{label}</span>
       {children}
-      {error ? <span className="block text-xs text-red-600">{error}</span> : hint ? <span className="block text-xs text-slate-500">{hint}</span> : null}
+      {error ? <span className="block text-[13px] text-[var(--rF)]">{error}</span> : hint ? <span className="block text-[13px] text-[var(--mute)]">{hint}</span> : null}
     </label>
   );
 }
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
   return (
-    <div role="tablist" className={cn("flex gap-1 border-b border-slate-200", className)}>
+    <div role="tablist" className={cn("seg", className)}>
       {items.map((it) => (
-        <button
-          key={it.value}
-          role="tab"
-          aria-selected={value === it.value}
-          onClick={() => onChange(it.value)}
-          className={cn(
-            "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium transition-colors",
-            value === it.value ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800",
-          )}
-        >
+        <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)} className={value === it.value ? "on" : ""}>
           {it.label}
-          {it.count != null && <span className={cn("rounded px-1.5 text-[11px] tabular-nums", value === it.value ? "bg-brand-50 text-brand" : "bg-slate-100 text-slate-600")}>{it.count}</span>}
+          {it.count != null && <span className="ct">{it.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export function Dialog({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+// Focus moves in, Tab stays inside, Escape closes, focus returns to where it was.
+export function useLayer(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const back = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab" && ref.current) {
+        const f = [...ref.current.querySelectorAll<HTMLElement>("button,a[href],input,textarea,select,iframe")].filter((x) => !x.hasAttribute("disabled"));
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          f[f.length - 1].focus();
+        } else if (!e.shiftKey && i === f.length - 1) {
+          e.preventDefault();
+          f[0].focus();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
-    ref.current?.querySelector<HTMLElement>("button, textarea, input, select")?.focus();
-    return () => window.removeEventListener("keydown", onKey);
+    setTimeout(() => (ref.current?.querySelector<HTMLElement>("[data-autofocus]") ?? ref.current?.querySelector<HTMLElement>("button, textarea, input, select"))?.focus(), 20);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      back?.focus?.();
+    };
   }, [open, onClose]);
+  return ref;
+}
+
+export function Dialog({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const ref = useLayer(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 animate-[fade_150ms_ease-out]" onMouseDown={onClose}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={cn("w-full rounded-lg bg-white shadow-xl", wide ? "max-w-2xl" : "max-w-md")}>
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-            <X className="size-4" />
-          </button>
-        </header>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</footer>}
+    <>
+      <div className="scrim" onMouseDown={onClose} />
+      <div className="pointer-events-none fixed inset-0 z-[70] grid place-items-center p-4">
+        <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cn("pointer-events-auto flex w-full flex-col rounded-[22px] bg-white shadow-2xl", wide ? "max-w-2xl" : "max-w-md")}>
+          <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+            <h2 className="text-[18px] font-semibold">{title}</h2>
+            <button onClick={onClose} aria-label="Close" className="pill sm ico">
+              <X />
+            </button>
+          </header>
+          <div className="max-h-[70vh] overflow-y-auto px-6 pb-4 text-[14.5px] text-[var(--ink2)]">{children}</div>
+          {footer && <footer className="flex justify-end gap-2 px-6 pb-5">{footer}</footer>}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-type Toast = { id: number; text: string; tone: "ok" | "err" };
-const ToastCtx = createContext<(text: string, tone?: "ok" | "err") => void>(() => {});
+export function Drawer({ open, onClose, title, sub, children, narrow, tabs }: { open: boolean; onClose: () => void; title: ReactNode; sub?: ReactNode; children: ReactNode; narrow?: boolean; tabs?: ReactNode }) {
+  const ref = useLayer(open, onClose);
+  if (!open) return null;
+  return (
+    <>
+      <div className="scrim" onMouseDown={onClose} />
+      <aside ref={ref} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : "Details"} className={cn("drawer", narrow && "narrow")}>
+        <div className="dh">
+          <div className="flex-1">
+            <h2 className="s">{title}</h2>
+            {sub && <div className="mute sm">{sub}</div>}
+          </div>
+          <button className="pill sm ico" onClick={onClose} aria-label="Close" data-autofocus>
+            <X />
+          </button>
+        </div>
+        {tabs}
+        <div className="dbd">{children}</div>
+      </aside>
+    </>
+  );
+}
+
+type Toast = { id: number; text: string; tone: "ok" | "err"; action?: { label: string; run: () => void }; ms: number };
+type Push = (text: string, tone?: "ok" | "err", opts?: { action?: { label: string; run: () => void }; ms?: number }) => void;
+const ToastCtx = createContext<Push>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((text: string, tone: "ok" | "err" = "ok") => {
+  const push = useCallback<Push>((text, tone = "ok", opts = {}) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
+    const ms = opts.ms ?? (opts.action ? 8000 : 3500);
+    setToasts((t) => [...t, { id, text, tone, action: opts.action, ms }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col gap-2">
+      <div aria-live="polite" className="toastw">
         {toasts.map((t) => (
-          <div key={t.id} className={cn("pointer-events-auto flex items-center gap-2 rounded-md px-3 py-2 text-[13px] text-white shadow-lg animate-[fade_150ms_ease-out]", t.tone === "ok" ? "bg-slate-900" : "bg-red-600")}>
-            {t.tone === "ok" ? <Check className="size-4" /> : <AlertTriangle className="size-4" />}
-            {t.text}
+          <div key={t.id} className={cn("toast", t.tone === "err" && "err")}>
+            <span>{t.text}</span>
+            {t.action && (
+              <button
+                onClick={() => {
+                  t.action!.run();
+                  setToasts((x) => x.filter((y) => y.id !== t.id));
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -208,5 +253,5 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 export function AiLabel() {
-  return <span className="text-[11px] text-slate-500">AI-generated. It can be wrong and does not decide.</span>;
+  return <span className="ailab">Written by AI · does not decide</span>;
 }

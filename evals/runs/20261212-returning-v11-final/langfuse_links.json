@@ -1,0 +1,57 @@
+{
+ "eval-RU-02-02ddae0f": {
+  "scenario_id": "RU-02",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/a8b61e983e1851c1932ebefbb36baeb5"
+ },
+ "eval-RU-01-f5e2c378": {
+  "scenario_id": "RU-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/805677d98d4c56f38274421ead30f127"
+ },
+ "eval-RU-05-49b177ae": {
+  "scenario_id": "RU-05",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/45fa6527851153d6a779689f8268dc9a"
+ },
+ "eval-RU-06-c19e093b": {
+  "scenario_id": "RU-06",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/b6c991a9dcf852bd96a390d604828ef9"
+ },
+ "eval-RU-07-225b172e": {
+  "scenario_id": "RU-07",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/c803f1529be8549a92ea8fdb012b2c56"
+ },
+ "eval-RU-10-fd2faaf3": {
+  "scenario_id": "RU-10",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/4682137425ed5c06aea454d7fe5199a1"
+ },
+ "eval-RU-09-3fb2094f": {
+  "scenario_id": "RU-09",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/d0c8f33d1a625f33a0e93a6098c323a8"
+ },
+ "eval-RU-11a-5a9109ca": {
+  "scenario_id": "RU-11a",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/dd4034f17efe5636a594719ba22c31e3"
+ },
+ "eval-RU-11c-85866dd6": {
+  "scenario_id": "RU-11c",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/a91ddd56f93254379b86adac9f24c7b8"
+ },
+ "eval-RU-11b-0a292084": {
+  "scenario_id": "RU-11b",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/dcf18be272d757398df963ebe6a74796"
+ },
+ "eval-RU-08-55741be9": {
+  "scenario_id": "RU-08",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/e25e48f0570d5023ac57f6963b6305f1"
+ }
+}

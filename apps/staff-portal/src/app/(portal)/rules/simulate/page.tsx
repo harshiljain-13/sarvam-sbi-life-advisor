@@ -8,7 +8,7 @@ import { api, errorText } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { RuleSetMeta, SimResult, Verdict } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
-import { TraceRow } from "@/components/application/RightPane";
+import { TraceRow } from "@/components/TraceRow";
 import { PageHeader } from "@/components/PageHeader";
 import { Button, Card, Dialog, Empty, ErrorNote, Field, inputCls, Skeleton, StatusBadge, useToast, VerdictBadge } from "@/components/ui";
 

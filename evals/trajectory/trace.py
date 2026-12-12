@@ -49,6 +49,12 @@ class Turn:
     staff_text: str = ""
     latency_ms: int | None = None
     error: str | None = None
+    # From the chat server's `_state` entry (journey contract, Disha v7+): the stage code derived before and after
+    # the turn, and every guard that fired. None when the log predates it.
+    state_before: str | None = None
+    state_after: str | None = None
+    guards: list[dict[str, Any]] = field(default_factory=list)
+    sources: list[Any] = field(default_factory=list)  # citations shown under the reply (runner records only)
 
 
 @dataclass
@@ -59,10 +65,15 @@ class Trace:
     turns: list[Turn] = field(default_factory=list)
     scenario_id: str | None = None
     end_reason: str | None = None  # runner records only: customer_left, max_turns, agent_errors, runner_error
+    backend_state: dict[str, Any] | None = None  # runner records only: what the backend recorded (goal-state checks)
 
     @property
     def has_ui_events(self) -> bool:
         return any(t.ui_event for t in self.turns)
+
+    @property
+    def has_state(self) -> bool:
+        return any(t.state_after for t in self.turns)
 
 
 def _ts(s: str | None) -> float:
@@ -79,6 +90,10 @@ def _absorb(turn: Turn, tools: list[ToolCall]) -> None:
     for t in tools:
         if t.name == "_ui_event":
             turn.ui_event = str(t.args.get("event") or "") or None
+        elif t.name == "_state" and isinstance(t.result, dict):
+            turn.state_before = t.result.get("before") or None
+            turn.state_after = t.result.get("after") or None
+            turn.guards = [g for g in t.result.get("guards") or [] if isinstance(g, dict)]
         turn.tool_calls.append(t)
 
 
@@ -121,12 +136,12 @@ def from_record(rec: dict[str, Any]) -> Trace:
     for i, t in enumerate(rec.get("turns", [])):
         turn = Turn(index=i, user_text=t.get("user_text") or "", assistant_text=(t.get("assistant_text") or "").strip(),
                     widgets=list(t.get("widgets") or []), latency_ms=t.get("latency_ms"), error=t.get("error"),
-                    ui_event=t.get("ui_event"))
+                    ui_event=t.get("ui_event"), sources=list(t.get("sources") or []))
         _absorb(turn, [_tool(x) for x in t.get("tool_calls", [])])
         turns.append(turn)
     return Trace(session_id=rec.get("session_id", ""), lang=rec.get("lang", "en"),
                  agent_version=rec.get("agent_version"), turns=turns, scenario_id=rec.get("scenario_id"),
-                 end_reason=rec.get("end_reason"))
+                 end_reason=rec.get("end_reason"), backend_state=rec.get("backend_state"))
 
 
 def load(path: str | Path) -> list[Trace]:

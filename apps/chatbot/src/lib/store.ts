@@ -17,10 +17,21 @@ export type Application = {
   status: AppStatus;
   history: { status: AppStatus; at: string }[];
   customerReason?: string;
-  infoRequest?: { items: string[]; message: string } | null;
+  infoRequest?: InfoRequest | null;
+  // The language the customer applied in. Staff messages are written in it, so its cards use it too.
+  lang?: string;
+  changeRequests?: { kind: string; status: string }[];
   lastMessage?: string | null;
   details: Record<string, string>;
   dob: string;
+};
+
+// What the underwriter asked for: documents (kind "info") or an answer to a lower-cover offer ("counter_offer").
+export type InfoRequest = {
+  items: string[];
+  message: string;
+  kind?: "info" | "counter_offer";
+  offer?: { sumAssured: number; premium: number; previousCover: number } | null;
 };
 
 export type Customer = { mobile: string; name: string; dob: string; city?: string; lang?: Lang };
@@ -87,8 +98,13 @@ export type Session = {
   reuploads?: Record<string, number>;
   // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.
   freshConversation?: boolean;
+  // Application ID + date of birth lookups: wrong tries in this chat, and when the pause ends (3 tries, 15 minutes).
+  lookupFails?: number;
+  lookupLockedUntil?: number;
   // A section edited from the review card goes straight back to review once saved.
   returnToReview?: boolean;
+  // A lower-cover offer shown in this chat and not answered yet (from the backend's offer, never the model).
+  openOffer?: { applicationId: string; offeredCover: number; premium: number; previousCover: number };
 };
 
 type DB = {
@@ -125,19 +141,48 @@ function seed(): DB {
 
 export const db: DB = g.__dishaDb ?? (g.__dishaDb = seed());
 
+function freshSession(id: string, lang: Lang): Session {
+  return {
+    id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
+    draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
+    confirmTokens: new Map(), usedTokens: new Set(), docs: [], toolLog: [], fails: 0, lastActive: Date.now(),
+  };
+}
+
 export function getSession(id: string, lang: Lang): Session {
   let s = db.sessions.get(id);
   if (!s) {
-    s = {
-      id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
-      draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
-      confirmTokens: new Map(), usedTokens: new Set(), docs: [], toolLog: [], fails: 0, lastActive: Date.now(),
-    };
+    s = freshSession(id, lang);
     db.sessions.set(id, s);
   }
   s.lang = lang;
   s.lastActive = Date.now();
   return s;
+}
+
+// OTP before personal data, across visits. The chat screen does not restore an old transcript, so a session that
+// outlives its screen (a new tab, a reload, a shared computer) must not carry the earlier chat into the new one:
+// a turn sent from an empty screen starts a new conversation that keeps only the mobile number (so a saved draft
+// can be resumed after a fresh OTP) and forgets every answer, the OTP verification and the Sarvam conversation.
+export const OTP_TTL_MS = 30 * 60 * 1000;
+
+export function startNewConversation(s: Session): void {
+  const keep = { id: s.id, lang: s.lang, mobile: s.mobile };
+  for (const k of Object.keys(s) as (keyof Session)[]) delete (s as Partial<Session>)[k];
+  Object.assign(s, freshSession(keep.id, keep.lang), keep.mobile ? { mobile: keep.mobile } : {});
+}
+
+// A verification older than OTP_TTL_MS of inactivity lapses: the next personal step asks for a new OTP.
+export function expireVerification(s: Session, now = Date.now()): boolean {
+  if (!s.verified || now - (s.lastActive ?? 0) <= OTP_TTL_MS) return false;
+  s.verified = false;
+  s.pendingMobile = undefined;
+  s.otpAttempts = 0;
+  return true;
+}
+
+export function isVerified(s: Session | undefined, now = Date.now()): boolean {
+  return !!s?.verified && now - (s.lastActive ?? 0) <= OTP_TTL_MS;
 }
 
 export function issueConfirmToken(sessionId: string, version: number): string | null {

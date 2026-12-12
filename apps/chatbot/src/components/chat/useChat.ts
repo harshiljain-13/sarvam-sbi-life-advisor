@@ -35,6 +35,12 @@ export function useChat(initialLang: Lang = "hinglish") {
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
+  // The transcript is not restored after a reload, so a turn sent while it is empty starts a new conversation:
+  // the server then forgets the earlier chat's answers and asks for the OTP again (see startNewConversation).
+  const shownRef = useRef(0);
+  useEffect(() => {
+    shownRef.current = messages.length;
+  }, [messages]);
 
   useEffect(() => {
     let s = localStorage.getItem(SID_KEY);
@@ -70,6 +76,8 @@ export function useChat(initialLang: Lang = "hinglish") {
   const send = useCallback(
     async (turn: UserTurn, opts: { silent?: boolean; answerLabel?: string } = {}) => {
       if (!sid || busy) return;
+      const fresh = shownRef.current === 0;
+      shownRef.current += 1;
       if (turn.widgetId) setAnswered((a) => ({ ...a, [turn.widgetId!]: opts.answerLabel || "✓" }));
       const userMsg: ChatMessage | null = opts.silent ? null : { id: newSid(), role: "user", text: turn.text, steps: [], sources: [], widgets: [] };
       const dMsg: ChatMessage = { id: newSid(), role: "disha", text: "", steps: [], sources: [], widgets: [], streaming: true };
@@ -80,7 +88,7 @@ export function useChat(initialLang: Lang = "hinglish") {
         patchLast((m) => (m.text ? m : { ...m, steps: [...m.steps, { id: "slow", text: lang === "hi" ? "थोड़ा समय लग रहा है…" : lang === "hinglish" ? "Thoda waqt lag raha hai…" : "This is taking a little longer…", status: "active" }] }));
       }, 8000);
       try {
-        const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid, lang, turn }) });
+        const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid, lang, turn, ...(fresh ? { fresh: true } : {}) }) });
         if (!res.ok || !res.body) throw new Error("bad response");
         const reader = res.body.getReader();
         const dec = new TextDecoder();

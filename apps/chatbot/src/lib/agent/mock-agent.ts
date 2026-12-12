@@ -1,10 +1,10 @@
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
-import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, type Goal } from "../products";
+import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
-import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest } from "../backend";
+import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, respondToOffer, BackendError } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
@@ -106,6 +106,14 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   // ---- Customer answers an underwriter's request for more information --------
   if (data.docType === "info" && data.uploadId && typeof data.applicationId === "string") {
     yield* infoReply(s, lang, String(data.applicationId), String(data.fileName ?? "document"));
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
+  }
+
+  // ---- Customer taps Accept or Decline on a lower-cover offer ------------------
+  if ((data.offerResponse === "accept" || data.offerResponse === "decline") && typeof data.applicationId === "string") {
+    yield* offerReply(s, lang, data.applicationId, data.offerResponse === "accept");
     yield { type: "avatar", mood: "idle" };
     yield { type: "done" };
     return;
@@ -451,6 +459,15 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
     if (s.verified) {
       s.state = "collect";
       yield* collect(s, lang, {});
+    } else if (isAnnuity(s.draft.productId!)) {
+      const pay = annuityPayouts(s.draft.cover).life;
+      yield* askMobile(s, lang, tr(
+        `A one-time purchase price of ${inr(s.draft.cover)}. At the sales guide's age-60 rate that is about ${inrExact(pay.yearly)} a year for life (Life Annuity, indicative). To save your application, please verify your mobile number.`,
+        `एक बार का परचेज़ प्राइस ${inr(s.draft.cover)}। सेल्स गाइड की 60 वर्ष की दर पर यह जीवन भर लगभग ${inrExact(pay.yearly)} सालाना पेंशन है (लाइफ़ एन्युटी, अनुमानित)। आवेदन सेव करने के लिए कृपया मोबाइल नंबर सत्यापित करें।`,
+        `Ek baar ka purchase price ${inr(s.draft.cover)}. Sales guide ke age-60 rate par yeh jeevan bhar lagbhag ${inrExact(pay.yearly)} saalana pension hai (Life Annuity, indicative). Application save karne ke liye mobile number verify kar lijiye.`,
+        `एकदाच खरेदी किंमत ${inr(s.draft.cover)}. सेल्स गाइडच्या वय 60 दराने ही आयुष्यभर सुमारे ${inrExact(pay.yearly)} वार्षिक पेन्शन आहे (अंदाजित). अर्ज सेव्ह करण्यासाठी कृपया मोबाइल नंबर पडताळा.`,
+        `ஒருமுறை கொள்முதல் விலை ${inr(s.draft.cover)}. விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில் இது வாழ்நாள் முழுவதும் ஆண்டுக்குச் சுமார் ${inrExact(pay.yearly)} ஓய்வூதியம் (தோராயமானது). விண்ணப்பத்தைச் சேமிக்க உங்கள் மொபைல் எண்ணைச் சரிபார்க்கவும்.`,
+      ));
     } else {
       yield* askMobile(s, lang, tr(
         `${inr(s.draft.cover)} for ${s.draft.term} years, about ${inrExact(s.draft.premium)} a year (indicative). To save your application, please verify your mobile number. Your details stay private and you can stop anytime.`,
@@ -477,16 +494,49 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     return;
   }
   if (data.lookupAppId) {
+    // Application IDs are sequential, so this fallback is rate-limited (3 wrong tries, then 15 minutes, counted
+    // here per chat and by the backend per ID) and shows the stage only: no PDF, no staff message, no actions.
+    // Everything else needs the OTP on the registered mobile.
+    const paused = () => tr(
+      "For your security, lookups by application ID are paused for 15 minutes after 3 tries that didn't match. You can verify with the OTP on your registered mobile instead.",
+      "आपकी सुरक्षा के लिए, 3 बार जानकारी मेल न खाने पर आवेदन ID से खोज 15 मिनट के लिए रुकी है। आप अपने रजिस्टर्ड मोबाइल पर OTP से सत्यापित कर सकते हैं।",
+      "Aapki security ke liye, 3 baar details match na hone par application ID se search 15 minute ke liye ruki hai. Aap registered mobile par OTP se verify kar sakte hain.",
+      "तुमच्या सुरक्षेसाठी, 3 वेळा माहिती न जुळल्याने अर्ज ID ने शोध 15 मिनिटांसाठी थांबवला आहे. तुम्ही नोंदणीकृत मोबाइलवरील OTP ने पडताळू शकता.",
+      "உங்கள் பாதுகாப்புக்காக, 3 முறை பொருந்தாததால் விண்ணப்ப ID தேடல் 15 நிமிடங்கள் நிறுத்தப்பட்டுள்ளது. பதிவு செய்த மொபைலில் OTP மூலம் சரிபார்க்கலாம்.",
+    );
+    const otpCard = (): Widget => ({ kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" });
+    if ((s.lookupLockedUntil ?? 0) > Date.now()) {
+      (s.turnGuards ??= []).push({ guard: "privacy", detail: "application ID lookup paused in this chat after 3 wrong tries" });
+      yield { type: "avatar", mood: "concerned" };
+      yield* say(paused());
+      yield { type: "widget", widget: otpCard() };
+      return;
+    }
     yield* step("s", T(lang, STEP.status), 600);
-    const app = backendEnabled()
+    const found = backendEnabled()
       ? await lookupApplication(String(data.lookupAppId).toUpperCase(), String(data.dob), s.toolLog)
       : db.applications.get(String(data.lookupAppId).toUpperCase());
+    const app = found === "locked" ? null : found;
     if (app && app.dob === String(data.dob)) {
+      s.lookupFails = 0;
       s.outcome = "status_check";
-      yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status.", "सापडला. तुमच्या अर्जाची सद्यस्थिती ही आहे.", "கிடைத்தது. உங்கள் விண்ணப்பத்தின் நிலை இதோ."));
-      yield { type: "widget", widget: trackerFor(app, lang) };
+      yield* say(tr(
+        "Found it. Here's the stage your application is at. To see the details, the form or anything the underwriter needs, verify your registered mobile.",
+        "मिल गया। आपका आवेदन इस चरण पर है। विवरण, फ़ॉर्म या अंडरराइटर को जो चाहिए वह देखने के लिए अपना रजिस्टर्ड मोबाइल सत्यापित करें।",
+        "Mil gaya. Aapki application is stage par hai. Details, form ya underwriter ko jo chahiye woh dekhne ke liye registered mobile verify kijiye.",
+        "सापडला. तुमचा अर्ज या टप्प्यावर आहे. तपशील, फॉर्म किंवा अंडररायटरला काय हवे ते पाहण्यासाठी नोंदणीकृत मोबाइल पडताळा.",
+        "கிடைத்தது. உங்கள் விண்ணப்பம் இந்த நிலையில் உள்ளது. விவரங்கள், படிவம் அல்லது அண்டர்ரைட்டருக்குத் தேவையானதைப் பார்க்க பதிவு செய்த மொபைலைச் சரிபாருங்கள்.",
+      ));
+      yield { type: "widget", widget: trackerFor(app, lang, { limited: true }) };
       yield { type: "widget", widget: trackerChips(lang) };
       s.state = "submitted";
+    } else if (found === "locked" || (s.lookupFails = (s.lookupFails ?? 0) + 1) >= 3) {
+      s.lookupFails = 0;
+      s.lookupLockedUntil = Date.now() + 15 * 60 * 1000;
+      (s.turnGuards ??= []).push({ guard: "privacy", detail: "application ID lookup locked after 3 wrong tries" });
+      yield { type: "avatar", mood: "concerned" };
+      yield* say(paused());
+      yield { type: "widget", widget: otpCard() };
     } else {
       yield { type: "avatar", mood: "concerned" };
       yield* say(tr("Those details don't match an application. Please check the ID and date of birth.", "यह जानकारी किसी आवेदन से मेल नहीं खाती। कृपया ID और जन्म तिथि जाँचें।", "Yeh details kisi application se match nahi karti. ID aur date of birth check kar lijiye.", "ही माहिती कोणत्याही अर्जाशी जुळत नाही. कृपया ID आणि जन्मतारीख तपासा.", "இந்த விவரங்கள் எந்த விண்ணப்பத்துடனும் பொருந்தவில்லை. ID மற்றும் பிறந்த தேதியைச் சரிபாருங்கள்."));
@@ -895,7 +945,9 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
         { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
         { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
         { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
-        { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
+        isAnnuity(s.draft.productId ?? "")
+          ? { label: tr("Single premium (purchase price)", "एकल प्रीमियम (परचेज़ प्राइस)", "Single premium (purchase price)", "एकरकमी प्रीमियम (खरेदी किंमत)", "ஒற்றை பிரீமியம் (கொள்முதல் விலை)"), value: `${inrExact(s.draft.premium ?? 0)} · ${tr("pension about", "पेंशन लगभग", "pension lagbhag", "पेन्शन सुमारे", "ஓய்வூதியம் சுமார்")} ${inrExact(annuityPayouts(s.draft.cover ?? 0).life.yearly)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` }
+          : { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
       ] },
       { id: "0", title: tr("Personal", "व्यक्तिगत", "Personal", "वैयक्तिक", "தனிப்பட்டவை"), rows: [
         { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },
@@ -922,24 +974,35 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
 // ---------------------------------------------------------------------------
 // Status
 
-export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "tracker" }> {
+// `limited`: the customer found the application by ID + date of birth, not OTP. Stage only: no PDF link, no staff
+// message, generic next step.
+const LANG_IDS = new Set<string>(["en", "hi", "hinglish", "mr", "ta"]);
+// Cards about an application speak the language it was made in (the staff messages do), not the UI's current one.
+export function appLang(app: Application, fallback: Lang): Lang {
+  return app.lang && LANG_IDS.has(app.lang) ? (app.lang as Lang) : fallback;
+}
+
+export function trackerFor(app: Application, uiLang: Lang, opts: { limited?: boolean } = {}): Extract<Widget, { kind: "tracker" }> {
+  const lang = appLang(app, uiLang);
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
   return {
-    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`,
+    kind: "tracker", id: newId("trk"), lang, applicationId: app.id, product: app.productName, pdfUrl: opts.limited ? undefined : `/api/pdf/${app.id}`,
     stages: [
       { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
       { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
       ...(app.status === "NEEDS_INFO" || at("NEEDS_INFO")
-        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
+        ? [{ label: app.infoRequest?.offer
+            ? tr("Lower cover offered", "कम कवर का प्रस्ताव", "Kam cover ka offer", "कमी कव्हरचा प्रस्ताव", "குறைந்த காப்பீடு வழங்கப்பட்டது")
+            : tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
         : []),
       app.status === "REJECTED"
         ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua", "मंजूर नाही", "ஏற்கப்படவில்லை"), state: "rejected", date: at("REJECTED") }
         : { label: tr("Approved", "स्वीकृत", "Approved", "मंजूर", "ஏற்கப்பட்டது"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
       { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued", "पॉलिसी जारी", "பாலிசி வழங்கப்பட்டது"), state: app.status === "APPROVED" ? "current" : "todo" },
     ],
-    next: {
+    next: opts.limited ? tr("Verify your registered mobile with an OTP to see the details and any next step.", "विवरण और अगला कदम देखने के लिए रजिस्टर्ड मोबाइल को OTP से सत्यापित करें।", "Details aur agla step dekhne ke liye registered mobile ko OTP se verify kijiye.", "तपशील आणि पुढची पायरी पाहण्यासाठी नोंदणीकृत मोबाइल OTP ने पडताळा.", "விவரங்களையும் அடுத்த படியையும் பார்க்க பதிவு செய்த மொபைலை OTP மூலம் சரிபாருங்கள்.") : {
       NEEDS_INFO: app.infoRequest?.message ?? tr("The underwriter needs a little more information. You can share it right here.", "अंडरराइटर को थोड़ी और जानकारी चाहिए। आप इसे यहीं भेज सकते हैं।", "Ab underwriter ko thodi aur jaankari chahiye. Aap ise yahin bhej sakte hain.", "अंडररायटरला थोडी आणखी माहिती हवी आहे. तुम्ही ती इथेच पाठवू शकता.", "அண்டர்ரைட்டருக்கு இன்னும் கொஞ்சம் தகவல் தேவை. அதை இங்கேயே பகிரலாம்."),
       SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai.", "अंडररायटर लवकरच तो पाहतील. आत्ता तुम्हाला काहीही करायचे नाही.", "அண்டர்ரைட்டர் விரைவில் இதை எடுத்துக்கொள்வார். இப்போது உங்களிடமிருந்து எதுவும் தேவையில்லை."),
       UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge.", "अंडररायटर तुमची आरोग्याची उत्तरे आणि उत्पन्न कव्हरच्या तुलनेत तपासत आहेत. साधारणपणे 2 कामकाजाचे दिवस लागतात. काही कमी असल्यास आम्ही इथेच विचारू.", "அண்டர்ரைட்டர் உங்கள் உடல்நலப் பதில்களையும் வருமானத்தையும் காப்பீட்டுடன் ஒப்பிட்டுப் பார்க்கிறார். பொதுவாக 2 வேலை நாட்கள் ஆகும். ஏதாவது குறைந்தால் இங்கேயே கேட்போம்."),
@@ -949,7 +1012,20 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
   };
 }
 
-export function infoUploadWidget(app: Application, lang: Lang): Widget {
+// The card for a lower-cover offer. Its numbers are the backend's offer for this application, nothing else.
+export function offerWidget(app: Application, uiLang: Lang = "en"): Extract<Widget, { kind: "offer" }> | null {
+  const o = app.infoRequest?.offer;
+  if (app.status !== "NEEDS_INFO" || !o) return null;
+  return { kind: "offer", id: newId("offer"), applicationId: app.id, product: app.productName, previousCover: o.previousCover || app.cover, offeredCover: o.sumAssured, premium: o.premium, lang: appLang(app, uiLang) };
+}
+
+// What the underwriter needs next: the offer card for an offer, else the upload card.
+export function requestWidget(app: Application, lang: Lang): Widget {
+  return offerWidget(app, lang) ?? infoUploadWidget(app, lang);
+}
+
+export function infoUploadWidget(app: Application, uiLang: Lang): Widget {
+  const lang = appLang(app, uiLang);
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   return { kind: "upload", id: newId("info"), docType: "info", applicationId: app.id, title: tr("Share the requested document", "माँगा गया दस्तावेज़ भेजें", "Maanga gaya document bhejiye", "मागितलेले कागदपत्र पाठवा", "கேட்கப்பட்ட ஆவணத்தைப் பகிரவும்") };
 }
@@ -974,6 +1050,60 @@ async function* infoReply(s: Session, lang: Lang, appId: string, fileName: strin
     console.error("info reply failed", e);
     yield { type: "avatar", mood: "concerned" };
     yield* say(tr("Sorry, that didn't go through. Please try uploading again.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया फिर से अपलोड करें।", "Sorry, yeh nahi pahuncha. Phir se upload kijiye.", "माफ करा, ते पोहोचले नाही. कृपया पुन्हा अपलोड करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. மீண்டும் பதிவேற்றவும்."));
+  }
+}
+
+// The customer's answer to a lower-cover offer (an Accept/Decline tap, or a yes/no Disha confirmed in words).
+// Terms change only when the underwriter then approves at the offered cover.
+export async function* offerReply(s: Session, lang: Lang, appId: string, accept: boolean): AsyncGenerator<Out, boolean> {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  if (!s.verified || !s.mobile) {
+    // The answer changes their application, so it needs the verified owner. Verify, then the offer shows again.
+    s.intent = "status";
+    yield* status(s, lang, "", {});
+    return false;
+  }
+  yield* step("o", T(lang, STEP.save), 600);
+  if (!backendEnabled()) {
+    yield* say(tr("Thanks, your answer is noted.", "धन्यवाद, आपका जवाब दर्ज हो गया।", "Thanks, aapka jawab note ho gaya.", "धन्यवाद, तुमचे उत्तर नोंदवले.", "நன்றி, உங்கள் பதில் பதிவானது."));
+    return true;
+  }
+  try {
+    const app = await respondToOffer(appId, s.mobile, accept, s.toolLog);
+    s.openOffer = undefined;
+    s.state = "submitted";
+    s.outcome = s.outcome ?? "status_check";
+    if (accept) {
+      yield { type: "avatar", mood: "happy" };
+      yield* say(tr(
+        "Done, you've accepted the lower cover. The underwriter will now complete the approval at that cover, and we'll tell you here as soon as it's done.",
+        "हो गया, आपने कम कवर स्वीकार कर लिया है। अब अंडरराइटर उसी कवर पर मंज़ूरी पूरी करेंगे, और होते ही हम यहीं बताएँगे।",
+        "Ho gaya, aapne kam cover accept kar liya hai. Ab underwriter usi cover par approval poora karenge, aur hote hi hum yahin batayenge.",
+        "झाले, तुम्ही कमी कव्हर स्वीकारले आहे. आता अंडररायटर त्याच कव्हरवर मंजुरी पूर्ण करतील, आणि होताच आम्ही इथेच सांगू.",
+        "முடிந்தது, குறைந்த காப்பீட்டை ஏற்றுக்கொண்டீர்கள். அண்டர்ரைட்டர் அந்தக் காப்பீட்டில் ஒப்புதலை முடிப்பார், முடிந்தவுடன் இங்கேயே சொல்வோம்.",
+      ));
+    } else {
+      yield* say(tr(
+        "Understood, you've declined the offer. Your application goes back to the underwriter for a decision on the cover you applied for. That may mean it can't be approved as it is; we'll tell you here either way. If you'd like to talk it over, an advisor can call you.",
+        "समझ गए, आपने प्रस्ताव अस्वीकार कर दिया है। आपका आवेदन अब आपके माँगे गए कवर पर निर्णय के लिए अंडरराइटर के पास वापस जाता है। हो सकता है कि यह इसी रूप में स्वीकृत न हो सके; जो भी हो, हम यहीं बताएँगे। बात करना चाहें तो सलाहकार आपको कॉल कर सकते हैं।",
+        "Samajh gaye, aapne offer decline kar diya hai. Aapki application ab aapke maange gaye cover par decision ke liye underwriter ke paas wapas jaati hai. Ho sakta hai yeh isi roop mein approve na ho paaye; jo bhi ho, hum yahin batayenge. Baat karni ho toh advisor aapko call kar sakte hain.",
+        "समजले, तुम्ही प्रस्ताव नाकारला आहे. तुमचा अर्ज आता तुम्ही मागितलेल्या कव्हरवर निर्णयासाठी अंडररायटरकडे परत जातो. कदाचित तो आहे तसा मंजूर होऊ शकणार नाही; काहीही झाले तरी आम्ही इथेच सांगू. बोलायचे असल्यास सल्लागार तुम्हाला कॉल करू शकतात.",
+        "புரிந்தது, சலுகையை மறுத்துவிட்டீர்கள். நீங்கள் கேட்ட காப்பீட்டில் முடிவெடுக்க உங்கள் விண்ணப்பம் அண்டர்ரைட்டரிடம் திரும்பச் செல்கிறது. அது இப்படியே ஏற்கப்படாமல் போகலாம்; எதுவானாலும் இங்கேயே சொல்வோம். பேச விரும்பினால், ஆலோசகர் உங்களை அழைக்கலாம்.",
+      ));
+    }
+    yield { type: "widget", widget: trackerFor(app, lang) };
+    return true;
+  } catch (e) {
+    if (e instanceof BackendError && e.status === 409) {
+      s.openOffer = undefined;
+      yield* say(tr("This offer has already been answered or is no longer open. Here is where your application stands.", "इस प्रस्ताव का जवाब पहले ही दिया जा चुका है या यह अब खुला नहीं है। आपके आवेदन की स्थिति यह है।", "Is offer ka jawab pehle hi diya ja chuka hai ya yeh ab open nahi hai. Aapki application ka status yeh hai.", "या प्रस्तावाला आधीच उत्तर दिले आहे किंवा तो आता खुला नाही. तुमच्या अर्जाची स्थिती ही आहे.", "இந்தச் சலுகைக்கு ஏற்கனவே பதில் அளிக்கப்பட்டது அல்லது அது இப்போது திறந்திருக்கவில்லை. உங்கள் விண்ணப்பத்தின் நிலை இதோ."));
+      yield* status(s, lang, "", {});
+      return false;
+    }
+    console.error("offer reply failed", e);
+    yield { type: "avatar", mood: "concerned" };
+    yield* say(tr("Sorry, that didn't go through. Nothing has changed; please tap again in a moment.", "माफ़ कीजिए, यह नहीं पहुँचा। कुछ नहीं बदला है; कृपया थोड़ी देर में फिर से टैप करें।", "Sorry, yeh nahi pahuncha. Kuch nahi badla hai; thodi der mein phir se tap kijiye.", "माफ करा, ते पोहोचले नाही. काहीही बदललेले नाही; कृपया थोड्या वेळाने पुन्हा टॅप करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. எதுவும் மாறவில்லை; சிறிது நேரத்தில் மீண்டும் தட்டவும்."));
+    return false;
   }
 }
 
@@ -1025,7 +1155,11 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
     const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
-    if (app.status === "NEEDS_INFO") yield { type: "widget", widget: infoUploadWidget(app, lang) };
+    if (app.status === "NEEDS_INFO") {
+      const w = requestWidget(app, lang);
+      if (w.kind === "offer") s.openOffer = { applicationId: w.applicationId, offeredCover: w.offeredCover, premium: w.premium, previousCover: w.previousCover };
+      yield { type: "widget", widget: w };
+    }
   }
   yield { type: "widget", widget: trackerChips(lang) };
 }

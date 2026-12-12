@@ -31,6 +31,8 @@ export type Widget =
       maxTerm: number;
       age?: number;
       isTerm?: boolean;
+      // Smart Annuity Plus: the slider is the one-time purchase price and the big number is the pension it buys.
+      annuity?: boolean;
       suggested?: [number, number];
       riders: { id: string; label: string; desc?: string }[];
     }
@@ -40,9 +42,13 @@ export type Widget =
   | { kind: "upload"; id: string; docType: "id" | "income" | "info"; title: string; applicationId?: string }
   | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string }[] }
   | { kind: "review"; id: string; draftVersion: number; sections: { id: string; title: string; rows: { label: string; value: string }[] }[]; declaration: string }
+  // A lower cover the underwriter can approve. Numbers come from the backend's offer, never from the model.
+  | { kind: "offer"; id: string; applicationId: string; product: string; previousCover: number; offeredCover: number; premium: number; lang?: Lang }
   | {
       kind: "tracker";
       id: string;
+      // The application's language; the card's own labels use it (else the UI language).
+      lang?: Lang;
       applicationId: string;
       product: string;
       stages: { label: string; state: "done" | "current" | "todo" | "rejected"; date?: string }[];
@@ -89,4 +95,6 @@ export type AvatarMood = "idle" | "listening" | "thinking" | "speaking" | "happy
 
 export type UserTurn = { text: string; data?: Record<string, unknown>; widgetId?: string };
 
-export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean };
+// `fresh`: the customer's screen shows no earlier messages (a new tab, a reload or New chat), so this turn starts
+// a new conversation on the server.
+export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean; fresh?: boolean };

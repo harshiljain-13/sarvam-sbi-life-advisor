@@ -1,0 +1,28 @@
+{
+  "run_id": "20261212-smoke-v8",
+  "set": "smoke",
+  "repeat": 1,
+  "scenarios": 30,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "a5337ab86f882cd9",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 8,
+    "doc-extractor": 4
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-12T11:16:41.461628+00:00",
+  "ended_at": "2026-12-12T11:42:58.138101+00:00",
+  "usage": {
+    "disha_input": 32443419,
+    "disha_cached": 30259776,
+    "disha_output": 580420,
+    "sim_input": 10839541,
+    "sim_output": 91223
+  },
+  "end_reasons": {
+    "customer_left": 30
+  },
+  "disha_under_test": "disha-advisor-baseline 01M9MZE16GX7QX3739FZ98DE98 v1 = disha-advisor v8 prompt (commit 0561ba8)",
+  "note": "'agents' lists the LIVE agent versions at run time; the chat app under test used disha_under_test."
+}

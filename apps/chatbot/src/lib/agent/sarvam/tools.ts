@@ -1,7 +1,7 @@
 import "server-only";
 import type { AgentEvent, Lang } from "../../types";
 import type { Session } from "../../store";
-import { BAND_MID, PRODUCTS, byId, indicativePremium, type Goal } from "../../products";
+import { BAND_MID, PRODUCTS, annuityPayouts, byId, indicativePremium, type Goal } from "../../products";
 import { ageFrom } from "../../format";
 import {
   askMobile, chips, collect, documents, planDefaults, repriceDraft, review, reviewWidget, status, submitDraft,
@@ -9,7 +9,17 @@ import {
 import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
 import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
 import { collectNumbers } from "../journey/guards";
-import { acceptsCompareOffer, asksToCompare } from "./intents";
+import { factsFor, productsNamed } from "../journey/product-facts";
+import { acceptsCompareOffer, acceptsOffer, asksToCompare, declinesOffer } from "./intents";
+import { appsFor } from "../../store";
+import { backendEnabled, listApplications, requestChange } from "../../backend";
+import { offerReply } from "../mock-agent";
+
+// Returning-customer policy (approved 2026-12-12, docs: "Underwriting scenarios and returning-customer policy"):
+// a submitted application is never edited from the chat. These changes are recorded for the underwriter; a
+// change of the registered mobile (the login factor) or a withdrawal goes to a human callback.
+export const CHANGE_KINDS = ["cover_or_term", "nominee", "address_or_email", "health", "occupation", "income", "other"];
+const CALLBACK_CHANGES = ["registered_mobile", "withdraw"];
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
 // server, against the customer's own session: the customer is always `s`, never something the model passes in.
@@ -88,9 +98,13 @@ async function* flow(s: Session, t: TurnCtx, gen: AsyncGenerator<AgentEvent, unk
   }
 }
 
-export function context(s: Session, lang: Lang) {
+export function context(s: Session, lang: Lang, customerText = "") {
   const p = s.draft.productId ? byId(s.draft.productId) : undefined;
   const stage = stageOf(s);
+  // Fixed facts (type, market-linked, lock-in) for every plan in play: shortlisted, in the draft, on screen, or
+  // named by the customer this turn.
+  const inPlay = new Set<string>([...s.shortlisted, ...(s.draft.productId ? [s.draft.productId] : []), ...(s.screen?.ids ?? []),
+    ...productsNamed(customerText).map((x) => x.id)]);
   return {
     lang,
     stage,
@@ -123,6 +137,10 @@ export function context(s: Session, lang: Lang) {
       : null,
     consent: p ? (s.consentVersion !== undefined && s.consentVersion === s.draft.version ? "confirmed" : "not_confirmed") : null,
     submitted_application: s.submittedId ?? null,
+    open_offer: s.openOffer
+      ? { application_id: s.openOffer.applicationId, applied_cover: s.openOffer.previousCover, offered_cover: s.openOffer.offeredCover, indicative_premium_yearly: s.openOffer.premium }
+      : null,
+    product_facts: inPlay.size ? factsFor(inPlay) : null,
   };
 }
 
@@ -315,10 +333,17 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const term = Number(a.term_years);
     if (!Number.isFinite(cover) || cover < p.minCover || cover > p.maxCover) return { error: `cover must be between ${p.minCover} and ${p.maxCover}` };
     if (!Number.isInteger(term) || term < p.minTerm || term > p.maxTerm) return { error: `term_years must be between ${p.minTerm} and ${p.maxTerm}` };
-    if (!s.dob) return { error: "need date_of_birth first: call ask_date_of_birth" };
+    // An annuity quote uses the sales guide's published age-60 rates, so it needs no date of birth.
+    if (!s.dob && p.kind !== "annuity") return { error: "need date_of_birth first: call ask_date_of_birth" };
     const riders = (Array.isArray(a.riders) ? a.riders : []).map(String).filter((r) => RIDER_IDS.has(r));
-    const age = ageFrom(s.dob);
-    const yearly = indicativePremium({ productId: p.id, age, cover, term, smoker: !!s.smoker, riders });
+    const age = s.dob ? ageFrom(s.dob) : null;
+    const yearly = indicativePremium({ productId: p.id, age: age ?? 30, cover, term, smoker: !!s.smoker, riders });
+    if (p.kind === "annuity") {
+      return {
+        product: p.name, age, purchase_price_single_premium: cover, annuity_payouts_at_age_60_rates: annuityPayouts(cover),
+        note: "Smart Annuity Plus is bought with ONE single premium (the purchase price); there is no yearly premium. Payouts use the sales guide's published age-60 rates scaled to this purchase price; say so, and that the actual rate depends on the customer's age and the rates on the purchase date.",
+      };
+    }
     return { product: p.name, age, cover, term_years: term, riders, tobacco_use: !!s.smoker, indicative_premium_yearly: yearly, note: "Indicative only; underwriting sets the final premium." };
   },
 
@@ -374,6 +399,69 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     s.intent = "status";
     const r = yield* flow(s, t, status(s, lang, "", {}));
     return { verified: s.verified, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text };
+  },
+
+  // The customer's yes or no to a lower-cover offer, typed instead of tapped. It changes their application, so:
+  // verified owner only, an offer must be open on their own application, and their own words this turn must say
+  // yes (or no). The model's `accept` alone is never enough.
+  async *respond_to_offer(s, lang, a, t) {
+    const accept = bool(a.accept);
+    if (accept === undefined) return { error: "accept must be true (they said yes) or false (they said no)" };
+    if (t.cards.length) return refuse(`a ${t.cards[0]} card is already on screen this turn`);
+    if (!s.verified || !s.mobile) return refuse("the mobile number is not verified; call check_application_status, which asks for OTP and shows the offer card");
+    if (!backendEnabled()) return { status: "no_open_offer" };
+    if (!t.tapped && !(accept ? acceptsOffer(t.text) : declinesOffer(t.text))) {
+      return refuse(`the customer's own words this turn do not clearly say ${accept ? "yes" : "no"} to the offer; ask them to confirm, or to tap Accept or Decline on the offer card`);
+    }
+    const open = (await listApplications(s.mobile, s.toolLog)).filter((x) => x.status === "NEEDS_INFO" && x.infoRequest?.offer);
+    const want = str(a.application_id);
+    const app = want ? open.find((x) => x.id === want) : open.length === 1 ? open[0] : undefined;
+    if (!open.length) { s.openOffer = undefined; return { status: "no_open_offer", note: "There is no open offer on their applications. Say so; do not change anything." }; }
+    if (!app) return { error: "more than one open offer: pass application_id", open_offers: open.map((x) => x.id) };
+    s.intent = "status";
+    const r = yield* flow(s, t, offerReply(s, lang, app.id, accept));
+    return {
+      status: r.ret === true ? (accept ? "accepted" : "declined") : "not_saved", application_id: app.id, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text,
+      note: accept ? "Say the underwriter now completes the approval at the offered cover. Do not say it is approved yet." : "Say the underwriter decides on the original cover, which may not be approvable; offer a callback if they want to talk it over.",
+    };
+  },
+
+  async *request_application_change(s, _lang, a) {
+    const change = str(a.change) ?? "";
+    const details = (str(a.details) ?? "").slice(0, 1000);
+    if (!s.verified || !s.mobile) {
+      return { status: "not_verified", note: "Nothing about an application is shared or changed before the OTP. Call check_application_status: it shows the OTP card. Do not confirm whether any application exists." };
+    }
+    if (CALLBACK_CHANGES.includes(change)) {
+      const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
+      s.outcome = "callback";
+      s.endedThisTurn = true;
+      return {
+        status: "routed_to_callback", reference: ticket, when: "within one working day",
+        note: change === "registered_mobile"
+          ? "The registered mobile is how the customer signs in, so it is changed only by SBI Life staff after a KYC check (ID proof), never in chat. Tell them an advisor will call on the verified number with the reference."
+          : "Withdrawing an application is handled by an advisor on a call, who explains any effect first. Tell them the reference and that nothing has changed yet.",
+      };
+    }
+    if (!CHANGE_KINDS.includes(change)) return { error: `change must be one of ${[...CHANGE_KINDS, ...CALLBACK_CHANGES].join(", ")}` };
+    const apps = backendEnabled() ? await listApplications(s.mobile, s.toolLog) : appsFor(s.mobile);
+    const wanted = str(a.application_id)?.toUpperCase();
+    const app = wanted ? apps.find((x) => x.id.toUpperCase() === wanted) : apps.length === 1 ? apps[0] : undefined;
+    if (!app) {
+      return apps.length > 1 && !wanted
+        ? { status: "which_application", application_ids: apps.map((x) => x.id), note: "Ask which application they mean." }
+        : { status: "not_found", note: "No submitted application on this verified number matches. If they have a draft, it can be edited directly with continue_application." };
+    }
+    if (app.status === "REJECTED") return { status: "not_possible", note: "This application was not approved, so it cannot be changed; a new application is needed. Offer to help with one." };
+    let material = ["cover_or_term", "health", "occupation", "income"].includes(change);
+    if (backendEnabled()) material = (await requestChange(app.id, s.mobile, change, details, s.toolLog)).material;
+    s.outcome = "change_requested";
+    return {
+      status: "recorded", application_id: app.id, material,
+      note: material
+        ? "Recorded for the underwriter. The submitted form has NOT changed. Because this changes what was assessed, the underwriter may ask for documents or a fresh confirmation here in chat before deciding. Do not promise the change or a decision."
+        : "Recorded for the underwriter; it is handled with the application. The submitted form has NOT changed yet. Do not promise a date.",
+    };
   },
 
   async *request_human_callback(s, _lang, a) {

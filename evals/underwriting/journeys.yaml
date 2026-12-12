@@ -1,0 +1,73 @@
+# End-to-end underwriting journeys (approved by Harshil 2026-12-12, doc "Underwriting scenarios and returning-customer
+# policy", https://claude.ai/artifact/GXA7RgjbMrrniVuoK8XYjX).
+#
+# The 185 engine cases (cases.py) test each rule alone. These run the whole backend path a customer's application
+# takes: draft -> documents -> confirm -> submit -> rules engine -> staff queue -> underwriter action -> what the
+# customer sees on return. Run by backend/tests/test_uw_journeys.py. They double as manual test scripts: play the
+# customer in Disha with these facts, then the underwriter in the portal.
+#
+# Facts are synthetic. Ages are completed years on the day the test runs. `slip_months_old` is the pay month's age in
+# calendar months; `form16_ay_behind` is how many assessment years behind the latest one the Form 16 is.
+# `fields` follow the proposal form: medical history and occupation are lists; only "Other" leads to typed text.
+defaults:
+  product: eshield-insta
+  height: 170
+  weight: 65
+  conditions: None
+  occupation: Salaried
+  slip_months_old: 1
+  premium: 12000
+
+journeys:
+  - {id: UWJ-01, name: Riya, lang: en, age: 29, income: 1200000, cover: 10000000, expect: approve, rules: []}
+  - {id: UWJ-02, name: Suresh, lang: hi, age: 41, product: smart-shield-plus, income: 1500000, cover: 7500000,
+     slip_months_old: null, form16_ay_behind: 0, expect: approve, rules: []}
+  - {id: UWJ-03, name: Meena, lang: hinglish, age: 40, product: smart-shield-plus, income: 500000, cover: 10000000,
+     note: "exactly 20x and exactly Rs 1 crore: 'more than' is strict", expect: approve, rules: []}
+  - {id: UWJ-04, name: Ramesh, lang: hi, age: 62, typed_age: 58, income: 900000, cover: 5000000,
+     note: "says 58 in chat, PAN shows 62; the form carries the PAN date", expect: decline, rules: [UW-AGE-01, UW-DOC-01]}
+  - {id: UWJ-05, name: Anil, lang: en, age: 45, product: smart-shield-plus, income: 1500000, cover: 5000000,
+     conditions: Heart condition, expect: decline, rules: [UW-MED-02]}
+  - {id: UWJ-06, name: Vikram, lang: mr, age: 38, income: 1200000, cover: 6000000, weight: 105, expect: decline, rules: [UW-BMI-02]}
+  - {id: UWJ-07, name: Priya, lang: ta, age: 26, income: 800000, cover: 5000000, height: 175, weight: 48, expect: decline, rules: [UW-BMI-02]}
+  - {id: UWJ-08, name: Karan, lang: hinglish, age: 30, income: 300000, cover: 9000000, premium: 9000,
+     note: "30x; at a 30x limit (the live-change demo) this moves to approve", expect: refer, rules: [UW-FIN-01A]}
+  - {id: UWJ-09, name: Deepa, lang: en, age: 40, product: smart-shield-plus, income: 400000, cover: 9000000, premium: 15000,
+     expect: refer, rules: [UW-FIN-01B]}
+  - {id: UWJ-10, name: Mahesh, lang: hi, age: 50, product: smart-shield-plus, income: 600000, cover: 8000000, premium: 40000,
+     expect: refer, rules: [UW-FIN-01C]}
+  - {id: UWJ-11, name: Neha, lang: en, age: 33, product: ewealth-plus, income: 400000, cover: 1500000, premium: 150000,
+     expect: refer, rules: [UW-FIN-02]}
+  - {id: UWJ-12, name: Arjun, lang: en, age: 35, product: smart-shield-plus, income: 5000000, cover: 15000000, premium: 20000,
+     expect: refer, rules: [UW-NML-01]}
+  - {id: UWJ-13, name: Sunita, lang: hinglish, age: 44, income: 1200000, cover: 5000000, conditions: Diabetes, expect: refer, rules: [UW-MED-01]}
+  - {id: UWJ-14, name: Farhan, lang: hi, age: 36, income: 1200000, cover: 5000000, conditions: Other, conditions_other: thyroid,
+     expect: refer, rules: [UW-MED-03]}
+  - {id: UWJ-15, name: Rohit, lang: en, age: 31, income: 1200000, cover: 6000000, weight: 95, expect: refer, rules: [UW-BMI-01]}
+  - {id: UWJ-16, name: Havaldar Singh, lang: hi, age: 34, product: smart-shield-plus, income: 700000, cover: 5000000,
+     occupation: Other, occupation_other: "सेना में हवलदार", expect: refer, rules: [UW-OCC-01]}
+  - {id: UWJ-17, name: Kavya, lang: en, age: 28, income: 900000, cover: 4000000, occupation: Other, occupation_other: Yoga instructor,
+     expect: refer, rules: [UW-OCC-02]}
+  - {id: UWJ-18, name: Amit, lang: en, age: 32, income: 1200000, slip_income: 800000, cover: 10000000,
+     note: "typed 12 lakh, slip says 8 lakh: document wins (12.5x, still within 25x)", expect: refer, rules: [UW-DOC-01]}
+  - {id: UWJ-19, name: Pooja, lang: hinglish, age: 29, income: 900000, cover: 5000000, slip_months_old: null, no_income_proof: true,
+     expect: refer, rules: [UW-DOC-02]}
+  - {id: UWJ-20, name: Sanjay, lang: en, age: 37, income: 1200000, cover: 5000000, slip_months_old: 5, expect: refer, rules: [UW-DOC-03]}
+  - {id: UWJ-21, name: Lata, lang: hi, age: 42, income: 1000000, cover: 5000000, weight: null, expect: refer, rules: [UW-MISS-01]}
+  - {id: UWJ-22, name: Gopal, lang: hinglish, age: 47, product: smart-shield-plus, income: 3000000, cover: 12000000, weight: 95.4,
+     conditions: Diabetes, premium: 60000, expect: refer, rules: [UW-MED-01, UW-BMI-01, UW-NML-01]}
+  - {id: UWJ-23, name: Shyam, lang: hi, age: 46, product: smart-shield-plus, income: 1200000, cover: 5000000, conditions: Other,
+     conditions_other: "दिल की बीमारी, 2020 में स्टेंट", note: "the Hindi heart wording fixed 2026-12-12", expect: decline, rules: [UW-MED-02]}
+
+# Underwriter flows on top of the journeys above. What the customer sees is the backend's customer view, which is
+# what Disha shows on return (status tracker + message in their language).
+staff_flows:
+  - {id: UWS-1, from: UWJ-19, action: request_info, then: "customer uploads income proof in chat; engine re-runs; underwriter approves",
+     customer_sees: APPROVED}
+  - {id: UWS-2, from: UWJ-08, action: counter_offer, then: "customer taps Accept on the offer card; underwriter approves at the offered cover",
+     customer_sees: APPROVED}
+  - {id: UWS-3, from: UWJ-13, action: reject, reason_code: medical_history, customer_sees: REJECTED}
+  - {id: UWS-4, from: UWJ-06, action: approve, override: true, note: "approving an engine decline needs an override reason",
+     customer_sees: APPROVED}
+  - {id: UWS-5, from: UWJ-01, action: reject, reason_code: other, override: true,
+     note: "rejecting an engine approve needs an override reason", customer_sees: REJECTED}

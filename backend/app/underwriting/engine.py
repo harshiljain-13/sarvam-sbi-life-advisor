@@ -48,6 +48,10 @@ FIELDS: dict[str, str] = {
     "condition_text_unread": "A condition typed under Other that matches none of the condition rules",
     "occupation_text_unread": "An occupation typed under Other that is not on the hazardous list",
     "min_income_confidence": "Lowest extraction confidence on the income proof",
+    "income_proof_age_months": "Calendar months from the salary slip's pay month or the bank statement's last month "
+                               "to the assessment month (freshest one if several)",
+    "tax_proof_years_behind": "Assessment years the Form 16 or ITR is behind the latest one available on the "
+                              "assessment date",
     "product_kind": "term, term-rop, ulip, savings, annuity, child, child-ulip, pension",
 }
 
@@ -61,7 +65,8 @@ NOT_HAZARDOUS = ("navy blue", "pilot project", "pilot program", "pilot programme
 MATCHERS = {
     "has_diabetes": ("diabetes", "diabetic", "sugar", "मधुमेह", "डायबिटीज", "शुगर", "நீரிழிவு", "சர்க்கரை நோய்"),
     "has_hypertension": ("blood pressure", "hypertension", "bp", "रक्तचाप", "रक्तदाब", "बीपी", "இரத்த அழுத்தம்"),
-    "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய"),
+    "has_heart_condition": ("heart", "हृदय", "cardiac", "हृदयरोग", "இதய", "दिल की", "दिल का", "दिल के", "dil ki",
+                            "dil ka", "हार्ट", "stent", "स्टेंट", "angioplasty", "एंजियोप्लास्टी"),
     "has_cancer": ("cancer", "कैंसर", "tumour", "tumor", "कर्करोग", "புற்றுநோய்"),
 }
 # A condition word right after one of these, or right before one of the AFTER words, is a denial, not a disclosure:
@@ -178,6 +183,26 @@ def _has(text: str, words: tuple[str, ...], negations: bool = False, exclude: tu
     return False
 
 
+def _month_index(v: Any) -> int | None:
+    """'2026-11' or '2026-11-30' -> a month count, so two dates subtract into whole calendar months."""
+    m = re.match(r"\s*(\d{4})-(\d{1,2})", str(v or ""))
+    if not m or not 1 <= int(m.group(2)) <= 12:
+        return None
+    return int(m.group(1)) * 12 + int(m.group(2)) - 1
+
+
+def _ay_start(v: Any) -> int | None:
+    """'2026-27' (or 'AY 2026-2027') -> 2026, the year the assessment year starts."""
+    m = re.search(r"(\d{4})\s*[-/]\s*\d{2,4}", str(v or ""))
+    return int(m.group(1)) if m else None
+
+
+def latest_assessment_year(on: date) -> int:
+    """Start year of the latest assessment year whose Form 16 is out on `on`. Employers issue Form 16 by 15 June, so
+    from 15 June 2026 the latest is AY 2026-27 (income of FY 2025-26); before that it is AY 2025-26."""
+    return on.year if (on.month, on.day) >= (6, 15) else on.year - 1
+
+
 def _fmt_inr(n: float) -> str:
     if n >= 1e7:
         return f"Rs {n / 1e7:g} crore"
@@ -200,8 +225,21 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
     income_docs = None
     income_conf: list[float] = []
     mismatches: list[str] = []
+    period_ages: list[int] = []
+    ay_behind: list[int] = []
     for d in doc_list:
         for x in d.get("extracted") or []:
+            # Document dates (policy G-DOC-3). Only what the document says counts, never a value the customer typed.
+            if d.get("doc_type") == "income" and x.get("key") == "documentPeriod":
+                mi = _month_index(x.get("value"))
+                if mi is not None:
+                    period_ages.append(on.year * 12 + on.month - 1 - mi)
+                continue
+            if d.get("doc_type") == "income" and x.get("key") == "assessmentYear":
+                ay = _ay_start(x.get("value"))
+                if ay is not None:
+                    ay_behind.append(latest_assessment_year(on) - ay)
+                continue
             if d.get("doc_type") == "income" and x.get("key") == "annualIncome":
                 income_docs = _num(x.get("value"))
                 income_conf.append(float(x.get("confidence", 1)))
@@ -247,6 +285,14 @@ def features(app: Any, on: date | None = None) -> dict[str, Any]:
         "doc_mismatches": ", ".join(mismatches) or "none",
         "income_proof_missing": not any(d.get("doc_type") == "income" for d in doc_list),
         "min_income_confidence": min(income_conf) if income_conf else None,
+        "income_proof_age_months": min(period_ages) if period_ages else None,
+        "tax_proof_years_behind": min(ay_behind) if ay_behind else None,
+        "income_proof_dates": "; ".join(
+            ([f"pay slip or statement {min(period_ages)} month(s) old"] if period_ages else [])
+            + ([f"Form 16 or ITR {min(ay_behind)} assessment year(s) behind"] if ay_behind else [])) or "-",
+        "income_proof_dates_hi": "; ".join(
+            ([f"वेतन पर्ची या स्टेटमेंट {min(period_ages)} महीने पुराना"] if period_ages else [])
+            + ([f"फ़ॉर्म 16 या ITR {min(ay_behind)} आकलन वर्ष पीछे"] if ay_behind else [])) or "-",
         "product_kind": p["kind"],
         "dob_missing": age is None,
         "income_missing": not income,

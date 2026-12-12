@@ -79,13 +79,14 @@ def _l(lang: str) -> str:
     return lang if lang in LANGS else "en"
 
 
-def approved(lang: str, app_id: str, product: str) -> str:
+def approved(lang: str, app_id: str, product: str, cover: float | None = None) -> str:
+    c = f" ({fmt_amount(cover)})" if cover else ""
     return {
-        "en": f"Good news! Your application {app_id} for {product} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
-        "hi": f"खुशख़बरी! {product} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
-        "hinglish": f"Khushkhabri! {product} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
-        "mr": f"आनंदाची बातमी! {product} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
-        "ta": f"நல்ல செய்தி! {product} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
+        "en": f"Good news! Your application {app_id} for {product}{c} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
+        "hi": f"खुशख़बरी! {product}{c} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
+        "hinglish": f"Khushkhabri! {product}{c} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
+        "mr": f"आनंदाची बातमी! {product}{c} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
+        "ta": f"நல்ல செய்தி! {product}{c} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
     }[_l(lang)]
 
 
@@ -113,9 +114,26 @@ def info_requested(lang: str, app_id: str, items: list[str], ask: str = "") -> s
     return f"{base} {ask}".strip()
 
 
-def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str]) -> str:
+def fmt_amount(n: float) -> str:
+    return f"Rs {n / 1e7:g} crore" if n >= 1e7 else f"Rs {n / 1e5:g} lakh" if n >= 1e5 else f"Rs {int(n):,}"
+
+
+def counter_offer(lang: str, app_id: str, old_sa: float, sa: float, premium: float) -> str:
+    """Offer a lower cover the rules allow. The customer accepts in chat; the underwriter then approves."""
+    o, n, p = fmt_amount(old_sa), fmt_amount(sa), f"Rs {int(premium):,}"
+    return {
+        "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Tap Accept or Decline here, or ask us about it first.",
+        "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। यहीं स्वीकार या अस्वीकार करें, या पहले हमसे इसके बारे में पूछें।",
+        "hinglish": f"Aapki application {app_id} {o} ki jagah {n} cover par, lagbhag {p} saalana premium ke saath, approve ho sakti hai. Yahin Accept ya Decline kijiye, ya pehle humse iske baare mein poochiye.",
+        "mr": f"तुमचा अर्ज {app_id} {o} ऐवजी {n} कवरसाठी, सुमारे {p} वार्षिक हप्त्याने मंजूर होऊ शकतो. इथेच स्वीकारा किंवा नाकारा, किंवा आधी आम्हाला विचारा.",
+        "ta": f"உங்கள் விண்ணப்பம் {app_id}, {o} க்கு பதிலாக {n} காப்பீட்டுக்கு, ஆண்டுக்கு சுமார் {p} பிரீமியத்தில் அங்கீகரிக்கப்படலாம். இங்கேயே ஏற்கவும் அல்லது மறுக்கவும், அல்லது முதலில் எங்களிடம் கேளுங்கள்.",
+    }[_l(lang)]
+
+
+def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str],
+                    cover: float | None = None) -> str:
     if action == "approve":
-        return approved(lang, app_id, product)
+        return approved(lang, app_id, product, cover)
     if action == "reject":
         return rejected(lang, app_id, product, reason_code or "other")
     return info_requested(lang, app_id, items)

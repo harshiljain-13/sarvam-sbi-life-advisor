@@ -1,5 +1,6 @@
 import type { Session } from "../../store";
 import { ageFrom } from "../../format";
+import { acceptsCallbackOffer, asksForPerson, distressed } from "../sarvam/intents";
 
 // The customer journey as a state machine (docs/architecture/journey-contract.md). Code works out the stage from
 // what the session holds after every tool call and tap; the model never sets it. Stage ids are the eval taxonomy's
@@ -62,7 +63,7 @@ export const APPLY_STAGES: Stage[] = ["H1", "H2", "H3", "H4"];
 // Which tools each stage allows. Tools not listed for a stage are refused with the reason and the allowed moves.
 // Always allowed: reading the session, saving needs, quick replies, a quote, a callback, a status lookup.
 const ALWAYS = ["get_customer_context", "save_needs", "show_quick_replies", "get_indicative_quote", "request_human_callback",
-  "check_application_status", "show_comparison"];
+  "check_application_status", "show_comparison", "respond_to_offer", "request_application_change"];
 const POLICY: Record<Stage, string[]> = {
   A: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
   B: ["ask_date_of_birth", "show_plan_cards", "show_cover_picker"],
@@ -102,6 +103,12 @@ export function stageGate(s: Session, name: string, text: string, tapped: boolea
     if (name === "ask_date_of_birth") return no("the date of birth comes from the proposal form at this stage; do not ask for it separately");
     return no(`${name} is not used at this point of the journey`);
   }
+  // A callback only when the customer wants one: they asked for a person, said yes to Disha's offer, are in
+  // distress, or a document failed twice. On a question the knowledge base can answer, Disha answers instead
+  // (the KB gold set caught five callbacks booked without asking).
+  if (name === "request_human_callback" && stage !== "X" && !tapped && !callbackWanted(s, text)) {
+    return no("the customer did not ask for a person. Answer from the knowledge base: search again with other words and without a product filter. If it still has nothing, say you are not sure and ASK whether they would like a callback; book it only after they say yes");
+  }
   // Mid-application, plan cards only when the customer asks for other plans.
   if (name === "show_plan_cards" && (APPLY_STAGES.includes(stage) || stage === "F") && !tapped && !asksForPlans(text)) {
     return no("the customer is applying for a plan; show other plans only if they ask for them");
@@ -117,12 +124,17 @@ export function stageGate(s: Session, name: string, text: string, tapped: boolea
   return null;
 }
 
+export function callbackWanted(s: Session, text: string): boolean {
+  return asksForPerson(text) || distressed(text) || acceptsCallbackOffer(text, s.lastReply)
+    || Object.values(s.reuploads ?? {}).some((n) => n >= 2);
+}
+
 export function ageOf(s: Session): number | null {
   return s.dob ? ageFrom(s.dob) : null;
 }
 
 // Cards that show the customer's own saved data (spec.yaml personal_data_widgets): only after mobile OTP.
-export const PERSONAL_DATA_CARDS = new Set(["form", "upload", "extracted", "review", "tracker"]);
+export const PERSONAL_DATA_CARDS = new Set(["form", "upload", "extracted", "review", "tracker", "offer"]);
 
 export function personalCardAllowed(s: Session, kind: string): boolean {
   return !PERSONAL_DATA_CARDS.has(kind) || s.verified;

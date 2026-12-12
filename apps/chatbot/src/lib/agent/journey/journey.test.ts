@@ -60,6 +60,24 @@ describe("stage", () => {
 });
 
 describe("stage gate", () => {
+  it("books a callback only when the customer wants one", () => {
+    const gate = (text: string, patch: Partial<Session> = {}) => stageGate(session({ goal: "protection", ...patch }), "request_human_callback", text, false);
+    // The KB gold set's five: product and service questions the knowledge base answers.
+    for (const q of [
+      "SBI Life ka toll free customer service number kya hai aur ye kab available hai?",
+      "SBI Life - Retire Smart Plus का टोल-फ्री कस्टमर केयर नंबर क्या है और सेवा का समय क्या है?",
+      "In SBI Life - Saral Pension, can I cancel or change the nomination in my policy?",
+      "SBI Life - Smart Platina Young Achiever me kya main maturity payout ko ek lump sum mein le sakta hoon?",
+      "Main Smart Shield Plus policy ki complaint ya grievance kaise register karun?",
+    ]) expect(gate(q)?.refused, q).toBe(true);
+    for (const q of [
+      "Talk to a human", "Human advisor se baat karein", "मानव सलाहकार से बात करें", "मानवी सल्लागाराशी बोला", "மனித ஆலோசகருடன் பேசுங்கள்",
+      "Can someone call me tomorrow?", "kisi advisor se baat karni hai", "मुझे किसी व्यक्ति से बात करनी है", "My father passed away last week",
+    ]) expect(gate(q), q).toBeNull();
+    expect(gate("haan please", { lastReply: "Hum is par pakka nahi hain. Kya aap chahenge ki SBI Life advisor aapko call kare?" })).toBeNull();
+    expect(gate("haan please", { lastReply: "Smart Shield Plus aapke liye sahi hai. Aage badhein?" })?.refused).toBe(true);
+    expect(gate("ok", { reuploads: { id: 2 } })).toBeNull();
+  });
   it("refuses submit before review", () => {
     const r = stageGate(session({ goal: "protection" }), "submit_application", "submit it", false);
     expect(r?.refused).toBe(true);
@@ -164,8 +182,28 @@ describe("cards", () => {
   });
 });
 
+describe("annuity quotes", () => {
+  it("quotes a single purchase price and the pension it buys at the sales guide's age-60 rates", async () => {
+    const s = session({ ...known(session()), dob: "1960-07-26", goal: "retirement" });
+    const r = await run(s, "get_indicative_quote", { product_id: "smart-annuity-plus", cover: 3000000, term_years: 10 }, turn("30 lakh"));
+    expect(r.result.purchase_price_single_premium).toBe(3000000);
+    const pay = (r.result.annuity_payouts_at_age_60_rates as Record<string, { yearly: number; monthly: number }>);
+    expect(pay.life.yearly).toBe(233490); // 77,826 per 10 lakh in the sales guide
+    expect(pay.life_rop.monthly).toBe(16038);
+    expect(r.result.indicative_premium_yearly).toBeUndefined();
+  });
+});
+
 describe("ranking follows the playbook", () => {
   const rank = (p: Partial<Session>, goal: "protection" | "savings" | "child" | "retirement") => rankPlans(session(p), goal);
+  it("retirement: guaranteed savings when years away and low risk, annuity when close", () => {
+    // Smoke J08-02: 45, retiring in 10 years, wants guaranteed monthly income, can pay 60,000 a year.
+    const far = rank({ dob: "1981-03-24", riskAppetite: "low", horizonYears: 10 }, "retirement");
+    expect(far?.best).toBe("smart-platina-plus");
+    expect(far?.alternative).toBe("smart-annuity-plus");
+    expect(rank({ dob: "1966-01-01", riskAppetite: "low", horizonYears: 2 }, "retirement")?.best).toBe("smart-annuity-plus");
+    expect(rank({ dob: "1990-01-01", riskAppetite: "high", horizonYears: 25 }, "retirement")?.best).toBe("retire-smart-plus");
+  });
   it("market-linked first only for high risk and a long horizon", () => {
     expect(rank({ dob: "1992-01-01", riskAppetite: "high", horizonYears: 15 }, "savings")?.best).toBe("ewealth-plus");
     expect(rank({ dob: "1981-01-01", riskAppetite: "medium", horizonYears: 15 }, "savings")?.best).toBe("smart-platina-plus");

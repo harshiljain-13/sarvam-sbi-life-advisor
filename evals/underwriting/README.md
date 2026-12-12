@@ -58,8 +58,15 @@ or weight), UW-MED-03 (a typed condition no rule recognises) and UW-OCC-02 (a ty
 list). The last two mean the engine never approves on free text it cannot read.
 
 **After the fixes** (173 cases): 0 unsafe approvals, 100% referral recall, 0 over-referrals, live-change test passes.
-One outcome is still too lenient: "दिल की बीमारी" (heart disease typed in Hindi) is referred to a person instead of
-declined. The 12 fresh cases were written after the word-list fixes, to check whether those fixes generalise. They did not:
+One outcome was still too lenient: "दिल की बीमारी" (heart disease typed in Hindi) was referred to a person instead of
+declined. Fixed 2026-12-12 (Harshil's go): Hindi/Hinglish heart phrases ("दिल की/का/के", "dil ki/ka", "हार्ट", stent,
+angioplasty) now count as a heart condition; 185/185 outcomes right. The 12 fresh cases were written after the word-list fixes, to check whether those fixes generalise. They did not:
 word lists missed 6 of the 12 (typos such as "diabities", slang, "CRPF jawan"), all as unsafe approvals. No words
 were added for them. Instead the two free-text rules (UW-MED-03, UW-OCC-02) were added, so text the engine cannot
 read goes to a person. All 6 are now referred, with a "typed in" reason rather than the specific one.
+
+**Document recency** (2026-12-12, 185 cases, `evals/reports/underwriting/20261212-0918.md`): new clause G-DOC-3 and
+rule UW-DOC-03 refer an out-of-date income proof (slip or statement more than 3 calendar months old, or a Form 16 / ITR
+behind the latest assessment year). 12 new cases test the edges (exactly 3 months is current, 4 is not; AY 2025-26 is
+behind from 15 June 2026). All 12 pass; overall still 0 unsafe approvals and the same one too-lenient case. The
+document's own printed date reaches the engine as `documentPeriod` or `assessmentYear` on the income document.
