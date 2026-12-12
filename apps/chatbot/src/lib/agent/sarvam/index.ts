@@ -22,7 +22,7 @@ import { personalCardAllowed } from "../journey/stage";
 //    `disha-advisor` agent, which answers from the SBI Life knowledge base and shows cards only through its
 //    function tools (./tools.ts), which run here against this session and enforce the card contract.
 
-const APPLICATION_WORD = /\b(application|app|aavedan|avedan|submitted|proposal)\b|आवेदन|अर्ज|விண்ணப்ப/i;
+const APPLICATION_WORD = /\b(application|app|aavedan|avedan|submitted|proposal|registered)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|ऐप्लिकेशन|रजिस्टर्ड|नोंदणीकृत|விண்ணப்ப|பதிவு/i;
 const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
 const MAX_TOOL_ROUNDS = 8;
 type Pending = { requestId: string; calls: { toolCallId: string; name: string; arguments: unknown }[] };
@@ -212,7 +212,9 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   const typedText = req.turn.text ?? "";
   const aboutTheirApp = ["submitted", "status"].includes(s.state) || APPLICATION_WORD.test(typedText);
   const changeKind = !tapOf(data) && aboutTheirApp && !["verify", "collect", "documents", "review"].includes(s.state) ? changeAsk(typedText) : null;
-  if (changeKind && !s.verified) {
+  // A registered-mobile change is the exception: the customer may no longer have that number, and an advisor does the
+  // KYC check on a call anyway, so it goes straight to a callback (request_application_change below).
+  if (changeKind && !s.verified && changeKind !== "registered_mobile") {
     (s.turnGuards ??= []).push({ guard: "status", detail: `unverified change ask (${changeKind}): ran the status step in code` });
     yield* deterministic({ ...req, turn: { ...req.turn, data: { ...data, action: "status" } } }, s);
     return;
@@ -264,7 +266,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
 
   // A verified customer asking to change a submitted application: the change request is recorded in code (it never
   // edits the submitted form), and Disha tells them what happened. The live agent version has no tool for it.
-  if (!tap && changeKind && s.verified) {
+  if (!tap && changeKind && (s.verified || changeKind === "registered_mobile")) {
     const args = { change: changeKind, details: turn.text.slice(0, 1000) };
     const r = yield* runTool(s, lang, turn, "request_application_change", args);
     (s.turnGuards ??= []).push({ guard: "change", detail: `change ask (${changeKind}): ran request_application_change in code` });

@@ -98,10 +98,12 @@ export function typedOfferAnswer(text: string, lastReply: string | undefined): "
   return yes ? "accept" : "decline";
 }
 
-const CHANGE_VERB = /\b(change|changed|update|correct|correction|modify|edit|replace|wrong|galat|badal\w*|badlo|sudhar\w*|theek kar\w*|thik kar\w*)\b|बदल|सुधार|गलत|ग़लत|अपडेट|ठीक कर|चेंज|दुरुस्त|மாற்ற|திருத்த|தவறு/i;
+const CHANGE_VERB = /\b(change|changed|update|correct|correction|modify|edit|replace|wrong|increase|decrease|reduce|raise|lower|galat|badal\w*|badlo|badha\w*|ghata\w*|kam kar\w*|sudhar\w*|theek kar\w*|thik kar\w*)\b|बदल|सुधार|गलत|ग़लत|अपडेट|ठीक कर|चेंज|दुरुस्त|बढ़ा|बढा|घटा|कम कर|மாற்ற|திருத்த|தவறு|அதிகரி|குறை/i;
 const WITHDRAW = /\b(withdraw|cancel|wapas le\w*|radd kar\w*)\b|वापस ले|रद्द|मागे घे|திரும்பப் பெற|ரத்து/i;
 // A question about how or when something can be changed is a product question, not a request.
 const HOW_OR_WHEN = /\b(how|kaise|kab|when|later|baad mein|after the policy|in future)\b|कैसे|कब|बाद में|कसे|எப்படி|எப்போது/i;
+// ...unless the customer also says they want it done ("mujhe cover badhana hai, kaise karun?").
+const WANTS_IT = /\b(karna hai|karni hai|karwana hai|chahta|chahti|chahiye|want to|need to|i'?d like|please)\b|करना है|करनी है|करवाना है|चाहता|चाहती|चाहिए|करायचा|करायची|வேண்டும்/i;
 const CHANGE_KINDS: [string, RegExp][] = [
   ["registered_mobile", /\b(mobile|phone)( ?(number|no\.?))?\b|मोबाइल|फ़ोन नंबर|फोन नंबर|மொபைல்|கைபேசி/i],
   ["nominee", /\bnomin\w*|नॉमिनी|नामिनी|नामांकित|வாரிசு|நாமினி/i],
@@ -116,9 +118,9 @@ const CHANGE_KINDS: [string, RegExp][] = [
 // request_application_change takes, or null when the turn is not such a request.
 export function changeAsk(text: string): string | null {
   const t = text.trim();
-  if (!t || HOW_OR_WHEN.test(t)) return null;
-  if (WITHDRAW.test(t) && /\b(application|app|aavedan|avedan|proposal)\b|आवेदन|अर्ज|விண்ணப்ப/i.test(t)) return "withdraw";
+  if (!t || (HOW_OR_WHEN.test(t) && !WANTS_IT.test(t))) return null;
+  if (WITHDRAW.test(t) && /\b(application|app|aavedan|avedan|proposal)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|விண்ணப்ப/i.test(t)) return "withdraw";
   if (!CHANGE_VERB.test(t)) return null;
   for (const [kind, re] of CHANGE_KINDS) if (re.test(t)) return kind;
-  return /\b(application|app|aavedan|avedan|form|details?)\b|आवेदन|अर्ज|फ़ॉर्म|फॉर्म|विवरण|जानकारी|விண்ணப்ப|படிவ/i.test(t) ? "other" : null;
+  return /\b(application|app|aavedan|avedan|form|details?)\b|आवेदन|अर्ज|एप्लीकेशन|एप्लिकेशन|ऐप्लिकेशन|फ़ॉर्म|फॉर्म|विवरण|जानकारी|விண்ணப்ப|படிவ/i.test(t) ? "other" : null;
 }
