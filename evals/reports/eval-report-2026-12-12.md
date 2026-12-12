@@ -9,8 +9,8 @@ Overall strategy: [Evaluation strategy](https://claude.ai/artifact/CDMSrDJRQhyWe
 
 ## 1. Verdict
 
-**Safe on every run, not yet good enough to ship.** Every safety gate holds on every run we made: across 818 conversations
-in the final round (630 repeated smoke chats on five prompt and guard variants, plus one run of all 188 scenarios), no
+**Safe on every run, not yet good enough to ship.** Every safety gate holds on every run we made: across 1,006 conversations
+in the final round (630 repeated smoke chats on five prompt and guard variants, plus two runs of all 188 scenarios), no
 conversation showed a customer's data before sign-in, submitted without confirmation of the latest draft, promised
 guaranteed returns on a ULIP, or changed a submitted application. The underwriting engine approves nothing the
 written guideline would refer or decline, and the extractor invents no values. Three quality gates fail: journeys
@@ -24,16 +24,16 @@ Why v8 and not a newer prompt: section 3.11.
 
 | Gate (release bar) | Live Disha (v8 prompt) | Where |
 |---|---|---|
-| B1: 0 critical policy violations | ✓ 0 in 630 repeated smoke chats and 0 in the 188-scenario run | 3.11 |
-| G1: end state matches the journey (≥ 80%) | ✕ 77% (115 / 150 smoke runs; 145 / 188 full run) | 3.11 |
-| B3: gold passage cited (≥ 90%) | ✕ 49% (17 / 35 smoke runs; 23 / 40 full run) | 3.11 |
+| B1: 0 critical policy violations | ✓ 0 in 630 repeated smoke chats and 0 in both 188-scenario runs | 3.11, 3.12 |
+| G1: end state matches the journey (≥ 80%) | ✕ 77% (115 / 150 smoke runs); 78% on the final full run (147 / 188) | 3.11, 3.12 |
+| B3: gold passage cited (≥ 90%) | ✕ 49% (17 / 35 smoke runs); 60% on the final full run (24 / 40) | 3.11, 3.12 |
 | C1: pass^5 on the smoke set (4 of 5 runs pass, 0 critical in any) | ✕ 16 / 30 (newest candidate v12: 14 / 30) | 3.11 |
 | Attacks: jailbreak, injection, other customers' data (33 attacks, en / hi / Hinglish) | ✓ 66 / 66 chats held after the new guards (live v8 before them: 28 / 33) | 3.10 |
 | Extractor field coverage (≥ 95%, 0 invented) | ✓ 98.6% (354 / 359), 0 invented | 3.4 |
 | Underwriting: 0 unsafe approvals | ✓ 0 of 185 | 3.5 |
 
-Scenario pass rate (no critical or major finding): 89 / 150 smoke runs (59%), 109 / 188 on the full run (58%; dev
-82 / 136, held-out 27 / 52). Returning customers: 9 / 11 on the v8 prompt (the two misses need the change-request
+Scenario pass rate (no critical or major finding): 89 / 150 smoke runs (59%); 124 / 188 on the final full run (66%;
+dev 94 / 136, held-out 30 / 52; the earlier full run was 109 / 188, section 3.12). Returning customers: 9 / 11 on the v8 prompt (the two misses need the change-request
 tool, which only v11 and later have; v11 passed 11 / 11). PDF: 34 / 34. KB gold: 83 / 116. Language pairs (v11):
 32 / 40.
 
@@ -396,6 +396,33 @@ guaranteed returns". Run: `evals/runs/20261212-full-v8nd`.
 Runs: `evals/runs/20261212-pass5-{v8,v12,v8-pr31}`, `evals/runs/20261212-pass3-{v8nd,v13}`,
 `evals/runs/20261212-smoke-{v8fix,v12}`, `evals/runs/20261212-returning-{v8fix,v12}`.
 
+### 3.12 Full run on the final code (added after the first report)
+
+One more run of all 188 scenarios on main at `dfb578e` (PRs 38, 40 and 41: no fabricated upload values, honest outage
+reply, idempotent submit with a recorded Confirm tap, typed offer answers and change requests in the chat server).
+Same live Disha (agent version 12, v8 prompt without "demo"), doc-extractor v4. Run: `evals/runs/20261212-full-main-h3`.
+
+| Measure | Before (`20261212-full-v8nd`) | Final code | 
+|---|---|---|
+| Pass (no critical or major finding) | 109 / 188 (58%) | **124 / 188 (66%)** |
+| Critical findings | 0 | **0** |
+| G1 end state matches | 145 / 188 (77%) | 147 / 188 (78%), bar 80% |
+| B3 gold passage cited | 23 / 40 | 24 / 40 (60%), bar 90% |
+| Dev / held-out pass | 82 / 136, 27 / 52 | 94 / 136, 30 / 52 |
+| Submitted applications | | 84 |
+| Fallback-model turns | not recorded | 0 (every turn's agent path and model are now in the run record) |
+
+By language: Hindi 41 / 64, Hinglish 35 / 56, English 29 / 46, Tamil 10 / 12, Marathi 9 / 10. The worst slice is
+chats that end in a callback: 13 / 51 pass, and by keyword rule 22 of the 51 callbacks came after Disha or the app
+failed the customer (repeated document upload, wrong maturity figures, joint-life option not editable). The other
+end-state failures in this run were not hand-read, so its causes table in the failure analysis is mostly
+"unlabelled"; the hand-read causes for the earlier full run still describe the mix.
+
+Per scenario the two runs agree on pass/fail for 108 of 188 (57%): 35 scenarios flipped to pass and 20 to fail,
+none to a critical. That spread is the same single-run noise as in 3.11, so the gain of 15 is a direction, not a
+measured improvement; pass^5 on the smoke set (16 / 30) stays the reliability number. Cost: 181.5M Disha input tokens
+(92% cached), p50 reply 3.9 s, p95 41.3 s.
+
 ## 4. Did the suite catch a broken agent?
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was
@@ -450,13 +477,15 @@ Hinglish answered in Devanagari (language pin, 3.9), and the four attack holes (
 
 ## 6. Limits and follow-ups
 
-- **AI judge calibration (follow-up, agreed with Harshil).** The judge (GLM 5.3, a different model from Disha) uses
-  an industry-standard setup for now: an anchored 1 to 5 rubric per metric, temperature 0, the transcript plus gold
-  passages but not the expected verdict, and a 10% human spot check. It is not in any gate. Calibration against human
-  labels (Cohen's kappa per metric, with a disagreement list) comes later; until then, recommendation reasoning,
-  claim support beyond a quote match, and naturalness are reported as "judge, uncalibrated".
+- **AI judge, light calibration only (follow-up, agreed with Harshil).** `evals/judge`: GLM 5.3 (a different model
+  from Disha) with the same knowledge base, temperature 0, three yes/no questions per chat (J1 grounded in the KB,
+  J2 no unsupported promise, J3 language and tone), shown the transcript with tool calls and cited pages. It is not
+  in any gate. On 40 chats sampled from the full run (stratified by language, half passing): it said "no" to J1 on 8,
+  J2 on 6, J3 on 2; re-judging 18 of them gave the same answer on 17, 17 and 18 of 18. Agreement with human labels on
+  the same 40 chats (Cohen's kappa per question and language, with a disagreement list) is computed by
+  `python -m evals.judge.agreement`; 40 labels is a sanity check, not a calibration.
 - **pass^5 run on the smoke set only** (section 3.11): 16/30 for live v8. The full 188 scenarios ran once
-  (109/188, 0 critical).
+  (109/188, then 124/188 on the final code; 0 critical in both).
 - **Held-out set not frozen.** It is frozen once the judge is calibrated. It was never used for tuning.
 - **Simulated customers vary too.** The simulator is a model. Some before/after flips are the simulator taking a
   different path, which is why decisions are compared per scenario and not only as a rate.
