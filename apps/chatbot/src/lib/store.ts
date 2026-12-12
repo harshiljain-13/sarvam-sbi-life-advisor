@@ -17,10 +17,18 @@ export type Application = {
   status: AppStatus;
   history: { status: AppStatus; at: string }[];
   customerReason?: string;
-  infoRequest?: { items: string[]; message: string } | null;
+  infoRequest?: InfoRequest | null;
   lastMessage?: string | null;
   details: Record<string, string>;
   dob: string;
+};
+
+// What the underwriter asked for: documents (kind "info") or an answer to a lower-cover offer ("counter_offer").
+export type InfoRequest = {
+  items: string[];
+  message: string;
+  kind?: "info" | "counter_offer";
+  offer?: { sumAssured: number; premium: number; previousCover: number } | null;
 };
 
 export type Customer = { mobile: string; name: string; dob: string; city?: string; lang?: Lang };
@@ -89,6 +97,8 @@ export type Session = {
   freshConversation?: boolean;
   // A section edited from the review card goes straight back to review once saved.
   returnToReview?: boolean;
+  // A lower-cover offer shown in this chat and not answered yet (from the backend's offer, never the model).
+  openOffer?: { applicationId: string; offeredCover: number; premium: number; previousCover: number };
 };
 
 type DB = {

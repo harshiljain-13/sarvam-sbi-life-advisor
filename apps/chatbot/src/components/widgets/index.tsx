@@ -12,6 +12,7 @@ import { UploadWidget } from "./UploadWidget";
 import { ExtractedCheck } from "./ExtractedCheck";
 import { ReviewCard } from "./ReviewCard";
 import { StatusTracker } from "./StatusTracker";
+import { OfferCard } from "./OfferCard";
 
 type P = { widget: Widget; lang: Lang; sid: string; active: boolean; onAnswer: (turn: UserTurn, label: string) => void };
 
@@ -29,5 +30,6 @@ export function WidgetView(p: P) {
     case "extracted": return <ExtractedCheck {...p} widget={w} />;
     case "review": return <ReviewCard {...p} widget={w} />;
     case "tracker": return <StatusTracker {...p} widget={w} />;
+    case "offer": return <OfferCard {...p} widget={w} />;
   }
 }

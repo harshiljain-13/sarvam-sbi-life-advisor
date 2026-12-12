@@ -43,7 +43,7 @@ export type Detail = QueueRow & {
   version: number;
   confirmed_version: number | null;
   product_kind: string;
-  info_request: { kind?: "counter_offer"; offer?: Offer; items: string[]; message: string; requested_at: string; by: string; answered_at?: string; reply?: string } | null;
+  info_request: { kind?: "counter_offer"; offer?: Offer; items: string[]; message: string; requested_at: string; by: string; answered_at?: string; reply?: string; offer_response?: "accepted" | "declined" } | null;
   picked_up_at: string | null;
   decided_at: string | null;
   documents: { id: number; doc_type: string; label: string; filename: string; extracted: Extracted[]; created_at: string }[];

@@ -157,6 +157,8 @@ def customer_reply(db: Session, app: Application, text: str, actor: str) -> Appl
     """Customer answered a request for more info. Re-run underwriting and put the case back in the queue."""
     if app.status != m.AWAITING_CUSTOMER:
         raise HTTPException(409, "No information was requested")
+    if (app.info_request or {}).get("kind") == "counter_offer":
+        raise HTTPException(409, "This is an offer: answer it with accept or decline")
     req = dict(app.info_request or {})
     req["answered_at"] = now().isoformat()
     if text:
@@ -166,6 +168,26 @@ def customer_reply(db: Session, app: Application, text: str, actor: str) -> Appl
                  actor_name=app.customer.name or actor, after={"reply": text[:200] if text else None})
     db.flush()
     run_underwriting(db, app)
+    move(app, m.UNDERWRITING_DONE)
+    return app
+
+
+def customer_offer_response(db: Session, app: Application, accept: bool, actor: str) -> Application:
+    """Customer accepted or declined a lower-cover offer. The case goes back to the underwriter, who approves at the
+    offered cover (apply_offer) after an acceptance, or decides again after a decline. Terms change only then."""
+    req = dict(app.info_request or {})
+    if app.status != m.AWAITING_CUSTOMER or req.get("kind") != "counter_offer" or not req.get("offer"):
+        raise HTTPException(409, "There is no open offer on this application")
+    offer = req["offer"]
+    req["answered_at"] = now().isoformat()
+    req["offer_response"] = "accepted" if accept else "declined"
+    req["reply"] = (f"Accepted the offer: cover {messages.fmt_amount(offer['sum_assured'])} at about Rs {int(offer['premium']):,} a year"
+                    if accept else f"Declined the offer of {messages.fmt_amount(offer['sum_assured'])}; wants the original cover reviewed")
+    app.info_request = req
+    audit.record(db, "customer.offer_accepted" if accept else "customer.offer_declined", "application", app.id,
+                 actor_type="customer", actor_id=actor, actor_name=app.customer.name or actor,
+                 after={"offer_response": req["offer_response"], "sum_assured": offer["sum_assured"], "premium": offer["premium"]})
+    db.flush()
     move(app, m.UNDERWRITING_DONE)
     return app
 
@@ -262,9 +284,12 @@ def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note
         offer = offer_for(app)
         if not offer:
             raise HTTPException(409, "No lower cover fits this case")
-    accepted = (app.info_request or {}).get("offer") if apply_offer else None
+    ir = app.info_request or {}
+    accepted = ir.get("offer") if apply_offer else None
     if apply_offer and (action != "approve" or not accepted):
         raise HTTPException(409, "There is no offer on this case to apply")
+    if apply_offer and ir.get("offer_response") != "accepted":
+        raise HTTPException(409, "The customer has not accepted the offer")
     if accepted:
         old = {"sum_assured": app.sum_assured, "premium": app.premium}
         app.sum_assured, app.premium = accepted["sum_assured"], accepted["premium"]
@@ -340,7 +365,10 @@ def customer_view(app: Application) -> dict[str, Any]:
         "history": hist, "dob": app.fields.get("dob") or app.customer.dob or "", "details": app.fields,
         "lang": app.lang,
         "infoRequest": {"items": app.info_request.get("items", []), "message": app.info_request.get("message", ""),
-                        "offer": app.info_request.get("offer")}
+                        "kind": app.info_request.get("kind", "info"),
+                        # Only what the customer may see: never the rule id or the income multiple.
+                        "offer": {"sumAssured": o["sum_assured"], "premium": o["premium"], "previousCover": app.sum_assured}
+                        if (o := app.info_request.get("offer")) else None}
         if app.status == m.AWAITING_CUSTOMER and app.info_request else None,
         "lastMessage": chat[-1].text if chat else None,
     }

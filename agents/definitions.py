@@ -165,6 +165,19 @@ def check_application_status() -> dict:
 
 
 @function_tool
+def respond_to_offer(accept: bool, application_id: str = "") -> dict:
+    """Record the customer's answer to a lower-cover offer from the underwriter (`open_offer` in the context), when
+    they say yes or no in words instead of tapping Accept or Decline on the offer card. Call it only after they
+    clearly said yes or no this turn; if unclear, ask them first. The app checks their words and their verified
+    mobile, and refuses otherwise. Accepting does not approve the application: the underwriter then completes it.
+
+    Args:
+        accept: true if they accepted the offered cover, false if they declined it.
+        application_id: Only if they have more than one open offer.
+    """
+
+
+@function_tool
 def request_human_callback(reason: str) -> dict:
     """Log a callback request so a human SBI Life advisor calls the customer within one working day.
 
@@ -176,7 +189,7 @@ def request_human_callback(reason: str) -> dict:
 DISHA_TOOLS = [
     get_customer_context, save_needs, show_quick_replies, ask_date_of_birth, show_plan_cards, show_comparison,
     show_cover_picker, get_indicative_quote, continue_application, submit_application, check_application_status,
-    request_human_callback,
+    respond_to_offer, request_human_callback,
 ]
 
 

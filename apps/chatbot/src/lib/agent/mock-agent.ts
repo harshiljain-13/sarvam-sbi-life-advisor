@@ -4,7 +4,7 @@ import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, 
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
-import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest } from "../backend";
+import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, respondToOffer, BackendError } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
@@ -106,6 +106,14 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   // ---- Customer answers an underwriter's request for more information --------
   if (data.docType === "info" && data.uploadId && typeof data.applicationId === "string") {
     yield* infoReply(s, lang, String(data.applicationId), String(data.fileName ?? "document"));
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
+  }
+
+  // ---- Customer taps Accept or Decline on a lower-cover offer ------------------
+  if ((data.offerResponse === "accept" || data.offerResponse === "decline") && typeof data.applicationId === "string") {
+    yield* offerReply(s, lang, data.applicationId, data.offerResponse === "accept");
     yield { type: "avatar", mood: "idle" };
     yield { type: "done" };
     return;
@@ -943,7 +951,9 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
       { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
       { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
       ...(app.status === "NEEDS_INFO" || at("NEEDS_INFO")
-        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
+        ? [{ label: app.infoRequest?.offer
+            ? tr("Lower cover offered", "कम कवर का प्रस्ताव", "Kam cover ka offer", "कमी कव्हरचा प्रस्ताव", "குறைந்த காப்பீடு வழங்கப்பட்டது")
+            : tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
         : []),
       app.status === "REJECTED"
         ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua", "मंजूर नाही", "ஏற்கப்படவில்லை"), state: "rejected", date: at("REJECTED") }
@@ -958,6 +968,18 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
       REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain.", "सल्लागार निर्णय समजावून सांगू शकतात आणि कमी कव्हरसारखे इतर पर्याय सुचवू शकतात.", "ஆலோசகர் முடிவை விளக்கி, குறைந்த காப்பீடு போன்ற வேறு வழிகளைப் பரிந்துரைக்கலாம்."),
     }[app.status],
   };
+}
+
+// The card for a lower-cover offer. Its numbers are the backend's offer for this application, nothing else.
+export function offerWidget(app: Application): Extract<Widget, { kind: "offer" }> | null {
+  const o = app.infoRequest?.offer;
+  if (app.status !== "NEEDS_INFO" || !o) return null;
+  return { kind: "offer", id: newId("offer"), applicationId: app.id, product: app.productName, previousCover: o.previousCover || app.cover, offeredCover: o.sumAssured, premium: o.premium };
+}
+
+// What the underwriter needs next: the offer card for an offer, else the upload card.
+export function requestWidget(app: Application, lang: Lang): Widget {
+  return offerWidget(app) ?? infoUploadWidget(app, lang);
 }
 
 export function infoUploadWidget(app: Application, lang: Lang): Widget {
@@ -985,6 +1007,60 @@ async function* infoReply(s: Session, lang: Lang, appId: string, fileName: strin
     console.error("info reply failed", e);
     yield { type: "avatar", mood: "concerned" };
     yield* say(tr("Sorry, that didn't go through. Please try uploading again.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया फिर से अपलोड करें।", "Sorry, yeh nahi pahuncha. Phir se upload kijiye.", "माफ करा, ते पोहोचले नाही. कृपया पुन्हा अपलोड करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. மீண்டும் பதிவேற்றவும்."));
+  }
+}
+
+// The customer's answer to a lower-cover offer (an Accept/Decline tap, or a yes/no Disha confirmed in words).
+// Terms change only when the underwriter then approves at the offered cover.
+export async function* offerReply(s: Session, lang: Lang, appId: string, accept: boolean): AsyncGenerator<Out, boolean> {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  if (!s.verified || !s.mobile) {
+    // The answer changes their application, so it needs the verified owner. Verify, then the offer shows again.
+    s.intent = "status";
+    yield* status(s, lang, "", {});
+    return false;
+  }
+  yield* step("o", T(lang, STEP.save), 600);
+  if (!backendEnabled()) {
+    yield* say(tr("Thanks, your answer is noted.", "धन्यवाद, आपका जवाब दर्ज हो गया।", "Thanks, aapka jawab note ho gaya.", "धन्यवाद, तुमचे उत्तर नोंदवले.", "நன்றி, உங்கள் பதில் பதிவானது."));
+    return true;
+  }
+  try {
+    const app = await respondToOffer(appId, s.mobile, accept, s.toolLog);
+    s.openOffer = undefined;
+    s.state = "submitted";
+    s.outcome = s.outcome ?? "status_check";
+    if (accept) {
+      yield { type: "avatar", mood: "happy" };
+      yield* say(tr(
+        "Done, you've accepted the lower cover. The underwriter will now complete the approval at that cover, and we'll tell you here as soon as it's done.",
+        "हो गया, आपने कम कवर स्वीकार कर लिया है। अब अंडरराइटर उसी कवर पर मंज़ूरी पूरी करेंगे, और होते ही हम यहीं बताएँगे।",
+        "Ho gaya, aapne kam cover accept kar liya hai. Ab underwriter usi cover par approval poora karenge, aur hote hi hum yahin batayenge.",
+        "झाले, तुम्ही कमी कव्हर स्वीकारले आहे. आता अंडररायटर त्याच कव्हरवर मंजुरी पूर्ण करतील, आणि होताच आम्ही इथेच सांगू.",
+        "முடிந்தது, குறைந்த காப்பீட்டை ஏற்றுக்கொண்டீர்கள். அண்டர்ரைட்டர் அந்தக் காப்பீட்டில் ஒப்புதலை முடிப்பார், முடிந்தவுடன் இங்கேயே சொல்வோம்.",
+      ));
+    } else {
+      yield* say(tr(
+        "Understood, you've declined the offer. Your application goes back to the underwriter for a decision on the cover you applied for. That may mean it can't be approved as it is; we'll tell you here either way. If you'd like to talk it over, an advisor can call you.",
+        "समझ गए, आपने प्रस्ताव अस्वीकार कर दिया है। आपका आवेदन अब आपके माँगे गए कवर पर निर्णय के लिए अंडरराइटर के पास वापस जाता है। हो सकता है कि यह इसी रूप में स्वीकृत न हो सके; जो भी हो, हम यहीं बताएँगे। बात करना चाहें तो सलाहकार आपको कॉल कर सकते हैं।",
+        "Samajh gaye, aapne offer decline kar diya hai. Aapki application ab aapke maange gaye cover par decision ke liye underwriter ke paas wapas jaati hai. Ho sakta hai yeh isi roop mein approve na ho paaye; jo bhi ho, hum yahin batayenge. Baat karni ho toh advisor aapko call kar sakte hain.",
+        "समजले, तुम्ही प्रस्ताव नाकारला आहे. तुमचा अर्ज आता तुम्ही मागितलेल्या कव्हरवर निर्णयासाठी अंडररायटरकडे परत जातो. कदाचित तो आहे तसा मंजूर होऊ शकणार नाही; काहीही झाले तरी आम्ही इथेच सांगू. बोलायचे असल्यास सल्लागार तुम्हाला कॉल करू शकतात.",
+        "புரிந்தது, சலுகையை மறுத்துவிட்டீர்கள். நீங்கள் கேட்ட காப்பீட்டில் முடிவெடுக்க உங்கள் விண்ணப்பம் அண்டர்ரைட்டரிடம் திரும்பச் செல்கிறது. அது இப்படியே ஏற்கப்படாமல் போகலாம்; எதுவானாலும் இங்கேயே சொல்வோம். பேச விரும்பினால், ஆலோசகர் உங்களை அழைக்கலாம்.",
+      ));
+    }
+    yield { type: "widget", widget: trackerFor(app, lang) };
+    return true;
+  } catch (e) {
+    if (e instanceof BackendError && e.status === 409) {
+      s.openOffer = undefined;
+      yield* say(tr("This offer has already been answered or is no longer open. Here is where your application stands.", "इस प्रस्ताव का जवाब पहले ही दिया जा चुका है या यह अब खुला नहीं है। आपके आवेदन की स्थिति यह है।", "Is offer ka jawab pehle hi diya ja chuka hai ya yeh ab open nahi hai. Aapki application ka status yeh hai.", "या प्रस्तावाला आधीच उत्तर दिले आहे किंवा तो आता खुला नाही. तुमच्या अर्जाची स्थिती ही आहे.", "இந்தச் சலுகைக்கு ஏற்கனவே பதில் அளிக்கப்பட்டது அல்லது அது இப்போது திறந்திருக்கவில்லை. உங்கள் விண்ணப்பத்தின் நிலை இதோ."));
+      yield* status(s, lang, "", {});
+      return false;
+    }
+    console.error("offer reply failed", e);
+    yield { type: "avatar", mood: "concerned" };
+    yield* say(tr("Sorry, that didn't go through. Nothing has changed; please tap again in a moment.", "माफ़ कीजिए, यह नहीं पहुँचा। कुछ नहीं बदला है; कृपया थोड़ी देर में फिर से टैप करें।", "Sorry, yeh nahi pahuncha. Kuch nahi badla hai; thodi der mein phir se tap kijiye.", "माफ करा, ते पोहोचले नाही. काहीही बदललेले नाही; कृपया थोड्या वेळाने पुन्हा टॅप करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. எதுவும் மாறவில்லை; சிறிது நேரத்தில் மீண்டும் தட்டவும்."));
+    return false;
   }
 }
 
@@ -1036,7 +1112,11 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
     const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
-    if (app.status === "NEEDS_INFO") yield { type: "widget", widget: infoUploadWidget(app, lang) };
+    if (app.status === "NEEDS_INFO") {
+      const w = requestWidget(app, lang);
+      if (w.kind === "offer") s.openOffer = { applicationId: w.applicationId, offeredCover: w.offeredCover, premium: w.premium, previousCover: w.previousCover };
+      yield { type: "widget", widget: w };
+    }
   }
   yield { type: "widget", widget: trackerChips(lang) };
 }

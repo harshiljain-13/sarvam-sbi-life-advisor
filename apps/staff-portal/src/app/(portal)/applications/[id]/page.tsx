@@ -209,7 +209,11 @@ function CaseView({ d, reload }: { d: Detail; reload: () => void }) {
                     {firstName(d)} replied {ago(d.info_request.answered_at)}
                   </b>
                   {d.info_request.kind === "counter_offer" && d.info_request.offer ? (
-                    <> and accepted the offer of {inr(d.info_request.offer.sum_assured)}.</>
+                    d.info_request.offer_response === "declined" ? (
+                      <> and declined the offer of {inr(d.info_request.offer.sum_assured)}. They want the original cover decided.</>
+                    ) : (
+                      <> and accepted the offer of {inr(d.info_request.offer.sum_assured)}.</>
+                    )
                   ) : (
                     <>
                       {" "}

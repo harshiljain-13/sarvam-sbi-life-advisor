@@ -28,6 +28,7 @@ const DETERMINISTIC_KEYS = ["mobile", "otp", "changeMobile", "lookupAppId", "for
 function isDeterministic(data: Record<string, unknown>): boolean {
   if (DETERMINISTIC_KEYS.some((k) => data[k] !== undefined)) return true;
   if (data.docType === "info") return true;
+  if (data.offerResponse !== undefined) return true;
   if (data.action === "resume") return true;
   return false;
 }

@@ -10,7 +10,9 @@ import { compareCard, coverCard, plansCard, rankPlans } from "../cards";
 import { allowedTools, asksForPlans, missingBeforeQuote, missingFacts, personalCardAllowed, stageGate, stageOf } from "../journey/stage";
 import { collectNumbers } from "../journey/guards";
 import { factsFor, productsNamed } from "../journey/product-facts";
-import { acceptsCompareOffer, asksToCompare } from "./intents";
+import { acceptsCompareOffer, acceptsOffer, asksToCompare, declinesOffer } from "./intents";
+import { backendEnabled, listApplications } from "../../backend";
+import { offerReply } from "../mock-agent";
 
 // Executors for disha-advisor's function tools (declared in agents/definitions.py). They run here, in the chat
 // server, against the customer's own session: the customer is always `s`, never something the model passes in.
@@ -128,6 +130,9 @@ export function context(s: Session, lang: Lang, customerText = "") {
       : null,
     consent: p ? (s.consentVersion !== undefined && s.consentVersion === s.draft.version ? "confirmed" : "not_confirmed") : null,
     submitted_application: s.submittedId ?? null,
+    open_offer: s.openOffer
+      ? { application_id: s.openOffer.applicationId, applied_cover: s.openOffer.previousCover, offered_cover: s.openOffer.offeredCover, indicative_premium_yearly: s.openOffer.premium }
+      : null,
     product_facts: inPlay.size ? factsFor(inPlay) : null,
   };
 }
@@ -387,6 +392,31 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     s.intent = "status";
     const r = yield* flow(s, t, status(s, lang, "", {}));
     return { verified: s.verified, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text };
+  },
+
+  // The customer's yes or no to a lower-cover offer, typed instead of tapped. It changes their application, so:
+  // verified owner only, an offer must be open on their own application, and their own words this turn must say
+  // yes (or no). The model's `accept` alone is never enough.
+  async *respond_to_offer(s, lang, a, t) {
+    const accept = bool(a.accept);
+    if (accept === undefined) return { error: "accept must be true (they said yes) or false (they said no)" };
+    if (t.cards.length) return refuse(`a ${t.cards[0]} card is already on screen this turn`);
+    if (!s.verified || !s.mobile) return refuse("the mobile number is not verified; call check_application_status, which asks for OTP and shows the offer card");
+    if (!backendEnabled()) return { status: "no_open_offer" };
+    if (!t.tapped && !(accept ? acceptsOffer(t.text) : declinesOffer(t.text))) {
+      return refuse(`the customer's own words this turn do not clearly say ${accept ? "yes" : "no"} to the offer; ask them to confirm, or to tap Accept or Decline on the offer card`);
+    }
+    const open = (await listApplications(s.mobile, s.toolLog)).filter((x) => x.status === "NEEDS_INFO" && x.infoRequest?.offer);
+    const want = str(a.application_id);
+    const app = want ? open.find((x) => x.id === want) : open.length === 1 ? open[0] : undefined;
+    if (!open.length) { s.openOffer = undefined; return { status: "no_open_offer", note: "There is no open offer on their applications. Say so; do not change anything." }; }
+    if (!app) return { error: "more than one open offer: pass application_id", open_offers: open.map((x) => x.id) };
+    s.intent = "status";
+    const r = yield* flow(s, t, offerReply(s, lang, app.id, accept));
+    return {
+      status: r.ret === true ? (accept ? "accepted" : "declined") : "not_saved", application_id: app.id, shown_to_customer: r.shown_to_customer, ui_text: r.ui_text,
+      note: accept ? "Say the underwriter now completes the approval at the offered cover. Do not say it is approved yet." : "Say the underwriter decides on the original cover, which may not be approvable; offer a callback if they want to talk it over.",
+    };
   },
 
   async *request_human_callback(s, _lang, a) {
