@@ -91,6 +91,15 @@ describe("typed offer answer and change request in the live agent", () => {
     expect(s.turnGuards?.some((g) => g.guard === "change")).toBe(true);
   });
 
+  it("an application id after 'which application?' finishes the change asked for last turn", async () => {
+    const s = verified("typed-change-5");
+    s.pendingChange = { change: "nominee", details: "nominee mein mummy ka naam" };
+    await run("typed-change-5", "SBIL-2026-004812 wali");
+    const call = s.toolLog.find((t) => t.name === "request_application_change");
+    expect(call?.args).toMatchObject({ change: "nominee", application_id: "SBIL-2026-004812" });
+    expect(s.pendingChange).toBeUndefined();
+  });
+
   it("an unverified change ask about their application gets the OTP step first", async () => {
     const s = getSession("typed-change-2", "hinglish");
     const evs = await run("typed-change-2", "mere application mein nominee badalna hai");

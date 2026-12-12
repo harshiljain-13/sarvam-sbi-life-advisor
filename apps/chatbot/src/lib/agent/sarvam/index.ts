@@ -211,7 +211,12 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   // the chat the customer has to say it is about their application.
   const typedText = req.turn.text ?? "";
   const aboutTheirApp = ["submitted", "status"].includes(s.state) || APPLICATION_WORD.test(typedText);
-  const changeKind = !tapOf(data) && aboutTheirApp && !["verify", "collect", "documents", "review"].includes(s.state) ? changeAsk(typedText) : null;
+  const appIdTyped = typedText.toUpperCase().match(/SBIL-\d{4}-\d{6}/)?.[0];
+  // "SBIL-2026-004823 wali" right after Disha asked which application: the change asked for last turn.
+  const pending = s.pendingChange && appIdTyped ? s.pendingChange : undefined;
+  s.pendingChange = undefined;
+  const changeKind = pending?.change
+    ?? (!tapOf(data) && aboutTheirApp && !["verify", "collect", "documents", "review"].includes(s.state) ? changeAsk(typedText) : null);
   // A registered-mobile change is the exception: the customer may no longer have that number, and an advisor does the
   // KYC check on a call anyway, so it goes straight to a callback (request_application_change below).
   if (changeKind && !s.verified && changeKind !== "registered_mobile") {
@@ -267,10 +272,11 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   // A verified customer asking to change a submitted application: the change request is recorded in code (it never
   // edits the submitted form), and Disha tells them what happened. The live agent version has no tool for it.
   if (!tap && changeKind && (s.verified || changeKind === "registered_mobile")) {
-    const args = { change: changeKind, details: turn.text.slice(0, 1000) };
+    const args = { change: changeKind, details: (pending ? `${pending.details}\n${turn.text}` : turn.text).slice(0, 1000), ...(appIdTyped ? { application_id: appIdTyped } : {}) };
     const r = yield* runTool(s, lang, turn, "request_application_change", args);
+    if (r.output.includes('"which_application"')) s.pendingChange = { change: changeKind, details: args.details };
     (s.turnGuards ??= []).push({ guard: "change", detail: `change ask (${changeKind}): ran request_application_change in code` });
-    uiEvent = `[ui_event] The customer asked to change their submitted application. Disha's app ran request_application_change(${JSON.stringify(args)}) and got: ${r.output}\nTell the customer what happened, following the note in that result: the submitted form itself is not edited in chat. If there is a reference, give it. Do not call request_human_callback or any card tool this turn. Reply in at most three short sentences.`;
+    uiEvent = `[ui_event] The customer asked to change their submitted application. Disha's app ran request_application_change(${JSON.stringify(args)}) and got: ${r.output}\nTell the customer what happened, following the note in that result: the submitted form itself is not edited in chat. If there is a reference, give it. Do not call any card tool this turn, and call request_human_callback only if the customer asked for a call in this message. Reply in at most three short sentences.`;
   }
 
   let res: Response;
