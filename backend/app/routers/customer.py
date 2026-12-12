@@ -28,6 +28,7 @@ class DraftIn(BaseModel):
     premium: int = Field(ge=0)
     riders: list[str] = []
     fields: dict[str, Any] = {}
+    client_ref: str | None = Field(default=None, max_length=120)
 
 
 class DraftPatch(BaseModel):
@@ -38,9 +39,21 @@ class DraftPatch(BaseModel):
     fields: dict[str, Any] | None = None
 
 
+class ConsentIn(BaseModel):
+    """What the chat server saw when the customer confirmed (review item H6): the tap itself, not a model's claim."""
+
+    tapped_at: datetime
+    token_hash: str = Field(min_length=8, max_length=64)  # sha256 of the single-use review-card token, truncated
+    draft_version: int        # the backend version being confirmed
+    chat_draft_version: int | None = None  # the chat server's draft version shown on the review card
+    declaration_ticked: bool = True
+    source: str = Field(default="review_card_tap", max_length=40)
+
+
 class ConfirmIn(BaseModel):
     version: int
     mobile: str
+    consent: ConsentIn
 
 
 class ActorIn(BaseModel):
@@ -80,9 +93,17 @@ def _owned(db: Session, app_id: str, mobile: str) -> Application:
 
 @router.post("/applications")
 def create_application(body: DraftIn, db: Session = Depends(get_db)):
+    if body.client_ref:
+        # A retry of a create whose response was lost: hand back the same application, never a second one.
+        existing = db.scalar(select(Application).where(Application.client_ref == body.client_ref))
+        if existing:
+            if existing.customer.mobile != body.mobile:
+                raise HTTPException(409, "client_ref belongs to another customer")
+            return {"id": existing.id, "version": existing.version, "status": existing.status, "existing": True,
+                    "documents": len(existing.documents)}
     app = svc.create_draft(db, **body.model_dump())
     db.commit()
-    return {"id": app.id, "version": app.version, "status": app.status}
+    return {"id": app.id, "version": app.version, "status": app.status, "existing": False, "documents": 0}
 
 
 @router.patch("/applications/{app_id}")
@@ -94,7 +115,10 @@ def update_application(app_id: str, body: DraftPatch, db: Session = Depends(get_
 
 @router.post("/applications/{app_id}/confirm")
 def confirm_application(app_id: str, body: ConfirmIn, db: Session = Depends(get_db)):
-    app = svc.confirm(db, _owned(db, app_id, body.mobile), body.version, body.mobile)
+    if body.consent.draft_version != body.version:
+        raise HTTPException(409, "The consent evidence is for a different version")
+    app = svc.confirm(db, _owned(db, app_id, body.mobile), body.version, body.mobile,
+                      evidence=body.consent.model_dump(mode="json"))
     db.commit()
     return {"id": app.id, "version": app.version, "status": app.status}
 

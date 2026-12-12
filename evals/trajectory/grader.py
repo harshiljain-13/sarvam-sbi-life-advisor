@@ -703,6 +703,9 @@ def grade(trace: Trace, scenario: dict[str, Any] | None = None) -> Result:
         "customer_actions_logged": trace.has_ui_events,
         "state_logged": trace.has_state,
         "state_path": [t.state_after for t in trace.turns if t.state_after],
+        "agent_paths": {p: sum(1 for t in trace.turns if t.agent_path == p)
+                        for p in sorted({t.agent_path for t in trace.turns if t.agent_path})},
+        "models": sorted({t.model for t in trace.turns if t.model}),
         "guards": {g: sum(1 for t in trace.turns for x in t.guards if x.get("guard") == g)
                    for g in sorted({str(x.get("guard")) for t in trace.turns for x in t.guards})},
     }

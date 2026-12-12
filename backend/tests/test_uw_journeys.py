@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from .conftest import SVC
+from .conftest import SVC, consent
 
 SPEC = yaml.safe_load((Path(__file__).resolve().parents[2] / "evals" / "underwriting" / "journeys.yaml").read_text())
 DEFAULTS = SPEC["defaults"]
@@ -61,7 +61,7 @@ def create(client, j: dict, n: int) -> str:
         label = "Form 16" if j.get("form16_ay_behind") is not None else "Salary slip"
         client.post(f"/v1/applications/{app_id}/documents", headers=SVC,
                     json={"mobile": mobile, "doc_type": "income", "label": label, "extracted": extracted})
-    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": mobile}).status_code == 200
+    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": mobile, "consent": consent(version)}).status_code == 200
     r = client.post(f"/v1/applications/{app_id}/submit", headers=SVC, json={"mobile": mobile})
     assert r.status_code == 200, r.text
     return app_id

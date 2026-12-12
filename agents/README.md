@@ -4,7 +4,7 @@ Agents as code for the SBI Life advisor demo (`sarvam-agents-client` 0.8.1).
 
 | Agent | Model | Tools | Used by |
 |---|---|---|---|
-| `disha-advisor` | `sarvam-105b` (fallback `deepseekv4.1-flash-1017`) | KB `sbi-life-products` + 12 function tools, every built-in off (no web search) | chatbot, `AGENT_MODE=sarvam` |
+| `disha-advisor` | `sarvam-105b` (fallback `deepseekv4.1-flash-1017`) | KB `sbi-life-products` + 14 function tools in code (live v12: 12, without `respond_to_offer` and `request_application_change`), every built-in off (no web search) | chatbot, `AGENT_MODE=sarvam` |
 | `doc-extractor` | `deepseekv4.1-flash-1017` (vision) | none, structured output `ExtractionResult` (the eval contract in `evals/extraction/schema.py`) | chatbot uploads |
 | `uw-assistant` | `deepseekv4.1-flash-1017` | none, structured output `CaseBrief` | backend, `UW_ASSIST_MODE=sarvam` |
 

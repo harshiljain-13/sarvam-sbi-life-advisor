@@ -59,6 +59,9 @@ export type BackendApp = Application & {
 
 export type ExtractedDoc = { doc_type: string; label: string; filename?: string; extracted: { key: string; label: string; value: string; confidence: number; customer_value?: string }[] };
 
+// draft_version is filled in with the backend version being confirmed; chat_draft_version is the chat draft the card showed.
+export type ConsentEvidence = { tapped_at: string; token_hash: string; chat_draft_version: number; declaration_ticked: boolean; source: string };
+
 export async function submitApplication(
   input: {
     mobile: string;
@@ -71,22 +74,38 @@ export async function submitApplication(
     riders: string[];
     fields: Record<string, string>;
     docs: ExtractedDoc[];
+    // Idempotency key (chat session + confirmed draft version): a retry after a lost response gets the same
+    // application back instead of a second one (review item M1).
+    clientRef: string;
+    // The customer's Confirm tap as this server saw it; stored in the backend audit log (review item H6).
+    consent: ConsentEvidence;
   },
   log?: ToolLog[],
 ): Promise<BackendApp> {
-  return tool(log, "create_application", { product_id: input.productId, sum_assured: input.cover, confirm_token: "***" }, async () => {
-    const created = await call<{ id: string; version: number }>("/v1/applications", {
+  return tool(log, "create_application", { product_id: input.productId, sum_assured: input.cover, confirm_token: "***", client_ref: input.clientRef }, async () => {
+    const created = await call<{ id: string; version: number; status: string; existing?: boolean; documents?: number }>("/v1/applications", {
       method: "POST",
       json: {
         mobile: input.mobile, lang: input.lang, session_id: input.sessionId, product_id: input.productId,
         sum_assured: Math.round(input.cover), term: input.term, premium: Math.round(input.premium), riders: input.riders, fields: input.fields,
+        client_ref: input.clientRef,
       },
     });
-    for (const d of input.docs) {
-      await call(`/v1/applications/${created.id}/documents`, { method: "POST", json: { mobile: input.mobile, ...d } });
+    if (created.existing && !["draft", "confirmed"].includes(created.status)) {
+      // Already submitted by an earlier attempt whose response was lost: return that application as it stands.
+      const mine = await call<BackendApp[]>(`/v1/customers/${input.mobile}/applications`);
+      const found = mine.find((a) => a.id === created.id);
+      if (found) return found;
+    }
+    if (!created.existing || !created.documents) {
+      for (const d of input.docs) {
+        await call(`/v1/applications/${created.id}/documents`, { method: "POST", json: { mobile: input.mobile, ...d } });
+      }
     }
     // Consent is bound to the exact version the customer saw; the backend refuses submit otherwise.
-    await call(`/v1/applications/${created.id}/confirm`, { method: "POST", json: { version: created.version, mobile: input.mobile } });
+    if (created.status !== "confirmed") {
+      await call(`/v1/applications/${created.id}/confirm`, { method: "POST", json: { version: created.version, mobile: input.mobile, consent: { ...input.consent, draft_version: created.version } } });
+    }
     return call<BackendApp>(`/v1/applications/${created.id}/submit`, { method: "POST", json: { mobile: input.mobile } });
   });
 }

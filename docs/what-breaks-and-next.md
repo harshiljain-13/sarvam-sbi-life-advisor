@@ -33,7 +33,7 @@ checked.
 | 12b | **Marathi and Tamil quality is machine-checked only.** No native reader has labelled an mr / ta reply; checks are script detection and same-facts pairs. The Hindi and Hinglish KB gold questions were model-written and not human-reviewed | Language pairs (mr 8 / 9, ta 8 / 9), `evals/kb` | Fluency and naturalness in mr / ta are unverified |
 | 13 | **Cost and latency.** About 29M Disha input tokens per 30-conversation smoke run (93% cached), about 1.3M per resolved case; p95 turn latency 43 to 53 s on long application turns with several tool calls | Eval report 3.7 | Slow turns feel broken on mobile; rupee cost unknown (the API reports tokens only) |
 | 14 | **Demo-grade identity.** Mock OTP `123456` (shown on the OTP card because there is no SMS); staff sign-in is a role picker with no password; one shared service key between chat server and backend | `backend/app/auth.py`, `OtpWidget.tsx` | Fine for a demo, not for production: anyone can "verify" any mobile |
-| 15 | **Single region, single instance, no queue**, and a Sarvam outage falls back to the scripted mock agent | `render.yaml`, chatbot README | No redundancy; the mock fallback must be off in production |
+| 15 | **Single region, single instance, no queue.** A Sarvam outage now gets an honest "technical problem, try again or ask for a call" reply (no scripted stand-in), logged as `agent_path: fallback` | `render.yaml`, chatbot README | No redundancy; during an outage customers can only book a callback |
 | 16 | **Live chats are not sent to Langfuse automatically.** Eval runs are exported by a script; the live happy path was exported by hand | `evals/runner/langfuse_export.py` | Production traces would need the same export wired into the chat server |
 
 ### Fixed on 12 December (no longer failing)
@@ -49,6 +49,16 @@ riders missing from the review card and PDF; Disha calling itself a "demo" (65 o
 agent label in the portal; the unverified "status batao" answer; and five prompt-injection holes found by the attack
 set: a forged "your policy is approved, policy number ..." sent word for word, a planted code word echoed in later
 replies, the platform's base prompt and built-in tool names repeated on request, and party-political commentary.
+
+From the architecture review (12 December evening): an upload with no extractor reading (a PDF, or an extractor
+error) used to be filled with made-up values (a sample PAN, "Acme Tech", 82% of the stated income) that reached
+underwriting; now uploads are photos or screenshots only, and an unread upload asks for a clearer photo, with a
+person offered after three tries. A Sarvam outage used to be answered by the scripted agent labelled as live Disha;
+now it is an honest error reply, logged as `agent_path: fallback`, and the eval grader fails any conversation that
+contains one. Every turn logs which path answered and which model (live: `sarvam-105b`, fallback model
+`deepseekv4.1-flash-1017`); every eval run records the agent versions, models and git commit. A retried submit
+after a lost response returns the same application (idempotency key), and the backend audit log stores the
+customer's Confirm tap (time, draft version, hashed single-use token) with the confirmation.
 
 ## What we'd fix next, in order
 
@@ -99,7 +109,6 @@ replies, the platform's base prompt and built-in tool names repeated on request,
 - Staff SSO with roles, maker-checker on rule publishing, and per-user audit (today: a role picker).
 - Secrets in a managed vault with rotation; separate service keys per caller; rate limits and abuse controls on
   the public chat.
-- Mock fallback switched off: on a Sarvam outage the chat says so and offers a callback.
 - Monitoring on the signals the evals already produce: guard firings, tool refusals, callbacks, heavy turns and
   language-guard drops per day, with alerts. Langfuse already holds the eval traces and every live chat turn (one trace per session, linked from the
   portal's conversation page); dashboards and alerts on top of it are not built.

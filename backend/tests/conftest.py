@@ -61,8 +61,13 @@ def new_application(client, *, mobile="9876543210", lang="hi", fields=None, sum_
     return app_id, r.json()["version"]
 
 
+def consent(version):
+    """Review-card tap evidence, as the chat server sends it with a confirm."""
+    return {"tapped_at": "2026-12-12T10:00:00+00:00", "token_hash": "a1b2c3d4e5f60718", "draft_version": version}
+
+
 def submit(client, app_id, version, mobile="9876543210"):
-    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": mobile}).status_code == 200
+    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": mobile, "consent": consent(version)}).status_code == 200
     r = client.post(f"/v1/applications/{app_id}/submit", headers=SVC, json={"mobile": mobile})
     assert r.status_code == 200, r.text
     return r.json()

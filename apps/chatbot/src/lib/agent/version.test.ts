@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { agentVersion, MOCK_AGENT_VERSION, resetAgentVersionCache } from "./version";
+import { agentModel, agentVersion, MOCK_AGENT_VERSION, resetAgentVersionCache } from "./version";
 
 const env = { ...process.env };
 afterEach(() => {
@@ -40,5 +40,15 @@ describe("agentVersion", () => {
     const f = vi.fn();
     expect(await agentVersion(f as unknown as typeof fetch)).toBe("disha-advisor v8");
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it("reads the model from the live version's agent.json", async () => {
+    process.env.AGENT_MODE = "sarvam";
+    process.env.SARVAM_DISHA_AGENT_ID = "01ABC";
+    process.env.SARVAM_DISHA_AGENT_VERSION = "12";
+    const cfg = { model: "sarvam-105b", fallback: ["deepseekv4.1-flash-1017"] };
+    const f = vi.fn(async () => ok({ version: 12, files: [{ path: "AGENT.md", data: "#" }, { path: "agent.json", data: JSON.stringify(cfg) }] }));
+    expect(await agentModel(f as unknown as typeof fetch)).toBe("sarvam-105b (fallback deepseekv4.1-flash-1017)");
+    expect(String((f.mock.calls[0] as unknown[])[0])).toContain("/v2/agents/01ABC/versions/12");
   });
 });
