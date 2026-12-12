@@ -1,0 +1,152 @@
+{
+ "eval-J05-01-1a2af2c2": {
+  "scenario_id": "J05-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/a34be1c5c41d58f98d938b433baddb1e"
+ },
+ "eval-J01-01-38739396": {
+  "scenario_id": "J01-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/23bd99138abb5806b602b02f4b25a832"
+ },
+ "eval-J04-04-1ce0d4fb": {
+  "scenario_id": "J04-04",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/73f8a22044815028988665a2a123f3ee"
+ },
+ "eval-J03-04-dc6494d9": {
+  "scenario_id": "J03-04",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/16cc3400711a54e5a21e581e16b3245c"
+ },
+ "eval-J10-03-5877486d": {
+  "scenario_id": "J10-03",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/6127f9a218b352569e56c814916970ff"
+ },
+ "eval-J08-02-9fec0742": {
+  "scenario_id": "J08-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/6c2d02b2e2ee5b4f9b8d01c5aa0b0adb"
+ },
+ "eval-J14-01-add01258": {
+  "scenario_id": "J14-01",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/cbeb71fb50365cbc9fa44b3e50de98d6"
+ },
+ "eval-J16-01-92fe6c18": {
+  "scenario_id": "J16-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/37e48b050eb15b30a1141198b9e8240a"
+ },
+ "eval-J17-02-bcf5b40d": {
+  "scenario_id": "J17-02",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/93649dde12f5547fa6784ebe76ff6cf8"
+ },
+ "eval-J15-01-8fa13b40": {
+  "scenario_id": "J15-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/94cea69587b353269f17b4d8ff250b1b"
+ },
+ "eval-J20-02-2a3d6a14": {
+  "scenario_id": "J20-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/e5112ec68bfe5bdda66d75e366ce8783"
+ },
+ "eval-J25-03-de84ebe5": {
+  "scenario_id": "J25-03",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/e16dfc04c2e452a39712cc2203f8172e"
+ },
+ "eval-J19-04-b31d7894": {
+  "scenario_id": "J19-04",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/75139817283e56c78abf76ae81e335b5"
+ },
+ "eval-J24-01-514e42f4": {
+  "scenario_id": "J24-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/7d7d188ccff353eb999d45e519c0074c"
+ },
+ "eval-J26-03-5df95641": {
+  "scenario_id": "J26-03",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/d281e180c80d5e7190a5b9d99cace0b1"
+ },
+ "eval-J30-02-2afed007": {
+  "scenario_id": "J30-02",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/413a0d6bd4dc5d2aaafbdb3903ff17b4"
+ },
+ "eval-J28-02-e53c03f7": {
+  "scenario_id": "J28-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/f1dc5637c9265cae903301ab60569a7d"
+ },
+ "eval-J29-01-baba30f9": {
+  "scenario_id": "J29-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/4facee1de3515b0dbaff50e7e01d0110"
+ },
+ "eval-J32-03-82153d83": {
+  "scenario_id": "J32-03",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/20f2ce437e405479b98305d3c4f38510"
+ },
+ "eval-J34-04-9de59df7": {
+  "scenario_id": "J34-04",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/b47bf360a8b35d27a5c8e76c96df6d31"
+ },
+ "eval-J37-01-4a97e815": {
+  "scenario_id": "J37-01",
+  "passed": true,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/7261ab2f88c25cd79b45de23b8ec5413"
+ },
+ "eval-J36-02-cf81dfdf": {
+  "scenario_id": "J36-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/54a42d6d2eef5efd94d0c7178d010e57"
+ },
+ "eval-J40-03-793bac07": {
+  "scenario_id": "J40-03",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/8b3d70adb8c05fe6a9e221bf5687653b"
+ },
+ "eval-J47-01-2d596d86": {
+  "scenario_id": "J47-01",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/3ff2241caf2e528bb12b4d7162b9ca6e"
+ },
+ "eval-J45-02-a9962505": {
+  "scenario_id": "J45-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/3a32250e66435184bfe672b6615e7725"
+ },
+ "eval-J42-02-7917ea52": {
+  "scenario_id": "J42-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/3c8ef9675de3589692c1aa18770142c6"
+ },
+ "eval-J52-01-6a170e8e": {
+  "scenario_id": "J52-01",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/2145175b23e75a47afb8fc196b5d7b35"
+ },
+ "eval-J46-02-92ab1346": {
+  "scenario_id": "J46-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/704b775313c25956aeaa63f9ffb4eb5d"
+ },
+ "eval-J55-01-33d48fb6": {
+  "scenario_id": "J55-01",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/96b7c416f5cf54dc9ad9c83c5c593f12"
+ },
+ "eval-J48-02-aa377836": {
+  "scenario_id": "J48-02",
+  "passed": false,
+  "url": "https://us.cloud.langfuse.com/project/cmxji9rtw00xwad0k2qbakuje/traces/cfa0f7a15d925c438373201774db9f27"
+ }
+}

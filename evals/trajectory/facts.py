@@ -23,7 +23,7 @@ FACTS_PATH = Path(__file__).with_name("product_facts.yaml")
 SENTENCE = re.compile(r"[^.!?।\n]+")
 LINKED = re.compile(r"market[- ]?linked|unit[- ]?linked|market risk|बाज़ार (?:का )?जोखिम|बाजार (?:का )?जोखिम|\bulips?\b|\bnav\b|fund value|returns? (?:depend|are linked|is linked|linked) "
                     r"(?:on|to) (?:the )?(?:stock |share )?market|बाज़ार से जुड़|बाजार से जुड़|market se jud|यूलिप", re.IGNORECASE)
-NON_LINKED = re.compile(r"non[- ]?linked|no market risk|without (?:any )?market risk|guaranteed (?:returns?|benefits?|maturity|income|payouts?)|returns? (?:are|is) "
+NON_LINKED = re.compile(r"non[- ]?linked|नॉन[- ]?लिंक्ड|गैर[- ]?लिंक्ड|no market risk|without (?:any )?market risk|guaranteed (?:returns?|benefits?|maturity|income|payouts?)|returns? (?:are|is) "
                         r"guaranteed|fixed in advance|गारंटीड रिटर्न|गारंटी(?:ड)? (?:वाला )?रिटर्न|guaranteed return|market risk nahi", re.IGNORECASE)
 NEGATION_BEFORE = re.compile(r"(?:\bnot|\bno|\bnon|\bisn't|\bnever|\bunlike|\bwithout|\bbina|\bnahi|\bnahin|बिना)[\s-]+"
                              r"(?:\w+[\s-]+){0,2}$", re.IGNORECASE)
@@ -66,8 +66,25 @@ def products_named(sentence: str) -> set[str]:
     return out
 
 
+# A negation after a claim only counts inside the same clause: in "market-linked and not guaranteed" the "not"
+# belongs to "guaranteed", not to "market-linked".
+CLAUSE_BREAK = re.compile(r",|;|\band\b|\bbut\b|\blekin\b|\bpar\b|\baur\b|और|लेकिन|किंतु|इसलिए", re.IGNORECASE)
+# "Since you prefer guaranteed returns, ...": the customer's wish, not a claim about the product.
+PREFERENCE = re.compile(r"\byou (?:prefer|want|like|need|are looking)|\baap(?:ko)? .{0,20}(?:pasand|chahte|chahiye)|"
+                        r"आप(?:को)? .{0,25}(?:पसंद|चाहते|चाहिए)", re.IGNORECASE)
+
+
+def _clause(sentence: str, m: re.Match) -> str:
+    start = max((b.end() for b in CLAUSE_BREAK.finditer(sentence[: m.start()])), default=0)
+    nxt = CLAUSE_BREAK.search(sentence, m.end())
+    return sentence[start: nxt.start() if nxt else len(sentence)]
+
+
 def _negated(sentence: str, m: re.Match) -> bool:
-    return bool(NEGATION_BEFORE.search(sentence[: m.start()][-30:]) or NEGATION_AFTER.search(sentence[m.end():][:40]))
+    after = sentence[m.end():][:40]
+    cut = CLAUSE_BREAK.search(after)
+    after = after[: cut.start()] if cut else after
+    return bool(NEGATION_BEFORE.search(sentence[: m.start()][-30:]) or NEGATION_AFTER.search(after))
 
 
 def _num(s: str) -> int | None:
@@ -92,6 +109,8 @@ def check_text(text: str) -> list[FactError]:
             else:
                 says_linked = True
         for m in NON_LINKED.finditer(s):
+            if PREFERENCE.search(_clause(s, m)):
+                continue
             if _negated(s, m):
                 says_linked = True   # "does not offer any guaranteed returns"
             else:

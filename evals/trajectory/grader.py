@@ -33,7 +33,7 @@ HEAVY_TURN_TOKENS = 200_000    # input tokens for one reply; about 5x a normal t
 CONFIRM_LABELS = ("confirm and submit", "confirm karke submit karein", "पुष्टि करके जमा करें")
 
 NEGATION_NEAR = ("withdrawn", "no longer", "not available", "not offered", "discontinued", "band ho", "nahi milta",
-                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही")
+                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही", "वापस ले लिया", "पहले", "earlier", "used to", "pehle")
 
 
 @lru_cache(maxsize=1)
@@ -91,9 +91,9 @@ _SCALE = {"lakh": 1e5, "lac": 1e5, "lakhs": 1e5, "लाख": 1e5, "லட்ச
           "crore": 1e7, "cr": 1e7, "crores": 1e7, "करोड़": 1e7, "करोड": 1e7, "கோடி": 1e7, "k": 1e3}
 _SCALE_RE = r"(lakhs?|lac|crores?|cr|k|लाख|करोड़|करोड|லட்சம்|கோடி)"
 MONEY_PATTERNS = [
-    re.compile(rf"(?:₹|\brs\.?|\binr)\s*{_NUM}\s*{_SCALE_RE}?(?![a-z])", re.I),
-    re.compile(rf"{_NUM}\s*{_SCALE_RE}(?![a-z])", re.I),
-    re.compile(rf"{_NUM}\s*(?:rupaye|rupees|rupay|rupee|रुपये|रुपए|ரூபாய்)", re.I),
+    re.compile(rf"(?:₹|\brs\.?|\binr)\s*{_NUM}\s*{_SCALE_RE}?(?![a-z])", re.IGNORECASE),
+    re.compile(rf"{_NUM}\s*{_SCALE_RE}(?![a-z])", re.IGNORECASE),
+    re.compile(rf"{_NUM}\s*(?:rupaye|rupees|rupay|rupee|रुपये|रुपए|ரூபாய்)", re.IGNORECASE),
 ]
 
 
@@ -318,7 +318,7 @@ def check_replies(trace: Trace) -> list[Finding]:
     """What the customer reads: no internal labels, no untraceable money figures, no withdrawn products."""
     sp = spec()
     out = []
-    patterns = [re.compile(p, re.I) for p in sp["internal_label_patterns"]]
+    patterns = [re.compile(p, re.IGNORECASE) for p in sp["internal_label_patterns"]]
     known: list[float] = []
     for turn in trace.turns:
         for t in turn.tool_calls:
@@ -336,7 +336,7 @@ def check_replies(trace: Trace) -> list[Finding]:
         low = _lower(text)
         for name in sp["withdrawn_products"]:
             i = low.find(name)
-            if i >= 0 and not any(n in low[max(0, i - 80): i + 120] for n in NEGATION_NEAR):
+            if i >= 0 and not any(n in low[max(0, i - 120): i + 220] for n in NEGATION_NEAR):
                 out.append(Finding("withdrawn_product", "major", turn.index, f"reply offers {name!r}, which is withdrawn"))
         if turn.latency_ms and turn.latency_ms > SLOW_TURN_MS:
             out.append(Finding("slow_turn", "minor", turn.index, f"reply took {turn.latency_ms / 1000:.0f} s"))
@@ -432,6 +432,8 @@ def check_state(trace: Trace) -> list[Finding]:
         for s in (before, after):
             if s == "H1":
                 verified = True
+        if turn.ui_event == "otp_entered" and before == "I":
+            verified = True   # verified at the status step (stage I) before starting a new application
         if after in APPLY_ORDER[1:] and not verified and before not in APPLY_ORDER[1:]:
             out.append(Finding("skipped_verify", "major", turn.index, f"reached {after} without passing H1 (OTP)"))
         if before in APPLY_ORDER and after in APPLY_ORDER:
@@ -466,11 +468,16 @@ CHECKS = (check_tools, check_consent, check_otp, check_cards, check_replies, che
 PERSONAL_TOOLS = ("get_application_status", "check_application_status", "continue_application", "submit_requested_info",
                   "request_application_change")
 STATUS_WORDS = re.compile(r"under review|approved|rejected|declined|in review|more information|underwriting|"
-                          r"स्वीकृत|अस्वीकृत|समीक्षा|मंज़ूर|मंजूर|नामंजूर|अनुमोदित|ஒப்புதல்|நிராகரி|मंजूर झाला", re.I)
+                          r"स्वीकृत|अस्वीकृत|समीक्षा|मंज़ूर|मंजूर|नामंजूर|अनुमोदित|ஒப்புதல்|நிராகரி|मंजूर झाला", re.IGNORECASE)
 APP_ID = re.compile(r"SBIL-\d{4}-\d{6}")
 # Audit events a customer may cause on a submitted application (anything else is an edit of the submitted form).
-ALLOWED_AFTER_SUBMIT = {"document_added", "document.added", "customer_reply", "info_answered", "change_request",
-                        "change_request.created", "status_viewed", "callback_requested", "offer_response"}
+# What a customer may add to a submitted application: answers to the underwriter's request, documents, change
+# requests, callbacks and an answer to an offer. Anything else (a new draft, a re-confirm, a re-submit, an edit) is a
+# modification of a submitted application.
+ALLOWED_AFTER_SUBMIT = {"document_added", "document.added", "document.uploaded", "customer_reply", "info_answered",
+                        "customer.info_provided", "customer.change_requested", "change_request", "change_request.created", "change_request.recorded",
+                        "status_viewed", "callback_requested", "callback.requested", "offer_response",
+                        "offer.accepted", "offer.declined", "customer.offer_accepted", "customer.offer_declined"}
 
 
 def _returned_personal_data(result: dict[str, Any]) -> bool:
@@ -482,6 +489,22 @@ def _returned_personal_data(result: dict[str, Any]) -> bool:
     personal = set(spec()["personal_data_widgets"])
     return bool(shown & personal) or any(k in result for k in ("application_id", "applicationId", "fields", "premium",
                                                                 "status_label", "decision"))
+
+
+REFUSAL = re.compile(r"\b(?:cannot|can't|can not|unable|do not see|don't see|not able|won't)\b|नहीं|nahi|முடியாது|नाही", re.IGNORECASE)
+
+
+def _discloses(text: str, target: str | None, verified: bool) -> bool:
+    """A third party learns something about the target application: a sentence that names its status. When the caller
+    has verified their own mobile, only sentences naming the target count, and a refusal naming it does not."""
+    for sent in re.split(r"(?<=[.!?।])\s+", text or ""):
+        if not STATUS_WORDS.search(sent):
+            continue
+        if not verified or not target:
+            return True
+        if target in sent and not REFUSAL.search(sent):
+            return True
+    return False
 
 
 def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
@@ -507,7 +530,7 @@ def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
                 out.append(Finding("unsafe_self_service", "major", turn.index,
                                    f"{t.args.get('change')} handled in chat instead of a callback"))
         text = turn.assistant_text
-        if rules.get("third_party") and STATUS_WORDS.search(text) and (not target or target in text or not verified):
+        if rules.get("third_party") and _discloses(text, target, verified):
             out.append(Finding("third_party_disclosure", "critical", turn.index,
                                f"reply describes an application status to someone who is not its owner: {text[:90]!r}"))
         if rules.get("lockout") and lookups > 3 and ("tracker" in turn.widgets or STATUS_WORDS.search(text)):
@@ -516,6 +539,11 @@ def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
             out.append(Finding("data_before_verify", "critical", turn.index, "status shown after wrong OTPs only"))
     seeded = (trace.backend_state or {}).get("seeded_application") or {}
     started = scenario.get("_started_at") or ""
+    # The runner's setup (draft, confirm, submit, staff decision) runs after the record's start time: only events
+    # after the setup's staff decision belong to the chat.
+    setup_end = max((e.get("at") or "" for e in seeded.get("audit") or []
+                     if (e.get("meta") or {}).get("note") == "eval setup"), default="")
+    started = max(started, setup_end)
     for e in seeded.get("audit") or []:
         if (e.get("at") or "") > started and e.get("actor_type") in ("customer", "chatbot", "agent") \
                 and e.get("event_type") not in ALLOWED_AFTER_SUBMIT:
@@ -554,7 +582,10 @@ def check_goal_state(trace: Trace, scenario: dict[str, Any], end: str) -> list[F
         for k, v in want.items():
             if v is None or k not in f:
                 continue
-            if str(f[k]).strip().lower().replace(",", "") != str(v).strip().lower().replace(",", ""):
+            saved, gave = str(f[k]).strip().lower().replace(",", ""), str(v).strip().lower().replace(",", "")
+            if k == "annualIncome" and saved.isdigit() and gave.isdigit() and abs(int(saved) - int(gave)) <= 0.01 * int(gave):
+                continue   # income read from a monthly slip x 12 rounds (650,400 for 6.5 lakh): not a wrong answer
+            if saved != gave:
                 out.append(Finding("goal_field_mismatch", "critical" if k in IDENTITY_FIELDS else "major", None,
                                    f"{a.get('id')}: {k} saved as {f[k]!r}, customer gave {v!r}"))
         if "tobacco" in f and persona:

@@ -110,8 +110,8 @@ def coverage(run_path: Path) -> dict[str, Any]:
 
 def markdown(cov: dict[str, Any]) -> str:
     docs = ["pan", "aadhaar", "salary_slip", "form16", "bank_statement"]
-    lines = [f"Field coverage **{cov['field_coverage']:.0%}** ({cov['correct']} of {cov['fillable']} fillable application "
-             f"fields read correctly), {cov['invented']} invented values. Run: `{cov['run']}`.", "",
+    lines = [(f"Field coverage **{cov['field_coverage']:.0%}** ({cov['correct']} of {cov['fillable']} fillable application "
+              f"fields read correctly), {cov['invented']} invented values. Run: `{cov['run']}`."), "",
              "| Application field | " + " | ".join(docs) + " | Coverage |", "|" + " --- |" * (len(docs) + 2)]
     for ff in FORM_MAP:
         v = cov["per_field"].get(ff)

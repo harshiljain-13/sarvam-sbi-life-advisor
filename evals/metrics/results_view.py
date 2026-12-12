@@ -121,7 +121,9 @@ def inventory(card: dict[str, Any]) -> str:
         return "<p>No critical or major findings.</p>"
     rows = "".join(
         f"<tr><td><b>{e(i['cause'])}</b><div class='muted'>{e(i['metric'])}</div></td><td class='num'>{len(i['scenarios'])}</td>"
-        f"<td>{', '.join(f'{e(k)} ×{v}' for k, v in i['checks'].items())}</td>"
+        f"<td>{', '.join(f'{e(k)} ×{v}' for k, v in i['checks'].items())}"
+        + ("".join(f"<div class='muted'>{e(s)}: “{e(q)}”</div>" for s, q in (i.get('quotes') or {}).items()) if i.get("quotes") else "")
+        + "</td>"
         f"<td>{' '.join(f'<a class=chip href=#s-{e(s)}>{e(s)}</a>' for s in i['scenarios'])}</td></tr>"
         for i in card["inventory"])
     return ("<table class='list'><tr><th>Cause</th><th>Scenarios</th><th>Checks that fired</th><th>Which</th></tr>"
