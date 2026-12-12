@@ -1,0 +1,27 @@
+{
+  "run_id": "20261212-returning-v12-routes2",
+  "set": "RU-08,RU-09,RU-01,RU-07,RU-11c",
+  "repeat": 1,
+  "scenarios": 11,
+  "dataset": "returning_customers.jsonl",
+  "dataset_hash": "ff5d9af40161b0db",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 12,
+    "doc-extractor": 4
+  },
+  "max_turns": 16,
+  "started_at": "2026-12-12T20:22:19.476841+00:00",
+  "ended_at": "2026-12-12T20:25:08.832558+00:00",
+  "usage": {
+    "disha_input": 2374157,
+    "disha_cached": 2145888,
+    "disha_output": 55244,
+    "sim_input": 1312688,
+    "sim_output": 12999
+  },
+  "end_reasons": {
+    "max_turns": 1,
+    "customer_left": 10
+  }
+}
