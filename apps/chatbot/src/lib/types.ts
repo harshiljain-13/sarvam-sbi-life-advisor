@@ -89,4 +89,6 @@ export type AvatarMood = "idle" | "listening" | "thinking" | "speaking" | "happy
 
 export type UserTurn = { text: string; data?: Record<string, unknown>; widgetId?: string };
 
-export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean };
+// `fresh`: the customer's screen shows no earlier messages (a new tab, a reload or New chat), so this turn starts
+// a new conversation on the server.
+export type ChatRequest = { sessionId: string; lang: Lang; turn: UserTurn; resume?: boolean; fresh?: boolean };

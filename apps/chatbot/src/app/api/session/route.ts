@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { db, appsFor } from "@/lib/store";
+import { db, appsFor, isVerified } from "@/lib/store";
 import { byId } from "@/lib/products";
 import { hydrate } from "@/lib/persist";
 import { backendEnabled, listApplications } from "@/lib/backend";
@@ -16,7 +16,8 @@ export async function GET(req: NextRequest) {
   const latest = apps.at(-1);
   return Response.json({
     returning: true,
-    name: cust?.name?.split(" ")[0] ?? "",
+    // No name before OTP: anyone using this browser sees this screen.
+    name: isVerified(s) ? (cust?.name?.split(" ")[0] ?? "") : "",
     draft: draft ? { product: byId(draft.productId ?? "")?.name ?? "", progress: draft.progress } : null,
     latest: latest ? { id: latest.id, product: latest.productName, status: latest.status } : null,
   });

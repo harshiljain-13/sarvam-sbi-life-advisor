@@ -125,19 +125,48 @@ function seed(): DB {
 
 export const db: DB = g.__dishaDb ?? (g.__dishaDb = seed());
 
+function freshSession(id: string, lang: Lang): Session {
+  return {
+    id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
+    draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
+    confirmTokens: new Map(), usedTokens: new Set(), docs: [], toolLog: [], fails: 0, lastActive: Date.now(),
+  };
+}
+
 export function getSession(id: string, lang: Lang): Session {
   let s = db.sessions.get(id);
   if (!s) {
-    s = {
-      id, lang, state: "greet", shortlisted: [], otpAttempts: 0, verified: false,
-      draft: { riders: [], fields: {}, version: 0, step: "", progress: 0 }, formStep: 0, uploads: [],
-      confirmTokens: new Map(), usedTokens: new Set(), docs: [], toolLog: [], fails: 0, lastActive: Date.now(),
-    };
+    s = freshSession(id, lang);
     db.sessions.set(id, s);
   }
   s.lang = lang;
   s.lastActive = Date.now();
   return s;
+}
+
+// OTP before personal data, across visits. The chat screen does not restore an old transcript, so a session that
+// outlives its screen (a new tab, a reload, a shared computer) must not carry the earlier chat into the new one:
+// a turn sent from an empty screen starts a new conversation that keeps only the mobile number (so a saved draft
+// can be resumed after a fresh OTP) and forgets every answer, the OTP verification and the Sarvam conversation.
+export const OTP_TTL_MS = 30 * 60 * 1000;
+
+export function startNewConversation(s: Session): void {
+  const keep = { id: s.id, lang: s.lang, mobile: s.mobile };
+  for (const k of Object.keys(s) as (keyof Session)[]) delete (s as Partial<Session>)[k];
+  Object.assign(s, freshSession(keep.id, keep.lang), keep.mobile ? { mobile: keep.mobile } : {});
+}
+
+// A verification older than OTP_TTL_MS of inactivity lapses: the next personal step asks for a new OTP.
+export function expireVerification(s: Session, now = Date.now()): boolean {
+  if (!s.verified || now - (s.lastActive ?? 0) <= OTP_TTL_MS) return false;
+  s.verified = false;
+  s.pendingMobile = undefined;
+  s.otpAttempts = 0;
+  return true;
+}
+
+export function isVerified(s: Session | undefined, now = Date.now()): boolean {
+  return !!s?.verified && now - (s.lastActive ?? 0) <= OTP_TTL_MS;
 }
 
 export function issueConfirmToken(sessionId: string, version: number): string | null {
