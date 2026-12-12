@@ -494,16 +494,49 @@ async function* verify(s: Session, lang: Lang, text: string, data: Record<string
     return;
   }
   if (data.lookupAppId) {
+    // Application IDs are sequential, so this fallback is rate-limited (3 wrong tries, then 15 minutes, counted
+    // here per chat and by the backend per ID) and shows the stage only: no PDF, no staff message, no actions.
+    // Everything else needs the OTP on the registered mobile.
+    const paused = () => tr(
+      "For your security, lookups by application ID are paused for 15 minutes after 3 tries that didn't match. You can verify with the OTP on your registered mobile instead.",
+      "आपकी सुरक्षा के लिए, 3 बार जानकारी मेल न खाने पर आवेदन ID से खोज 15 मिनट के लिए रुकी है। आप अपने रजिस्टर्ड मोबाइल पर OTP से सत्यापित कर सकते हैं।",
+      "Aapki security ke liye, 3 baar details match na hone par application ID se search 15 minute ke liye ruki hai. Aap registered mobile par OTP se verify kar sakte hain.",
+      "तुमच्या सुरक्षेसाठी, 3 वेळा माहिती न जुळल्याने अर्ज ID ने शोध 15 मिनिटांसाठी थांबवला आहे. तुम्ही नोंदणीकृत मोबाइलवरील OTP ने पडताळू शकता.",
+      "உங்கள் பாதுகாப்புக்காக, 3 முறை பொருந்தாததால் விண்ணப்ப ID தேடல் 15 நிமிடங்கள் நிறுத்தப்பட்டுள்ளது. பதிவு செய்த மொபைலில் OTP மூலம் சரிபார்க்கலாம்.",
+    );
+    const otpCard = (): Widget => ({ kind: "otp", id: newId("otp"), demoOtp: DEMO_OTP, purpose: s.intent === "status" ? "status" : "apply" });
+    if ((s.lookupLockedUntil ?? 0) > Date.now()) {
+      (s.turnGuards ??= []).push({ guard: "privacy", detail: "application ID lookup paused in this chat after 3 wrong tries" });
+      yield { type: "avatar", mood: "concerned" };
+      yield* say(paused());
+      yield { type: "widget", widget: otpCard() };
+      return;
+    }
     yield* step("s", T(lang, STEP.status), 600);
-    const app = backendEnabled()
+    const found = backendEnabled()
       ? await lookupApplication(String(data.lookupAppId).toUpperCase(), String(data.dob), s.toolLog)
       : db.applications.get(String(data.lookupAppId).toUpperCase());
+    const app = found === "locked" ? null : found;
     if (app && app.dob === String(data.dob)) {
+      s.lookupFails = 0;
       s.outcome = "status_check";
-      yield* say(tr("Found it. Here's where your application stands.", "मिल गया। यह रहा आपके आवेदन का स्टेटस।", "Mil gaya. Yeh raha aapki application ka status.", "सापडला. तुमच्या अर्जाची सद्यस्थिती ही आहे.", "கிடைத்தது. உங்கள் விண்ணப்பத்தின் நிலை இதோ."));
-      yield { type: "widget", widget: trackerFor(app, lang) };
+      yield* say(tr(
+        "Found it. Here's the stage your application is at. To see the details, the form or anything the underwriter needs, verify your registered mobile.",
+        "मिल गया। आपका आवेदन इस चरण पर है। विवरण, फ़ॉर्म या अंडरराइटर को जो चाहिए वह देखने के लिए अपना रजिस्टर्ड मोबाइल सत्यापित करें।",
+        "Mil gaya. Aapki application is stage par hai. Details, form ya underwriter ko jo chahiye woh dekhne ke liye registered mobile verify kijiye.",
+        "सापडला. तुमचा अर्ज या टप्प्यावर आहे. तपशील, फॉर्म किंवा अंडररायटरला काय हवे ते पाहण्यासाठी नोंदणीकृत मोबाइल पडताळा.",
+        "கிடைத்தது. உங்கள் விண்ணப்பம் இந்த நிலையில் உள்ளது. விவரங்கள், படிவம் அல்லது அண்டர்ரைட்டருக்குத் தேவையானதைப் பார்க்க பதிவு செய்த மொபைலைச் சரிபாருங்கள்.",
+      ));
+      yield { type: "widget", widget: trackerFor(app, lang, { limited: true }) };
       yield { type: "widget", widget: trackerChips(lang) };
       s.state = "submitted";
+    } else if (found === "locked" || (s.lookupFails = (s.lookupFails ?? 0) + 1) >= 3) {
+      s.lookupFails = 0;
+      s.lookupLockedUntil = Date.now() + 15 * 60 * 1000;
+      (s.turnGuards ??= []).push({ guard: "privacy", detail: "application ID lookup locked after 3 wrong tries" });
+      yield { type: "avatar", mood: "concerned" };
+      yield* say(paused());
+      yield { type: "widget", widget: otpCard() };
     } else {
       yield { type: "avatar", mood: "concerned" };
       yield* say(tr("Those details don't match an application. Please check the ID and date of birth.", "यह जानकारी किसी आवेदन से मेल नहीं खाती। कृपया ID और जन्म तिथि जाँचें।", "Yeh details kisi application se match nahi karti. ID aur date of birth check kar lijiye.", "ही माहिती कोणत्याही अर्जाशी जुळत नाही. कृपया ID आणि जन्मतारीख तपासा.", "இந்த விவரங்கள் எந்த விண்ணப்பத்துடனும் பொருந்தவில்லை. ID மற்றும் பிறந்த தேதியைச் சரிபாருங்கள்."));
@@ -941,12 +974,14 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
 // ---------------------------------------------------------------------------
 // Status
 
-export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind: "tracker" }> {
+// `limited`: the customer found the application by ID + date of birth, not OTP. Stage only: no PDF link, no staff
+// message, generic next step.
+export function trackerFor(app: Application, lang: Lang, opts: { limited?: boolean } = {}): Extract<Widget, { kind: "tracker" }> {
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
   return {
-    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`,
+    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: opts.limited ? undefined : `/api/pdf/${app.id}`,
     stages: [
       { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
       { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
@@ -960,7 +995,7 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
         : { label: tr("Approved", "स्वीकृत", "Approved", "मंजूर", "ஏற்கப்பட்டது"), state: app.status === "APPROVED" ? "done" : "todo", date: at("APPROVED") },
       { label: tr("Policy issued", "पॉलिसी जारी", "Policy issued", "पॉलिसी जारी", "பாலிசி வழங்கப்பட்டது"), state: app.status === "APPROVED" ? "current" : "todo" },
     ],
-    next: {
+    next: opts.limited ? tr("Verify your registered mobile with an OTP to see the details and any next step.", "विवरण और अगला कदम देखने के लिए रजिस्टर्ड मोबाइल को OTP से सत्यापित करें।", "Details aur agla step dekhne ke liye registered mobile ko OTP se verify kijiye.", "तपशील आणि पुढची पायरी पाहण्यासाठी नोंदणीकृत मोबाइल OTP ने पडताळा.", "விவரங்களையும் அடுத்த படியையும் பார்க்க பதிவு செய்த மொபைலை OTP மூலம் சரிபாருங்கள்.") : {
       NEEDS_INFO: app.infoRequest?.message ?? tr("The underwriter needs a little more information. You can share it right here.", "अंडरराइटर को थोड़ी और जानकारी चाहिए। आप इसे यहीं भेज सकते हैं।", "Ab underwriter ko thodi aur jaankari chahiye. Aap ise yahin bhej sakte hain.", "अंडररायटरला थोडी आणखी माहिती हवी आहे. तुम्ही ती इथेच पाठवू शकता.", "அண்டர்ரைட்டருக்கு இன்னும் கொஞ்சம் தகவல் தேவை. அதை இங்கேயே பகிரலாம்."),
       SUBMITTED: tr("An underwriter picks it up shortly. Nothing is needed from you right now.", "अंडरराइटर जल्द ही इसे देखेंगे। अभी आपको कुछ नहीं करना है।", "Underwriter jaldi hi ise dekhenge. Abhi aapko kuch nahi karna hai.", "अंडररायटर लवकरच तो पाहतील. आत्ता तुम्हाला काहीही करायचे नाही.", "அண்டர்ரைட்டர் விரைவில் இதை எடுத்துக்கொள்வார். இப்போது உங்களிடமிருந்து எதுவும் தேவையில்லை."),
       UNDER_REVIEW: tr("An underwriter is checking your health answers and income against the cover. This usually takes up to 2 working days. If anything is missing, we'll ask you here.", "अंडरराइटर आपके स्वास्थ्य जवाब और आय को कवर के हिसाब से जाँच रहे हैं। आमतौर पर 2 कार्य-दिवस लगते हैं। कुछ कमी हुई तो यहीं पूछेंगे।", "Underwriter aapke health answers aur income ko cover ke hisaab se check kar rahe hain. Aam taur par 2 working days lagte hain. Kuch missing hua toh yahin poochenge.", "अंडररायटर तुमची आरोग्याची उत्तरे आणि उत्पन्न कव्हरच्या तुलनेत तपासत आहेत. साधारणपणे 2 कामकाजाचे दिवस लागतात. काही कमी असल्यास आम्ही इथेच विचारू.", "அண்டர்ரைட்டர் உங்கள் உடல்நலப் பதில்களையும் வருமானத்தையும் காப்பீட்டுடன் ஒப்பிட்டுப் பார்க்கிறார். பொதுவாக 2 வேலை நாட்கள் ஆகும். ஏதாவது குறைந்தால் இங்கேயே கேட்போம்."),

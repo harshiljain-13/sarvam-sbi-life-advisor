@@ -134,6 +134,7 @@ class Application(Base):
     )
     decisions: Mapped[list["StaffDecision"]] = relationship(order_by="StaffDecision.id", cascade="all, delete-orphan")
     messages: Mapped[list["CustomerMessage"]] = relationship(order_by="CustomerMessage.id", cascade="all, delete-orphan")
+    change_requests: Mapped[list["ChangeRequest"]] = relationship(order_by="ChangeRequest.id", cascade="all, delete-orphan")
 
 
 class ApplicationVersion(Base):
@@ -197,6 +198,28 @@ class CustomerMessage(Base):
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+CHANGE_KINDS = ["cover_or_term", "nominee", "address_or_email", "health", "occupation", "income", "other"]
+# Changes that alter what underwriting assessed: the underwriter must look again before deciding.
+MATERIAL_CHANGES = {"cover_or_term", "health", "occupation", "income"}
+
+
+class ChangeRequest(Base):
+    """A verified customer asked to change a submitted application. The form itself is never edited from the chat:
+    the request waits for the underwriter, who resolves it (request info, decide, or ask for a fresh application)."""
+
+    __tablename__ = "change_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    details: Mapped[str] = mapped_column(Text, default="")
+    material: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | resolved
+    resolution: Mapped[str | None] = mapped_column(Text)
+    resolved_by: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RuleSet(Base):
