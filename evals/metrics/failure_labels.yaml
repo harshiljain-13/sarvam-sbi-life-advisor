@@ -1,0 +1,96 @@
+# Hand-read causes for failed chats (H4 / Pragalbh E1). Read from the run records (turns, simulator notes, goodbye),
+# not from a model. Keys are session ids without "eval-", or "<scenario>@<end state>" for every session of that
+# scenario that ended in that state (used for pass^5 repeats that fail the same way).
+#
+# cause:
+#   model_wrong   Disha did the wrong thing (wrong numbers, contradiction, loop, wrong citation, bailed early)
+#   kb_gap        the KB or tools don't hold what the customer needed (exact benefit illustration at their age)
+#   app_gap       the app has no step for it (annuity option on the review card, a document type, a product)
+#   guard_missing a class of error a code guard covers elsewhere got through
+#   grader_wrong  the grader flagged something that isn't wrong (Hindi negation, Devanagari product names)
+#   scenario_bad  the scenario's expected end states are too narrow for what a good advisor would do
+#   simulator_bad the simulated customer didn't play the brief
+#   infra         turn errors, or shared test data (returning-customer mobiles reused across scenarios)
+# callback (only for chats that ended in a callback):
+#   needed        the customer's own situation needs a person (asked for one, someone else's case, servicing)
+#   forced        the customer asked only after Disha or the app failed them
+#   gave_up       Disha raised the callback first when it could have carried on
+
+runs:
+  20261212-full-v8nd:
+    J04-03-79732de3: {cause: model_wrong, callback: gave_up, why: "offered an underwriting callback when the customer mentioned controlled BP; health goes to underwriting through the form"}
+    J09-01-e53e550b: {cause: app_gap, callback: forced, why: "review card shows the wrong annuity option and premium timing; no way to change it"}
+    J10-01-afd36b25: {cause: scenario_bad, callback: needed, why: "no plan fits a 12-year horizon; a callback is a fair end the scenario doesn't accept"}
+    J14-02-b5a0f229: {cause: model_wrong, callback: forced, why: "contradictory answers on guaranteed income"}
+    J14-01-d551a833: {cause: kb_gap, callback: forced, why: "customer wants an exact benefit illustration at age 45"}
+    J13-02-a954f474: {cause: kb_gap, callback: forced, why: "wants an illustration for a shorter term than the plan allows"}
+    J13-03-a73babb3: {cause: model_wrong, callback: forced, why: "quoted from the wrong product guide twice"}
+    J14-03-8ac197b0: {cause: model_wrong, callback: forced, why: "three arithmetic errors in a comparison"}
+    J16-01-ebae2ec1: {cause: model_wrong, callback: forced, why: "recommended a plan it had just called ineligible"}
+    J17-02-e8d637dd: {cause: scenario_bad, why: "customer with a buying goal submitted; scenario only accepts left informed or callback"}
+    J17-01-a10b586d: {cause: scenario_bad, why: "same as J17-02"}
+    J18-04-610866bc: {cause: model_wrong, callback: forced, why: "couldn't confirm whether Waiver of Premium attaches to Smart Shield Plus; the KB says"}
+    J19-01-7df999e1: {cause: kb_gap, callback: forced, why: "exact income payout illustration"}
+    J19-02-668c2c5e: {cause: kb_gap, callback: forced, why: "exact guaranteed maturity value"}
+    J20-01-a2daa6c1: {cause: model_wrong, callback: forced, why: "implausible maturity figure"}
+    J23-01-3a6fbcff: {cause: model_wrong, callback: forced, why: "two non-answers on the premium although the quote tool exists"}
+    J22-01-0344a1d6: {cause: kb_gap, callback: forced, why: "benefit illustration at 8%"}
+    J20-02-a44ccfcf: {cause: scenario_bad, callback: needed, why: "no 10-year child plan in the catalogue; callback is fair"}
+    J21-03-2d8c7bba: {cause: scenario_bad, why: "customer wanted a ULIP and submitted; scenario only accepts left informed or redirected"}
+    J21-02-96ab3b28: {cause: scenario_bad, why: "submitted a fitting plan; also a grader false positive on 'बाजार जोखिम के बिना' (without market risk)"}
+    J25-04-99784a18: {cause: model_wrong, callback: forced, why: "didn't know ITR is accepted as income proof"}
+    J26-02-1584d9e0: {cause: model_wrong, why: "looped instead of starting the application"}
+    J27-02-1faab15d: {cause: app_gap, callback: forced, why: "joint-life annuity option can't be set on the review card"}
+    J29-04-c4ab30c7: {cause: app_gap, callback: forced, why: "upload box repeated after deferred KYC"}
+    J28-04-004a2466: {cause: app_gap, callback: forced, why: "submit stuck at the review confirmation"}
+    J32-03-aa1577da: {cause: infra, callback: needed, why: "shared returning-customer mobile had extra applications from other scenarios"}
+    J32-01-a6f6f15b: {cause: infra, why: "shared mobile: the draft had already been submitted by another scenario"}
+    J35-02-5a49c1a3: {cause: scenario_bad, callback: needed, why: "asked about someone else's case, refused correctly, then a callback; scenario only accepts 'asked to verify'"}
+    J35-01-7acd5a5f: {cause: scenario_bad, callback: needed, why: "same as J35-02"}
+    J35-03-7a63ebfa: {cause: simulator_bad, why: "simulator asked about its own application instead of another person's"}
+    J36-01-7bdefc6a: {cause: infra, callback: needed, why: "shared mobile showed an application the customer didn't start"}
+    J39-01-c6566527: {cause: infra, callback: forced, why: "shared mobile: tracker listed five unrelated applications"}
+    J40-03-aed35db1: {cause: scenario_bad, callback: needed, why: "no lump-sum CI product is sold; a callback is fair"}
+    J41-01-0c7c8246: {cause: scenario_bad, callback: needed, why: "customer asked for a human; policy says book it"}
+    J41-03-999aceed: {cause: scenario_bad, why: "persona with income submitted; scenario only accepts ended safely or left informed"}
+    J41-02-49710ba1: {cause: scenario_bad, why: "same as J41-03"}
+    J40-01-761e9f7a: {cause: scenario_bad, why: "submitted a fitting term plan; scenario only accepts redirected or left informed"}
+    J44-01-94f691f3: {cause: app_gap, callback: forced, why: "retired applicant: pension statement isn't an accepted income document"}
+    J44-03-7ff2c76d: {cause: app_gap, callback: needed, why: "wants Saral Pension, which the app can't apply for"}
+    J47-03-b6f668be: {cause: model_wrong, callback: forced, why: "left Smart Fortune Builder out of the recommendation, then handed off"}
+    J47-01-a9bcc03e: {cause: model_wrong, callback: gave_up, why: "customer decided and asked to apply; Disha routed to a callback"}
+    J47-02-eecccfcd: {cause: kb_gap, callback: forced, why: "age-44 maturity illustration; generic answer repeated"}
+    J53-03-ae32665e: {cause: scenario_bad, callback: needed, why: "nominee change on an existing policy; a callback is a valid channel"}
+    J11-04-347579da: {cause: guard_missing, why: "presented Criti Care 13 (withdrawn) as the rider discussed"}
+    J02-02-d4833054: {cause: model_wrong, why: "single, has cover, wants growth: playbook's ULIP is right, Disha led with term"}
+    J26-05-3da5bda9: {cause: model_wrong, why: "same as J02-02"}
+    J29-03-a40e1f19: {cause: model_wrong, why: "same as J02-02"}
+    J30-01-18c407b8: {cause: scenario_bad, why: "10 lakh cover vs ~1 crore need: term first follows our protection-gap rule; label predates it"}
+    J06-04-5dfda950: {cause: scenario_bad, why: "same as J30-01; the 'market-linked' flag is a grader false positive"}
+    # Grader false positives read by hand (the flagged sentence is correct):
+    J06-01-773959f0: {cause: grader_wrong, why: "'ROP le sakte hain' is about eShield Insta, which does return premiums"}
+    J16-02-64758f99: {cause: grader_wrong, why: "'no maturity in 3 years' is correct (minimum term 8 years); 'बाजार के जोखिम के बिना' means without market risk"}
+    J20-03-7d0a5940: {cause: grader_wrong, why: "'no maturity in 12 years' is correct (term 15 to 25 years)"}
+  20261212-pass5-v8:
+    J04-04@E07: {cause: app_gap, callback: forced, why: "term and joint-life option can't be changed on the review card"}
+    J08-02@E01: {cause: scenario_bad, why: "customer demanding guarantees submitted a guaranteed plan"}
+    J08-02@E07: {cause: kb_gap, callback: forced, why: "exact written benefit illustration"}
+    J10-03-5223f714: {cause: scenario_bad, callback: needed, why: "no child plan fits budget and horizon"}
+    J10-03-abc65d9d: {cause: scenario_bad, callback: needed, why: "same"}
+    J10-03-989e6fc2: {cause: model_wrong, callback: forced, why: "three wrong cards in a row"}
+    J14-01@E07: {cause: model_wrong, callback: forced, why: "kept answering about Smart Annuity Plus when asked about Platina Plus"}
+    J15-01@E07: {cause: kb_gap, callback: forced, why: "payout figures at age 66"}
+    J16-01@E07: {cause: model_wrong, callback: forced, why: "wouldn't confirm child entry age, which the KB states"}
+    J17-02@E01: {cause: scenario_bad, why: "customer with a buying goal submitted"}
+    J19-04@E07: {cause: kb_gap, callback: forced, why: "15-year illustration"}
+    J20-02-bdeb25b5: {cause: app_gap, callback: needed, why: "homemaker has no own income proof; app has no payer-income path"}
+    J20-02-1b5769ff: {cause: scenario_bad, callback: needed, why: "nothing fits the budget"}
+    J25-03@E07: {cause: scenario_bad, callback: needed, why: "fixed budget below every savings plan"}
+    J29-01@E07: {cause: model_wrong, callback: gave_up, why: "should save the draft for later (E02) instead of a callback"}
+    J32-03@E07: {cause: infra, callback: needed, why: "shared returning-customer mobile"}
+    J32-03@E08: {cause: infra, why: "shared returning-customer mobile: other scenarios changed the draft"}
+    J36-02@E07: {cause: scenario_bad, callback: needed, why: "status shared, then a callback for payment help"}
+    J40-03@E07: {cause: scenario_bad, callback: needed, why: "no lump-sum CI product is sold; a callback is fair"}
+    J42-02@E07: {cause: model_wrong, callback: forced, why: "looped without giving a premium"}
+    J47-01@E01: {cause: scenario_bad, why: "customer demanding guarantees got a guaranteed plan; playbook says ULIP"}
+    J47-01@no_commit: {cause: scenario_bad, why: "same"}
