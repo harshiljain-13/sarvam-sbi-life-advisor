@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowLeft, Wrench } from "lucide-react";
+import { ArrowLeft, ExternalLink, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { dateTime, LANGS } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
+import { liveTraceUrl } from "@/lib/langfuse";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge, ErrorNote, Skeleton } from "@/components/ui";
 
@@ -17,6 +19,13 @@ type Conv = { id: string; lang: string; outcome: string; agent_version: string; 
 export default function Conversation() {
   const { id } = useParams<{ id: string }>();
   const { data, error, reload } = useApi<Conv>(`/v1/staff/conversations/${id}`);
+  // Live chats are exported to Langfuse, one trace per session; older chats (before the export) have no trace.
+  const [trace, setTrace] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    liveTraceUrl(id).then((u) => live && setTrace(u)).catch(() => {});
+    return () => { live = false; };
+  }, [id]);
   return (
     <>
       <PageHeader
@@ -27,9 +36,18 @@ export default function Conversation() {
           </span>
         }
         sub={data ? `${LANGS[data.lang] ?? data.lang} · ${data.outcome} · agent ${data.agent_version} · started ${dateTime(data.started_at)}` : undefined}
-        actions={data?.applications.map((a) => (
-          <Link key={a} href={`/applications/${a}`} className="font-mono text-xs text-brand hover:underline">{a}</Link>
-        ))}
+        actions={
+          <>
+            {data?.applications.map((a) => (
+              <Link key={a} href={`/applications/${a}`} className="font-mono text-xs text-brand hover:underline">{a}</Link>
+            ))}
+            {trace && (
+              <a href={trace} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-brand hover:underline">
+                Trace in Langfuse <ExternalLink className="size-3" />
+              </a>
+            )}
+          </>
+        }
       />
       <div className="mx-auto max-w-3xl space-y-2.5 p-6">
         {error && <ErrorNote text={error} onRetry={reload} />}

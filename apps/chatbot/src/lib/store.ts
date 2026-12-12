@@ -107,6 +107,9 @@ export type Session = {
   // A section edited from the review card goes straight back to review once saved.
   returnToReview?: boolean;
   // A lower-cover offer shown in this chat and not answered yet (from the backend's offer, never the model).
+  // Live Langfuse trace bookkeeping (src/lib/langfuse.ts): turns traced so far, when the first one started, and the
+  // first customer message (the trace's input). One trace per chat session, like one portal conversation.
+  trace?: { turns: number; start: number; input?: string };
   openOffer?: { applicationId: string; offeredCover: number; premium: number; previousCover: number };
   // The verified customer's submitted applications as the last status lookup returned them (plan, cover, term,
   // indicative premium, status), so Disha answers "how much is my first premium?" from the record, not a new quote.

@@ -37,6 +37,11 @@ SARVAM_EXTRACTOR_AGENT_ID=01M9K49QFTDM5HJGM6XYV659AZ
 STORE_MODE=backend
 BACKEND_URL=https://<backend>.onrender.com
 BACKEND_SERVICE_KEY=<CHATBOT_SERVICE_KEY value from Render>
+# Optional: export every live chat turn to Langfuse (one public trace per chat session, mobile/PAN/Aadhaar masked)
+LANGFUSE_LIVE_TRACES=1
+LANGFUSE_PUBLIC_KEY=<pk-lf-... or, with an organization key, the project id>
+LANGFUSE_SECRET_KEY=<sk-lf-...>
+LANGFUSE_BASE_URL=https://us.cloud.langfuse.com
 ```
 
 ## 3. Staff portal (new Vercel project)
@@ -45,6 +50,8 @@ Vercel > Add New > Project > same repo > **Root Directory `apps/staff-portal`** 
 
 ```
 NEXT_PUBLIC_API_URL=https://<backend>.onrender.com
+# Optional: "Trace in Langfuse" link on each conversation (public, not a secret)
+NEXT_PUBLIC_LANGFUSE_PROJECT_URL=https://us.cloud.langfuse.com/project/<project id>
 ```
 
 Deploy, then put its URL into the backend's `CORS_ORIGINS` (step 1.2). Sign in with the role picker

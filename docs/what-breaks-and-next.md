@@ -99,7 +99,8 @@ replies, the platform's base prompt and built-in tool names repeated on request,
   the public chat.
 - Mock fallback switched off: on a Sarvam outage the chat says so and offers a callback.
 - Monitoring on the signals the evals already produce: guard firings, tool refusals, callbacks, heavy turns and
-  language-guard drops per day, with alerts. Langfuse already holds the eval traces.
+  language-guard drops per day, with alerts. Langfuse already holds the eval traces and every live chat turn (one trace per session, linked from the
+  portal's conversation page); dashboards and alerts on top of it are not built.
 - A canary process for every prompt, model or rule change: pass^5 runs of baseline and candidate on the smoke and
   held-out sets (as done for v8 against v12), the disagreement list reviewed, then a new agent version with rollback
   one call away (`Versions.rollback`).
