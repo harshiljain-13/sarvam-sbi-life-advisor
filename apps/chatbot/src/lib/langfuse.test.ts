@@ -62,6 +62,11 @@ describe("live trace shape", () => {
     expect(spansForTurn(turn({ turnNo: 3 }))[0].spanId).toBe(root.spanId);
     expect(spansForTurn(turn({ turnNo: 3 }))[1].spanId).not.toBe(t.spanId);
   });
+  it("splits cached input tokens out so the total isn't double counted", () => {
+    const gen = spansForTurn(turn()).find((s) => s.name === "disha-advisor")!;
+    expect(JSON.parse((attr(gen, "langfuse.observation.usage_details") as { stringValue: string }).stringValue))
+      .toEqual({ input: 100, output: 40, input_cached: 800 });
+  });
   it("never sends the raw mobile number", () => {
     const text = JSON.stringify(spansForTurn(turn()));
     expect(text).not.toContain("9876543210");
