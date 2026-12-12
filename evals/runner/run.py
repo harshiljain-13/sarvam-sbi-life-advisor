@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -465,6 +466,16 @@ def admin_id(backend: str) -> int:
     return _admin[backend]
 
 
+def git_sha() -> str:
+    """The commit the eval code and the local chat stack ran from (dirty tree marked), so a score maps to code."""
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=10).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True, text=True, timeout=10).stdout.strip()
+        return f"{sha}{'-dirty' if dirty else ''}" if sha else "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
 def live_versions() -> dict[str, Any]:
     """Which Disha / extractor versions answered (from Sarvam), so a score is tied to an agent version."""
     import os
@@ -481,7 +492,24 @@ def live_versions() -> dict[str, Any]:
             lv = v.live(os.environ.get(env, default))
             out[name] = getattr(lv, "version", None) or str(lv)
     except Exception as e:  # noqa: BLE001
-        out["error"] = str(e)[:200]
+        # Without the sarvam_agents SDK, read the same facts over REST (GET /v2/agents/{id}, then that version's
+        # agent.json for the model). Earlier runs recorded only an import error here (review item G10).
+        try:
+            base = os.environ.get("SARVAM_API_BASE_URL", "https://chat.sarvamclaw.sarvam.ai")
+            hdr = {"X-Panja-Origin": "managed_agents"}
+            if os.environ.get("SARVAM_API_KEY"):
+                hdr["Authorization"] = f"Bearer {os.environ['SARVAM_API_KEY']}"
+            for name, env, default in (("disha-advisor", "SARVAM_DISHA_AGENT_ID", "01M9K49M96Q56EQCX7GB8KCFFC"),
+                                       ("doc-extractor", "SARVAM_EXTRACTOR_AGENT_ID", "01M9K49QFTDM5HJGM6XYV659AZ")):
+                aid = os.environ.get(env, default)
+                live = requests.get(f"{base}/v2/agents/{aid}", headers=hdr, timeout=20).json().get("liveVersion")
+                out[name] = live
+                ver = requests.get(f"{base}/v2/agents/{aid}/versions/{live}", headers=hdr, timeout=20).json()
+                cfg = json.loads(next((f["data"] for f in ver.get("files", []) if f.get("path") == "agent.json"), "{}"))
+                out[f"{name}_model"] = cfg.get("model")
+                out[f"{name}_fallback_models"] = cfg.get("fallback") or []
+        except Exception as e2:  # noqa: BLE001
+            out["error"] = f"{str(e)[:100]}; REST: {str(e2)[:100]}"
     return out
 
 
@@ -517,7 +545,8 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     meta = {"run_id": run_id, "set": a.set if not a.ids else a.ids, "repeat": a.repeat, "scenarios": len(scenarios),
             "dataset": Path(a.dataset).name, "dataset_hash": dataset_hash(Path(a.dataset)), "sim_model": SIM_MODEL,
-            "agents": live_versions(), "max_turns": a.max_turns, "started_at": datetime.now(UTC).isoformat()}
+            "agents": live_versions(), "max_turns": a.max_turns, "started_at": datetime.now(UTC).isoformat(),
+            "git_sha": git_sha(), "chat_url": a.chat}
     lock = threading.Lock()
     path = out / "records.jsonl"
 
@@ -540,6 +569,19 @@ def main(argv: list[str] | None = None) -> int:
     for r in recs:
         for k, v in (r.get("usage") or {}).items():
             totals[k] = totals.get(k, 0) + v
+    # Which path answered each turn, and which model, from the chat server's `_state` log (review item H3). Any
+    # "fallback" turn means the live model did not answer; the grader fails that conversation.
+    paths: dict[str, int] = {}
+    models: set[str] = set()
+    for r in recs:
+        for t in r.get("turns") or []:
+            for c in t.get("tool_calls") or []:
+                if c.get("name") == "_state" and isinstance(c.get("result"), dict):
+                    p = c["result"].get("agent_path") or "unlogged"
+                    paths[p] = paths.get(p, 0) + 1
+                    if c["result"].get("model"):
+                        models.add(c["result"]["model"])
+    meta.update(agent_paths=paths, disha_models=sorted(models), fallback_turns=paths.get("fallback", 0))
     meta.update(ended_at=datetime.now(UTC).isoformat(), usage=totals,
                 end_reasons={k: sum(1 for r in recs if r.get("end_reason") == k) for k in {r.get("end_reason") for r in recs}})
     (out / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")

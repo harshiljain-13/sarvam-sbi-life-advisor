@@ -115,7 +115,7 @@ the stage rules: [docs/architecture/journey-contract.md](docs/architecture/journ
 
 | Agent | Model | Job | Why it is its own agent |
 |---|---|---|---|
-| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools in code (live v8: 12, without the offer and change-request tools), no built-ins | It is the conversation |
+| `disha-advisor` | Sarvam 105B, reasoning low | The only thing that talks to customers. KB + 14 function tools in code (live agent v12, the v8 prompt: 12, without the offer and change-request tools), no built-ins | It is the conversation |
 | `doc-extractor` | deepseekv4.1-flash-1017 (vision) | Image in, `ExtractionResult` JSON out: status (`ok / reupload / wrong_type / not_a_document`), fields with confidence, one customer sentence | Different **output contract** (strict schema, not chat), different **model** (needs vision; Sarvam 105B has none), different **trust boundary** (raw ID images never enter the advisor's context), different **eval** (field accuracy on 112 images) |
 | `uw-assistant` | deepseekv4.1-flash-1017 | Staff-only case brief and a draft customer note in the customer's language, on demand (a button), so opening a case spends nothing | Different **audience** (staff, never customers) and contract (`CaseBrief` schema). Code keeps only bullets whose source exists in the case and drops any that recommends a decision. It never decides |
 
@@ -141,7 +141,7 @@ What we ruled out:
 |---|---|---|
 | Who controls the journey | Code derives the stage and gates every tool; the model chooses words and which allowed move to make | Prompt-only control: the first smoke runs showed the model skipping steps, pointing at dead cards and leaking tool names. Moving the rules to code took smoke from 19/30 to 22/30 and English-in-Hindi sentences from 83 to 0 |
 | How the UI shows cards | One function tool per card, server-gated (one card per turn, no repeats, compare only when asked) | Structured output for every reply (a schema mismatch fails the whole turn); the UI parsing free text |
-| Consent | A consent token bound to the exact draft version, checked by the chat server and again by the backend. Changing tobacco or any field bumps the version, so consent must be given again | Trusting the model to ask for confirmation |
+| Consent | A consent token bound to the exact draft version, checked by the chat server and again by the backend, which stores the tap itself (time, version, hashed token) in the audit log. Changing tobacco or any field bumps the version, so consent must be given again. A retried submit returns the same application (idempotency key) | Trusting the model to ask for confirmation |
 | Customer identity | Tools take the customer from the verified session, never from model arguments. Personal-data cards wait for OTP | Model-passed customer ids (an injection could fetch another customer's case) |
 | Premium figures | Only the quote tool produces numbers; a guard drops a premium sentence whose amount is not within 2% of a tool or customer figure | Letting the model quote from brochures: it produced plausible wrong numbers |
 | Product facts | Plan type, market-linked or not, and lock-in for all 13 plans are fixed facts in code (from their UINs); a guard replaces a sentence that calls a term plan market-linked or a ULIP's returns guaranteed | Trusting retrieval alone: Disha once called eShield Insta (a term plan) market-linked |

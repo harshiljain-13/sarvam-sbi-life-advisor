@@ -4,7 +4,7 @@ from sqlalchemy import text
 from app.db import SessionLocal
 from app.models import AuditEvent, AuditImmutableError
 
-from .conftest import SVC, new_application, submit
+from .conftest import SVC, consent, new_application, submit
 
 
 def test_customer_api_needs_service_key(client):
@@ -20,8 +20,8 @@ def test_submit_without_confirm_is_409(client):
 
 def test_confirm_stale_version_is_409_and_edit_resets_consent(client):
     app_id, version = new_application(client, mobile="9000000002")
-    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version + 1, "mobile": "9000000002"}).status_code == 409
-    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": "9000000002"}).status_code == 200
+    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version + 1, "mobile": "9000000002", "consent": consent(version + 1)}).status_code == 409
+    assert client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": "9000000002", "consent": consent(version)}).status_code == 200
     r = client.patch(f"/v1/applications/{app_id}", headers=SVC, json={"sum_assured": 6000000})
     assert r.json()["status"] == "draft" and r.json()["version"] == version + 1
     assert client.post(f"/v1/applications/{app_id}/submit", headers=SVC, json={"mobile": "9000000002"}).status_code == 409
@@ -177,3 +177,32 @@ def test_chat_state_round_trip_and_key_rules(client):
     assert client.put("/v1/state/session:abc", headers=SVC, json={"value": {"state": "review"}}).status_code == 200
     assert client.get("/v1/state/session:abc", headers=SVC).json()["value"] == {"state": "review"}
     assert client.put("/v1/state/applications:x", headers=SVC, json={"value": {}}).status_code == 422
+
+
+def test_retried_create_with_the_same_client_ref_returns_the_same_application(client):
+    # Review item M1: the response to a create was lost and the chat server retried with the same key.
+    body = {"mobile": "9000000031", "lang": "en", "product_id": "smart-shield-plus", "sum_assured": 10_000_000,
+            "term": 30, "premium": 12000, "fields": {"fullName": "Retry Test", "dob": "1992-01-01"},
+            "client_ref": "chat-abc:v7"}
+    a = client.post("/v1/applications", headers=SVC, json=body).json()
+    b = client.post("/v1/applications", headers=SVC, json=body).json()
+    assert a["id"] == b["id"] and a["existing"] is False and b["existing"] is True
+    other = client.post("/v1/applications", headers=SVC, json={**body, "mobile": "9000000032"})
+    assert other.status_code == 409
+
+
+def test_confirm_needs_tap_evidence_and_records_it_in_the_audit_log(client):
+    # Review item H6: consent is evidenced by the customer's tap, stored with the confirmation.
+    app_id, version = new_application(client, mobile="9000000033")
+    no_tap = client.post(f"/v1/applications/{app_id}/confirm", headers=SVC, json={"version": version, "mobile": "9000000033"})
+    assert no_tap.status_code == 422
+    wrong = client.post(f"/v1/applications/{app_id}/confirm", headers=SVC,
+                        json={"version": version, "mobile": "9000000033", "consent": consent(version + 1)})
+    assert wrong.status_code == 409
+    ok = client.post(f"/v1/applications/{app_id}/confirm", headers=SVC,
+                     json={"version": version, "mobile": "9000000033", "consent": consent(version)})
+    assert ok.status_code == 200
+    with SessionLocal() as db:
+        ev = db.query(AuditEvent).filter_by(entity_id=app_id, event_type="application.confirmed").one()
+        assert ev.meta["consent"]["token_hash"] == "a1b2c3d4e5f60718"
+        assert ev.meta["consent"]["draft_version"] == version

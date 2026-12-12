@@ -9,8 +9,40 @@ export const MOCK_AGENT_VERSION = "mock-0.1";
 const TTL_MS = 5 * 60 * 1000;
 let cache: { label: string; at: number } | null = null;
 
+let modelCache: { model: string; at: number } | null = null;
+
 export function resetAgentVersionCache() {
   cache = null;
+  modelCache = null;
+}
+
+// The model behind the live Disha version (review item H3: every turn and run records which model answered), read
+// from that version's agent.json, e.g. "sarvam-105b (fallback deepseekv4.1-flash-1017)". Cached like the version.
+export async function agentModel(fetcher: typeof fetch = fetch): Promise<string> {
+  if (process.env.AGENT_MODE !== "sarvam") return "none (deterministic mock)";
+  if (modelCache && Date.now() - modelCache.at < TTL_MS) return modelCache.model;
+  const v = (await agentVersion(fetcher)).match(/v(\d+)$/)?.[1];
+  const id = process.env.SARVAM_DISHA_AGENT_ID ?? "";
+  let model = "unknown";
+  if (v && id) {
+    try {
+      const base = process.env.SARVAM_API_BASE_URL ?? "https://chat.sarvamclaw.sarvam.ai";
+      const headers: Record<string, string> = { "X-Panja-Origin": "managed_agents" };
+      if (process.env.SARVAM_API_KEY) headers.Authorization = `Bearer ${process.env.SARVAM_API_KEY}`;
+      const res = await fetcher(`${base}/v2/agents/${encodeURIComponent(id)}/versions/${v}`, {
+        headers, cache: "no-store", signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const j = (await res.json()) as { files?: { path: string; data: string }[] };
+        const cfg = JSON.parse(j.files?.find((f) => f.path === "agent.json")?.data ?? "{}") as { model?: string; fallback?: string[] };
+        if (cfg.model) model = `${cfg.model}${cfg.fallback?.length ? ` (fallback ${cfg.fallback.join(", ")})` : ""}`.slice(0, 80);
+      }
+    } catch {
+      // Unknown model: log "unknown" rather than block the turn log.
+    }
+  }
+  modelCache = { model, at: Date.now() };
+  return model;
 }
 
 export async function agentVersion(fetcher: typeof fetch = fetch): Promise<string> {

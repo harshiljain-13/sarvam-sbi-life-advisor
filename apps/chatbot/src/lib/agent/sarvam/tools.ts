@@ -224,7 +224,8 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
       saved.push("annual_income");
       if (!s.income) { s.income = ai < 500_000 ? "lt5" : ai < 1_000_000 ? "5to10" : ai <= 2_500_000 ? "10to25" : "gt25"; saved.push("income_band"); }
     }
-    if (["greet", "submitted"].includes(s.state) && saved.length) s.state = "discover";
+    // "status": a customer who checked a status and now talks about new needs is browsing again (review item M2).
+    if (["greet", "submitted", "status"].includes(s.state) && saved.length) s.state = "discover";
     if (!s.intent) s.intent = "apply";
     const sent = Object.keys(a).filter((k) => a[k] !== undefined && a[k] !== null && a[k] !== "");
     const notSaved = sent.filter((k) => !saved.includes(k));
@@ -263,7 +264,9 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (g) return g;
     s.goal = goal;
     s.shortlisted = ids;
-    if (["greet", "discover", "submitted"].includes(s.state)) s.state = "explore";
+    // Plans shown after a status check move the journey back to browsing, so the log and the browsing rules follow
+    // (review item M2: the stage used to stay at I).
+    if (["greet", "discover", "submitted", "status"].includes(s.state)) s.state = "explore";
     const w = plansCard(s, lang, ids);
     shown(s, t, w, ids);
     yield { type: "widget", widget: w };
@@ -300,7 +303,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const g = gate(s, t, "compare", ids);
     if (g) return g;
     s.shortlisted = ids;
-    if (["greet", "discover"].includes(s.state)) s.state = "explore";
+    if (["greet", "discover", "submitted", "status"].includes(s.state)) s.state = "explore";
     const w = compareCard(s, lang, ids);
     shown(s, t, w, ids);
     yield { type: "widget", widget: w };

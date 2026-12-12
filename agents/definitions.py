@@ -1,7 +1,8 @@
 """Sarvam Managed Agents for the SBI Life advisor demo, defined as code.
 
 Three agents:
-  disha-advisor   customer chat: SBI Life knowledge base + 13 function tools. The tools run in the chatbot's
+  disha-advisor   customer chat: SBI Life knowledge base + 14 function tools (live v12 has 12: no respond_to_offer or
+                  request_application_change). The tools run in the chatbot's
                   server (apps/chatbot/src/lib/agent/sarvam), which owns the customer's session, so a tool never
                   takes the customer's identity from model arguments.
   doc-extractor   no chat: one synthetic ID or income document image in, structured JSON out.

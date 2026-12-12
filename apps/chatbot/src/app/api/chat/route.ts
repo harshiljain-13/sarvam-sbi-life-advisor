@@ -3,7 +3,7 @@ import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db, expireVerification, startNewConversation } from "@/lib/store";
 import { stageOf } from "@/lib/agent/journey/stage";
-import { agentVersion } from "@/lib/agent/version";
+import { agentModel, agentVersion } from "@/lib/agent/version";
 import { exportTurn, liveTracesEnabled, type TurnTrace } from "@/lib/langfuse";
 import { hydrate, persist } from "@/lib/persist";
 import type { AgentEvent, ChatRequest } from "@/lib/types";
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
   const stageBefore = stageOf(before);
   if (before) {
     before.turnGuards = privacy ? [{ guard: "privacy", detail: privacy }] : [];
+    before.turnPath = undefined;
     before.endedThisTurn = false;
     if (before.screen) before.screen.active = false;
   }
@@ -93,16 +94,22 @@ export async function POST(req: NextRequest) {
         }
         await persist(body.sessionId);
         const event = uiEvent(body.turn.data);
+        // agent_path says which path answered (live model, deterministic flow code, or the honest error reply when
+        // the model was unreachable); model names the model behind the live Disha version (review items C2/H3).
+        const path = s?.turnPath ?? (process.env.AGENT_MODE === "sarvam" ? "deterministic" : "mock");
+        const model = path === "sarvam" ? await agentModel() : undefined;
         const state = s ? [{
           name: "_state", args: {}, ok: true, duration_ms: 0,
-          result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [] } as Record<string, unknown>,
+          result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [], agent_path: path, ...(model ? { model } : {}) } as Record<string, unknown>,
         }] : [];
         const tools = [
           ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),
           ...(s ? s.toolLog.splice(0) : []),
           ...state,
         ];
-        const version = backendEnabled() || tracing ? await agentVersion() : "";
+        const live = backendEnabled() || tracing ? await agentVersion() : "";
+        // A turn the model never answered is not labelled as the live Disha version.
+        const version = live && path === "fallback" ? "fallback (model unavailable)" : live;
         if (tracing && s?.trace) {
           // Hand the turn to the after() callback: Langfuse gets it once the reply has finished streaming.
           finishTrace({

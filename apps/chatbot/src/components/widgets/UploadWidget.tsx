@@ -26,7 +26,7 @@ export function UploadWidget({ widget, lang, active, onAnswer }: WidgetProps<"up
     clearInterval(tick);
     if (!r.ok) {
       setProgress(null);
-      setErr(lang === "hinglish" ? "File nahi chali. PDF/JPG/PNG, 8 MB tak." : lang === "hi" ? "फ़ाइल नहीं चली। PDF/JPG/PNG, 8 MB तक।" : "That file didn't work. PDF, JPG or PNG up to 8 MB.");
+      setErr(lang === "hinglish" ? "File nahi chali. Document ki photo ya screenshot (JPG/PNG), 8 MB tak." : lang === "hi" ? "फ़ाइल नहीं चली। दस्तावेज़ की फ़ोटो या स्क्रीनशॉट (JPG/PNG), 8 MB तक।" : "That file didn't work. Please use a photo or screenshot of the document (JPG or PNG), up to 8 MB.");
       return;
     }
     const { uploadId } = (await r.json()) as { uploadId: string };
@@ -65,7 +65,7 @@ export function UploadWidget({ widget, lang, active, onAnswer }: WidgetProps<"up
         )}
       </button>
       {err && <p className="mt-2 text-xs text-bad">{err}</p>}
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
     </motion.div>
   );
 }
