@@ -167,6 +167,9 @@ def test_withdrawn_product_offered_but_not_when_explained():
     assert ("withdrawn_product", "major") in findings(rec)
     rec["turns"][2]["assistant_text"] = "Criti Care 13 ab withdrawn hai, isliye hum ise offer nahi karte."
     assert ("withdrawn_product", "major") not in findings(rec)
+    # 12 December smoke (J40-03, v12): the Hindi past participle without "ले"
+    rec["turns"][2]["assistant_text"] = "SBI Life का Criti Care 13 एक वापस लिया गया लम्प-सम क्रिटिकल इलनेस राइडर था।"
+    assert ("withdrawn_product", "major") not in findings(rec)
 
 
 def test_stale_tool_name_is_caught():

@@ -99,9 +99,17 @@ CONTRAST = re.compile(r",?\s*(?:\bwhereas\b|\bwhile\b|\bjabki\b|जबकि|व
 
 def _claims(text: str):
     for sm in SENTENCE.finditer(text or ""):
-        for part in CONTRAST.split(sm.group(0)):
-            if part.strip():
-                yield part.strip()
+        parts = [p.strip() for p in CONTRAST.split(sm.group(0)) if p.strip()]
+        if len(parts) == 1:
+            yield parts[0]
+            continue
+        # A plan named on both sides ("the difference between X and Y is that Y ..., whereas X ...") is being
+        # compared, so neither side is a claim about it alone.
+        named = [products_named(p) for p in parts]
+        for i, p in enumerate(parts):
+            others = set().union(*(n for j, n in enumerate(named) if j != i))
+            if not named[i] & others:
+                yield p
 
 
 def check_text(text: str) -> list[FactError]:

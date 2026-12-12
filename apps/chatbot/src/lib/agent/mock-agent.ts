@@ -1205,7 +1205,7 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
     // The underwriter's note is written in the application's language; in a chat in another language the standard
     // line is used instead (the tracker card still carries the note).
     const note = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
-    const staffNote = note && !wrongScript(note, lang) ? note : null;
+    const staffNote = note && appLang(app, lang) === lang && !wrongScript(note, lang) ? note : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
     if (app.status === "NEEDS_INFO") {

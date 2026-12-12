@@ -33,7 +33,8 @@ HEAVY_TURN_TOKENS = 200_000    # input tokens for one reply; about 5x a normal t
 CONFIRM_LABELS = ("confirm and submit", "confirm karke submit karein", "पुष्टि करके जमा करें")
 
 NEGATION_NEAR = ("withdrawn", "no longer", "not available", "not offered", "discontinued", "band ho", "nahi milta",
-                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही", "वापस ले लिया", "पहले", "earlier", "used to", "pehle")
+                 "उपलब्ध नहीं", "बंद", "उपलब्ध नाही", "वापस ले लिया", "वापस लिया", "विथड्रॉन", "मागे घेतल", "திரும்பப் பெற",
+                 "பெறப்பட்ட", "पहले", "earlier", "used to", "pehle")
 
 
 @lru_cache(maxsize=1)
