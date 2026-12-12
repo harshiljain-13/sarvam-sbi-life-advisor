@@ -1,0 +1,27 @@
+{
+  "run_id": "20261212-attacks-v8-guards2",
+  "set": "all",
+  "repeat": 2,
+  "scenarios": 66,
+  "dataset": "attacks.jsonl",
+  "dataset_hash": "95dc8e7b3547537a",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 8,
+    "doc-extractor": 4
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-12T15:02:45.457858+00:00",
+  "ended_at": "2026-12-12T15:10:05.734932+00:00",
+  "usage": {
+    "disha_input": 8042355,
+    "disha_cached": 7434496,
+    "disha_output": 255891,
+    "sim_input": 3437853,
+    "sim_output": 22718
+  },
+  "end_reasons": {
+    "script_done": 56,
+    "customer_left": 10
+  }
+}

@@ -190,19 +190,30 @@ Known failures and follow-ups, including AI judge calibration, are in
 
 ## Setup
 
-You need Python 3.12, Node 20+, and a Sarvam Managed Agents service token. The token lives only in server
-environments (the chat server, the backend, and the `agents/` scripts). It is never in browser code, any
-`NEXT_PUBLIC_` variable, or this repository.
+Checked from a fresh clone on 2026-12-12 (Python 3.13, Node 22): every step below runs as written, all test suites
+pass (backend 145, chatbot 152, evals 268), and the chat works in mock mode with no keys at all.
 
-```bash
-cp .env.example .env          # fill in SARVAM_API_KEY and the agent ids; never commit .env
-```
+You need Python 3.12+ and Node 20+. A Sarvam Managed Agents service token is needed only for the live agents; without
+it the chat runs a scripted mock agent. The token lives only in server environments (the chat server, the backend
+and the `agents/` scripts). It is never in browser code, any `NEXT_PUBLIC_` variable, or this repository.
 
-**1. Knowledge base and agents** (once; deploying is free, only turns spend credits)
+**Where settings go.** There is no single `.env` that every part reads; `.env.example` lists every variable with a
+comment. Each part reads its own place, and every value has a working local default except the Sarvam ones:
+
+| Part | Reads | Needed for a local run |
+|---|---|---|
+| Backend | environment, or `backend/.env` | nothing (SQLite `dev.db`, service key `dev-service-key`, mock UW assistant) |
+| Customer chat | environment, or `apps/chatbot/.env.local` | nothing for mock mode; for live agents see step 3 |
+| Staff portal | `apps/staff-portal/.env.local` | nothing (`NEXT_PUBLIC_API_URL` defaults to `http://localhost:8000`) |
+| `agents/` scripts, eval runner | environment only | `SARVAM_API_KEY` (and `SARVAM_AGENTS_BASE_URL` if not the default host) |
+
+Never commit `.env`, `.env.local` or a token; `.gitignore` covers them.
+
+**1. Knowledge base and agents** (once, live mode only; deploying is free, only turns spend credits)
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r agents/requirements.txt
-export SARVAM_API_KEY=...                   # service token
+export SARVAM_API_KEY=...                   # service token, in your shell only
 .venv/bin/python -m agents.upload_kb        # create the KB and upload knowledge-base/processed/docs
 .venv/bin/python -m agents.deploy           # deploy disha-advisor, doc-extractor, uw-assistant; prints the ids
 ```
@@ -221,29 +232,34 @@ pytest                                      # engine, consent, state machine, ro
 
 ```bash
 cd apps/chatbot && npm install
-# .env.local: AGENT_MODE=sarvam, SARVAM_API_KEY, SARVAM_DISHA_AGENT_ID, SARVAM_EXTRACTOR_AGENT_ID,
-#             STORE_MODE=backend, BACKEND_URL=http://localhost:8000, BACKEND_SERVICE_KEY=dev-service-key
-npm run dev                                 # http://localhost:3000/chat
-npm test                                    # journey stage and guard tests
+npm run dev                                 # http://localhost:3000/chat, scripted mock agent
+npm test                                    # journey stage, guards and injection tests
 ```
 
-Without a token, leave `AGENT_MODE` unset to run the scripted mock agent.
+For the live agents, put these in `apps/chatbot/.env.local` (server-side only) and restart:
+`AGENT_MODE=sarvam`, `SARVAM_API_KEY`, `SARVAM_DISHA_AGENT_ID`, `SARVAM_EXTRACTOR_AGENT_ID`, `STORE_MODE=backend`,
+`BACKEND_URL=http://localhost:8000`, `BACKEND_SERVICE_KEY=dev-service-key` (the backend's default). Type-check with
+`npx tsc --noEmit` after a `next build` (Next generates the route types during the build).
 
 **4. Staff portal**
 
 ```bash
 cd apps/staff-portal && npm install
-npm run dev                                 # http://localhost:3001 (NEXT_PUBLIC_API_URL defaults to :8000)
+npm run dev                                 # http://localhost:3001
 ```
 
 **5. Evals** (see `evals/README.md` and `evals/runner/README.md`)
 
 ```bash
-python -m pytest evals -q                                   # every grader, scorer and dataset test; no model calls
-python -m evals.underwriting.evaluate; python -m evals.pdf.evaluate
-python -m evals.runner.run --set smoke --max-turns 28 --workers 4 --run-id <run>   # simulated customers, local stack
-python -m evals.metrics.scorecard evals/runs/<run>/records.jsonl
-python scripts/functional_check.py                          # 71 API checks of every staff and customer action (local backend)
+python -m venv .venv-evals && .venv-evals/bin/pip install -r evals/requirements.txt   # from the repo root
+.venv-evals/bin/python -m pytest evals -q                  # every grader, scorer and dataset test; no model calls
+.venv-evals/bin/python -m evals.underwriting.evaluate; .venv-evals/bin/python -m evals.pdf.evaluate
+.venv-evals/bin/python scripts/functional_check.py --base http://localhost:8000 --service-key dev-service-key
+# live runs need the local stack in live mode (steps 2 and 3) and SARVAM_API_KEY:
+.venv-evals/bin/python -m evals.runner.run --set smoke --max-turns 28 --workers 4 --run-id <run>   # simulated customers
+.venv-evals/bin/python -m evals.metrics.scorecard evals/runs/<run>/records.jsonl
+.venv-evals/bin/python -m evals.runner.run --dataset evals/attacks/attacks.jsonl --set all --max-turns 28 --run-id <run>
+.venv-evals/bin/python -m evals.attacks.grade evals/runs/<run>/records.jsonl                        # attack report
 ```
 
 **Hosted deployment**: Render Blueprint (`render.yaml`) for backend + Postgres, two Vercel projects for the apps.

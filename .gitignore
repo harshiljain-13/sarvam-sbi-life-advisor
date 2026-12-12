@@ -9,6 +9,7 @@
 node_modules/
 .pnpm-store/
 .venv/
+.venv-*/
 venv/
 __pycache__/
 *.py[cod]
