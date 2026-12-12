@@ -275,7 +275,11 @@ def message_preview(app_id: str, body: PreviewIn, _: StaffUser = Depends(current
         if body.action == "counter_offer":
             o = svc.offer_for(a)
             return messages.counter_offer(lang, a.id, a.sum_assured, o["sum_assured"], o["premium"]) if o else ""
-        return messages.default_message(body.action, lang, a.id, a.product_name, body.reason_code, body.items)
+        ir = a.info_request or {}
+        offer = ir.get("offer") if ir.get("kind") == "counter_offer" and ir.get("answered_at") and ir.get("offer_accepted") is not False else None
+        cover = (offer or {}).get("sum_assured") or a.sum_assured
+        return messages.default_message(body.action, lang, a.id, a.product_name, body.reason_code, body.items,
+                                        cover=cover if body.action == "approve" else None)
 
     return {"lang": a.lang, "text": text(a.lang), "english": text("en")}
 

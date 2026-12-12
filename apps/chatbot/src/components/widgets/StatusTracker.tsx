@@ -1,14 +1,25 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Check, X, FileDown, MessageSquare } from "lucide-react";
 import confetti from "canvas-confetti";
 import type { WidgetProps } from "./types";
 import { t } from "@/lib/i18n";
-import { cn, fmtDate } from "@/lib/format";
+import { cn, fmtDate, inr, inrExact } from "@/lib/format";
+import type { Lang } from "@/lib/types";
 
-export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
+const OFFER_COPY: Record<string, { title: (n: string, o: string, p: string) => string; accept: (n: string) => string; keep: string; note: string }> = {
+  en: { title: (n, o, p) => `Approve with ${n} cover at about ${p} a year (instead of ${o})?`, accept: (n) => `Accept ${n}`, keep: "Keep my cover", note: "The underwriter confirms the final decision." },
+  hi: { title: (n, o, p) => `${o} की जगह ${n} कवर, लगभग ${p} सालाना प्रीमियम पर?`, accept: (n) => `${n} स्वीकार करें`, keep: "मेरा कवर ही रखें", note: "अंतिम निर्णय अंडरराइटर करेंगे।" },
+  hinglish: { title: (n, o, p) => `${o} ki jagah ${n} cover, lagbhag ${p} saalana premium par?`, accept: (n) => `${n} accept karein`, keep: "Mera cover hi rakhein", note: "Final decision underwriter karenge." },
+  mr: { title: (n, o, p) => `${o} ऐवजी ${n} कव्हर, सुमारे ${p} वार्षिक हप्त्यावर?`, accept: (n) => `${n} स्वीकारा`, keep: "माझे कव्हर ठेवा", note: "अंतिम निर्णय अंडररायटर घेतील." },
+  ta: { title: (n, o, p) => `${o} க்கு பதிலாக ${n} காப்பீடு, ஆண்டுக்கு சுமார் ${p} பிரீமியத்தில்?`, accept: (n) => `${n} ஏற்கவும்`, keep: "என் காப்பீட்டையே வைக்கவும்", note: "இறுதி முடிவை அண்டர்ரைட்டர் எடுப்பார்." },
+};
+const offerCopy = (lang: Lang) => OFFER_COPY[lang] ?? OFFER_COPY.en;
+
+export function StatusTracker({ widget, lang, active, onAnswer }: WidgetProps<"tracker">) {
+  const [answered, setAnswered] = useState(false);
   useEffect(() => {
     if (!widget.celebrate) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -70,6 +81,30 @@ export function StatusTracker({ widget, lang }: WidgetProps<"tracker">) {
           <p className="mt-1 text-sm text-ink">{widget.next}</p>
         </div>
       )}
+      {widget.offer && (() => {
+        const c = offerCopy(lang);
+        const n = inr(widget.offer.cover);
+        const answer = (decision: "accept" | "decline", label: string) => {
+          setAnswered(true);
+          onAnswer({ text: label, data: { offerDecision: decision, applicationId: widget.applicationId }, widgetId: widget.id }, label);
+        };
+        return (
+          <div className="mt-3 rounded-xl border border-indigo-100 p-3" data-testid="offer">
+            <p className="text-sm font-semibold text-ink">{c.title(n, inr(widget.offer.oldCover), inrExact(widget.offer.premium))}</p>
+            <p className="mt-1 text-[11px] text-ink-muted">{c.note}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={!active || answered} onClick={() => answer("accept", c.accept(n))}
+                className="rounded-full bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {c.accept(n)}
+              </button>
+              <button type="button" disabled={!active || answered} onClick={() => answer("decline", c.keep)}
+                className="rounded-full border border-indigo-100 bg-white px-4 py-2 text-sm font-medium text-indigo disabled:opacity-50">
+                {c.keep}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
       {widget.notices && widget.notices.length > 0 && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {widget.notices.map((n) => (

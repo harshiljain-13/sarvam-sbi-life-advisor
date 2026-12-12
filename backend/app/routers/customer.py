@@ -2,7 +2,7 @@
 
 import json
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
@@ -58,6 +58,8 @@ class DocumentIn(BaseModel):
 class ReplyIn(BaseModel):
     mobile: str
     text: str = ""
+    # Answer to an "offer a lower cover" request: the customer taps Accept or Decline in chat.
+    offer_decision: Literal["accept", "decline"] | None = None
 
 
 def _owned(db: Session, app_id: str, mobile: str) -> Application:
@@ -105,7 +107,7 @@ def upload_document(app_id: str, body: DocumentIn, db: Session = Depends(get_db)
 
 @router.post("/applications/{app_id}/reply")
 def reply_to_request(app_id: str, body: ReplyIn, db: Session = Depends(get_db)):
-    app = svc.customer_reply(db, _owned(db, app_id, body.mobile), body.text, body.mobile)
+    app = svc.customer_reply(db, _owned(db, app_id, body.mobile), body.text, body.mobile, offer_decision=body.offer_decision)
     db.commit()
     return svc.customer_view(app)
 

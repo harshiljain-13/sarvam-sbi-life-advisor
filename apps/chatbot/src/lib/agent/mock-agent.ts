@@ -4,7 +4,7 @@ import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, 
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
-import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest } from "../backend";
+import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, answerOffer } from "../backend";
 
 // Deterministic stand-in for the Sarvam Managed Agent. It follows the same states and
 // tool boundaries as the spec, so the UI can be built and demoed before the agent is wired.
@@ -106,6 +106,14 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
   // ---- Customer answers an underwriter's request for more information --------
   if (data.docType === "info" && data.uploadId && typeof data.applicationId === "string") {
     yield* infoReply(s, lang, String(data.applicationId), String(data.fileName ?? "document"));
+    yield { type: "avatar", mood: "idle" };
+    yield { type: "done" };
+    return;
+  }
+
+  // ---- Customer accepts or declines a lower cover the underwriter offered ----
+  if ((data.offerDecision === "accept" || data.offerDecision === "decline") && typeof data.applicationId === "string") {
+    yield* offerReply(s, lang, String(data.applicationId), data.offerDecision);
     yield { type: "avatar", mood: "idle" };
     yield { type: "done" };
     return;
@@ -937,13 +945,16 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const at = (st: string) => app.history.find((h) => h.status === st)?.at;
   const decided = app.status === "APPROVED" || app.status === "REJECTED";
+  const o = app.status === "NEEDS_INFO" && app.infoRequest?.kind === "counter_offer" ? app.infoRequest.offer : null;
+  const offer = o ? { cover: o.sum_assured, premium: o.premium, oldCover: app.cover } : undefined;
+  const wasOffer = app.history.some((h) => h.status === "NEEDS_INFO" && h.kind === "counter_offer");
   return {
-    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`,
+    kind: "tracker", id: newId("trk"), applicationId: app.id, product: app.productName, pdfUrl: `/api/pdf/${app.id}`, ...(offer ? { offer } : {}),
     stages: [
       { label: tr("Submitted", "जमा", "Submitted", "सबमिट झाला", "சமர்ப்பிக்கப்பட்டது"), state: "done", date: at("SUBMITTED") },
       { label: tr("Under review", "समीक्षा में", "Review mein", "तपासणीत", "பரிசீலனையில்"), state: decided ? "done" : app.status === "NEEDS_INFO" ? "done" : "current", date: at("UNDER_REVIEW") },
       ...(app.status === "NEEDS_INFO" || at("NEEDS_INFO")
-        ? [{ label: tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
+        ? [{ label: offer || wasOffer ? tr("Lower cover offered", "कम कवर का प्रस्ताव", "Kam cover ka offer", "कमी कव्हरचा प्रस्ताव", "குறைந்த காப்பீடு முன்மொழிவு") : tr("More information needed", "और जानकारी चाहिए", "Aur jaankari chahiye", "आणखी माहिती हवी", "மேலும் தகவல் தேவை"), state: (app.status === "NEEDS_INFO" ? "current" : "done") as "current" | "done", date: at("NEEDS_INFO") }]
         : []),
       app.status === "REJECTED"
         ? { label: tr("Not approved", "स्वीकृत नहीं", "Approve nahi hua", "मंजूर नाही", "ஏற்கப்படவில்லை"), state: "rejected", date: at("REJECTED") }
@@ -958,6 +969,41 @@ export function trackerFor(app: Application, lang: Lang): Extract<Widget, { kind
       REJECTED: tr("An advisor can explain the decision and suggest other options, such as a lower cover.", "सलाहकार निर्णय समझा सकते हैं और दूसरे विकल्प, जैसे कम कवर, सुझा सकते हैं।", "Advisor decision samjha sakte hain aur doosre options, jaise kam cover, suggest kar sakte hain.", "सल्लागार निर्णय समजावून सांगू शकतात आणि कमी कव्हरसारखे इतर पर्याय सुचवू शकतात.", "ஆலோசகர் முடிவை விளக்கி, குறைந்த காப்பீடு போன்ற வேறு வழிகளைப் பரிந்துரைக்கலாம்."),
     }[app.status],
   };
+}
+
+// A lower-cover offer is answered on the tracker card itself; anything else needs a document upload.
+export function needsUpload(app: Application): boolean {
+  return app.status === "NEEDS_INFO" && app.infoRequest?.kind !== "counter_offer";
+}
+
+async function* offerReply(s: Session, lang: Lang, appId: string, decision: "accept" | "decline"): AsyncGenerator<Out> {
+  const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
+  yield* step("s", T(lang, STEP.status), 500);
+  if (!backendEnabled() || !s.verified || !s.mobile) {
+    yield* askMobile(s, lang, tr(
+      "To answer the offer, please verify your mobile number first.",
+      "प्रस्ताव का जवाब देने के लिए पहले अपना मोबाइल नंबर सत्यापित करें।",
+      "Offer ka jawab dene ke liye pehle apna mobile number verify kijiye.", "प्रस्तावाला उत्तर देण्यासाठी आधी तुमचा मोबाइल नंबर पडताळा.", "முன்மொழிவுக்குப் பதிலளிக்க முதலில் உங்கள் மொபைல் எண்ணைச் சரிபார்க்கவும்.",
+    ));
+    s.intent = "status";
+    return;
+  }
+  try {
+    const app = await answerOffer(appId, s.mobile, decision, s.toolLog);
+    yield { type: "avatar", mood: "happy" };
+    yield* say(decision === "accept"
+      ? tr("Thank you! We've told the underwriter you accept the lower cover. We'll confirm the final decision here.",
+        "धन्यवाद! हमने अंडरराइटर को बता दिया है कि आप कम कवर स्वीकार करते हैं। अंतिम निर्णय यहीं बताएँगे।",
+        "Shukriya! Humne underwriter ko bata diya hai ki aap kam cover accept karte hain. Final decision yahin batayenge.", "धन्यवाद! तुम्ही कमी कव्हर स्वीकारत आहात हे आम्ही अंडररायटरला कळवले आहे. अंतिम निर्णय इथेच सांगू.", "நன்றி! குறைந்த காப்பீட்டை ஏற்கிறீர்கள் என்று அண்டர்ரைட்டரிடம் சொல்லிவிட்டோம். இறுதி முடிவை இங்கேயே சொல்வோம்.")
+      : tr("Understood. We've told the underwriter you'd like to keep the cover you applied for. They'll review it and we'll tell you the decision here.",
+        "समझ गए। हमने अंडरराइटर को बता दिया है कि आप अपना माँगा हुआ कवर ही रखना चाहते हैं। वे इसे देखेंगे और निर्णय यहीं बताएँगे।",
+        "Samajh gaye. Humne underwriter ko bata diya hai ki aap apna maanga hua cover hi rakhna chahte hain. Woh ise dekhenge aur decision yahin batayenge.", "समजले. तुम्हाला अर्ज केलेलेच कव्हर हवे आहे हे आम्ही अंडररायटरला कळवले आहे. ते तपासतील आणि निर्णय इथेच सांगू.", "புரிந்தது. நீங்கள் விண்ணப்பித்த காப்பீட்டையே வைத்துக்கொள்ள விரும்புவதாக அண்டர்ரைட்டரிடம் சொல்லிவிட்டோம். அவர் பார்த்து முடிவை இங்கேயே சொல்வோம்."));
+    yield { type: "widget", widget: trackerFor(app, lang) };
+  } catch (e) {
+    console.error("offer reply failed", e);
+    yield { type: "avatar", mood: "concerned" };
+    yield* say(tr("Sorry, that didn't go through. Please try again in a moment.", "माफ़ कीजिए, यह नहीं पहुँचा। कृपया थोड़ी देर में फिर कोशिश करें।", "Sorry, yeh nahi pahuncha. Thodi der mein phir try kijiye.", "माफ करा, ते पोहोचले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.", "மன்னிக்கவும், அது சென்று சேரவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயலவும்."));
+  }
 }
 
 export function infoUploadWidget(app: Application, lang: Lang): Widget {
@@ -1036,7 +1082,7 @@ export async function* status(s: Session, lang: Lang, text: string, data: Record
     const staffNote = app.status !== "UNDER_REVIEW" && app.status !== "SUBMITTED" ? app.lastMessage : null;
     yield* say(staffNote ? `${staffNote} ` : `${app.productName.replace("SBI Life ", "")} (${app.id}) ${line} `);
     yield { type: "widget", widget: trackerFor(app, lang) };
-    if (app.status === "NEEDS_INFO") yield { type: "widget", widget: infoUploadWidget(app, lang) };
+    if (needsUpload(app)) yield { type: "widget", widget: infoUploadWidget(app, lang) };
   }
   yield { type: "widget", widget: trackerChips(lang) };
 }

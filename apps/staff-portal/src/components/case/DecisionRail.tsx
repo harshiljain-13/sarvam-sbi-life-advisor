@@ -16,7 +16,7 @@ export type Draft = { act: Action; reason: string; items: string[]; note: string
 const SEND_DELAY = 6000;
 
 export function defaultDraft(d: Detail, reason: string, item?: string): Draft {
-  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at;
+  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at && d.info_request.offer_accepted !== false;
   const act = answeredOffer ? "approve" : ACTION_FOR[d.engine_verdict ?? "refer"];
   return { act, reason, items: item ? [item] : [], note: "", over: "", applyOffer: answeredOffer };
 }
@@ -49,7 +49,7 @@ export function DecisionRail({ d, draft, setDraft, onDone, next }: { d: Detail; 
 
   const open = d.status === "underwriting_done" || d.status === "in_review";
   const mine = !!user && d.assignee?.id === user.id;
-  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at ? d.info_request.offer : undefined;
+  const answeredOffer = d.info_request?.kind === "counter_offer" && !!d.info_request.answered_at && d.info_request.offer_accepted !== false ? d.info_request.offer : undefined;
 
   // Customer message preview, in their language plus English, for the chosen outcome.
   const previewKey = `${draft.act}|${draft.reason}|${draft.items.join(",")}`;

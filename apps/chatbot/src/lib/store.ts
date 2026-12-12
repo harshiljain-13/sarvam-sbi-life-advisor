@@ -15,9 +15,9 @@ export type Application = {
   term: number;
   premium: number;
   status: AppStatus;
-  history: { status: AppStatus; at: string }[];
+  history: { status: AppStatus; at: string; kind?: string }[];
   customerReason?: string;
-  infoRequest?: { items: string[]; message: string } | null;
+  infoRequest?: { kind?: "info" | "counter_offer"; items: string[]; message: string; offer?: { sum_assured: number; premium: number } | null } | null;
   lastMessage?: string | null;
   details: Record<string, string>;
   dob: string;

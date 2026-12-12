@@ -79,13 +79,14 @@ def _l(lang: str) -> str:
     return lang if lang in LANGS else "en"
 
 
-def approved(lang: str, app_id: str, product: str) -> str:
+def approved(lang: str, app_id: str, product: str, cover: float | None = None) -> str:
+    c = f" ({_fmt(cover)})" if cover else ""
     return {
-        "en": f"Good news! Your application {app_id} for {product} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
-        "hi": f"खुशख़बरी! {product} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
-        "hinglish": f"Khushkhabri! {product} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
-        "mr": f"आनंदाची बातमी! {product} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
-        "ta": f"நல்ல செய்தி! {product} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
+        "en": f"Good news! Your application {app_id} for {product}{c} is approved. Next, pay the first premium to start your cover. Your policy document will follow by email.",
+        "hi": f"खुशख़बरी! {product}{c} के लिए आपका आवेदन {app_id} स्वीकृत हो गया है। कवर शुरू करने के लिए पहला प्रीमियम भरें। पॉलिसी दस्तावेज़ ईमेल पर आएगा।",
+        "hinglish": f"Khushkhabri! {product}{c} ke liye aapki application {app_id} approve ho gayi hai. Cover shuru karne ke liye pehla premium bhariye. Policy document email par aayega.",
+        "mr": f"आनंदाची बातमी! {product}{c} साठी तुमचा अर्ज {app_id} मंजूर झाला आहे. कवर सुरू करण्यासाठी पहिला हप्ता भरा. पॉलिसी दस्तऐवज ईमेलवर येईल.",
+        "ta": f"நல்ல செய்தி! {product}{c} க்கான உங்கள் விண்ணப்பம் {app_id} அங்கீகரிக்கப்பட்டது. காப்பீட்டைத் தொடங்க முதல் பிரீமியத்தைச் செலுத்துங்கள். பாலிசி ஆவணம் மின்னஞ்சலில் வரும்.",
     }[_l(lang)]
 
 
@@ -121,17 +122,18 @@ def counter_offer(lang: str, app_id: str, old_sa: float, sa: float, premium: flo
     """Offer a lower cover the rules allow. The customer accepts in chat; the underwriter then approves."""
     o, n, p = _fmt(old_sa), _fmt(sa), f"Rs {int(premium):,}"
     return {
-        "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Reply here to accept, or ask us about other options.",
-        "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। स्वीकार करने के लिए यहीं जवाब दें, या दूसरे विकल्पों के बारे में पूछें।",
-        "hinglish": f"Aapki application {app_id} {o} ki jagah {n} cover par, lagbhag {p} saalana premium ke saath, approve ho sakti hai. Accept karne ke liye yahin reply kijiye, ya doosre options ke baare mein poochiye.",
-        "mr": f"तुमचा अर्ज {app_id} {o} ऐवजी {n} कवरसाठी, सुमारे {p} वार्षिक हप्त्याने मंजूर होऊ शकतो. स्वीकारण्यासाठी इथेच उत्तर द्या, किंवा इतर पर्यायांबद्दल विचारा.",
-        "ta": f"உங்கள் விண்ணப்பம் {app_id}, {o} க்கு பதிலாக {n} காப்பீட்டுக்கு, ஆண்டுக்கு சுமார் {p} பிரீமியத்தில் அங்கீகரிக்கப்படலாம். ஏற்க இங்கேயே பதிலளிக்கவும், அல்லது பிற வாய்ப்புகளைப் பற்றி கேளுங்கள்.",
+        "en": f"Your application {app_id} can be approved for a cover of {n} at about {p} a year, instead of {o}. Open the chat to accept it or keep the cover you applied for.",
+        "hi": f"आपका आवेदन {app_id} {o} की जगह {n} के कवर पर, लगभग {p} सालाना प्रीमियम के साथ, स्वीकृत हो सकता है। चैट खोलकर इसे स्वीकार करें, या अपना माँगा हुआ कवर ही रखें।",
+        "hinglish": f"Aapki application {app_id} {o} ki jagah {n} cover par, lagbhag {p} saalana premium ke saath, approve ho sakti hai. Chat kholkar ise accept kijiye, ya apna maanga hua cover hi rakhiye.",
+        "mr": f"तुमचा अर्ज {app_id} {o} ऐवजी {n} कवरसाठी, सुमारे {p} वार्षिक हप्त्याने मंजूर होऊ शकतो. चॅट उघडून ते स्वीकारा, किंवा तुम्ही मागितलेले कवरच ठेवा.",
+        "ta": f"உங்கள் விண்ணப்பம் {app_id}, {o} க்கு பதிலாக {n} காப்பீட்டுக்கு, ஆண்டுக்கு சுமார் {p} பிரீமியத்தில் அங்கீகரிக்கப்படலாம். சாட்டைத் திறந்து இதை ஏற்கவும், அல்லது நீங்கள் கேட்ட காப்பீட்டையே வைத்துக்கொள்ளவும்.",
     }[_l(lang)]
 
 
-def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str]) -> str:
+def default_message(action: str, lang: str, app_id: str, product: str, reason_code: str | None, items: list[str],
+                    cover: float | None = None) -> str:
     if action == "approve":
-        return approved(lang, app_id, product)
+        return approved(lang, app_id, product, cover)
     if action == "reject":
         return rejected(lang, app_id, product, reason_code or "other")
     return info_requested(lang, app_id, items)

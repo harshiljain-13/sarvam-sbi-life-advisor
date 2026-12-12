@@ -25,7 +25,7 @@ customer turn ──► chat server ──► disha-advisor (Sarvam)          fr
 | `show_cover_picker(product_id)` | cover | customer picks a plan | refused if that plan's application is already under way |
 | `continue_application()` | otp / form / upload / review | customer wants to carry on | state machine picks the step |
 | `submit_application()` | tracker | after Confirm on the review card | consent token for the exact draft version |
-| `check_application_status()` | otp / tracker | customer asks about a submitted application | |
+| `check_application_status()` | otp / tracker | customer asks about a submitted application | a tracker with a lower-cover offer carries Accept / Keep-my-cover buttons; the tap runs server-side (`answer_cover_offer`), never through the model |
 
 Rules for every card tool:
 

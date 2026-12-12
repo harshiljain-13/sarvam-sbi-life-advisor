@@ -54,7 +54,7 @@ function summarise(r: unknown): Record<string, unknown> {
 
 export type BackendApp = Application & {
   lang?: string;
-  infoRequest: { items: string[]; message: string } | null;
+  infoRequest: { kind?: "info" | "counter_offer"; items: string[]; message: string; offer?: { sum_assured: number; premium: number } | null } | null;
   lastMessage: string | null;
 };
 
@@ -112,6 +112,13 @@ export async function answerInfoRequest(appId: string, mobile: string, doc: Extr
     await call(`/v1/applications/${appId}/documents`, { method: "POST", json: { mobile, ...doc } });
     return call<BackendApp>(`/v1/applications/${appId}/reply`, { method: "POST", json: { mobile, text } });
   });
+}
+
+// The customer's answer to a lower-cover offer. The underwriter still makes the final decision.
+export async function answerOffer(appId: string, mobile: string, decision: "accept" | "decline", log?: ToolLog[]) {
+  return tool(log, "answer_cover_offer", { application_id: appId, decision }, () =>
+    call<BackendApp>(`/v1/applications/${appId}/reply`, { method: "POST", json: { mobile, offer_decision: decision, text: decision === "accept" ? "Accepted the offer in chat" : "Declined the offer in chat" } }),
+  );
 }
 
 export type Update = { kind: string; text: string; application: BackendApp; previews: { channel: string; text: string }[] };

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { infoUploadWidget, trackerFor } from "@/lib/agent/mock-agent";
+import { infoUploadWidget, needsUpload, trackerFor } from "@/lib/agent/mock-agent";
 import { backendEnabled, sessionUpdates } from "@/lib/backend";
 import { db } from "@/lib/store";
 import { hydrate } from "@/lib/persist";
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
         tracker.notices = u.previews.map((p) => ({ channel: p.channel === "whatsapp_preview" ? "whatsapp" : "sms", text: p.text }));
         tracker.celebrate = u.kind === "approved";
         const widgets: Widget[] = [tracker];
-        if (u.kind === "info_requested") widgets.push(infoUploadWidget(u.application, lang));
+        if (u.kind === "info_requested" && needsUpload(u.application)) widgets.push(infoUploadWidget(u.application, lang));
         return { kind: u.kind, text: u.text, widgets };
       }),
     );

@@ -53,6 +53,8 @@ export type Widget =
       next?: string;
       // SMS / WhatsApp copies of a staff decision. Previews only: nothing is sent outside the chat.
       notices?: { channel: "sms" | "whatsapp"; text: string }[];
+      // A lower cover the underwriter offered. The card shows Accept and Keep-my-cover buttons.
+      offer?: { cover: number; premium: number; oldCover: number };
     };
 
 export type FormField = {

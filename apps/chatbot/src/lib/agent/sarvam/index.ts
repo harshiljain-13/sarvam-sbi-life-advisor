@@ -23,7 +23,7 @@ const DISHA = () => process.env.SARVAM_DISHA_AGENT_ID ?? "";
 const MAX_TOOL_ROUNDS = 8;
 type Pending = { requestId: string; calls: { toolCallId: string; name: string; arguments: unknown }[] };
 
-const DETERMINISTIC_KEYS = ["mobile", "otp", "changeMobile", "lookupAppId", "form", "editSection", "uploadId", "extracted", "cover"];
+const DETERMINISTIC_KEYS = ["mobile", "otp", "changeMobile", "lookupAppId", "form", "editSection", "uploadId", "extracted", "cover", "offerDecision"];
 
 function isDeterministic(data: Record<string, unknown>): boolean {
   if (DETERMINISTIC_KEYS.some((k) => data[k] !== undefined)) return true;

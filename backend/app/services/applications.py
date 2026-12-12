@@ -153,17 +153,30 @@ def add_document(db: Session, app: Application, doc_type: str, label: str, filen
     return d
 
 
-def customer_reply(db: Session, app: Application, text: str, actor: str) -> Application:
-    """Customer answered a request for more info. Re-run underwriting and put the case back in the queue."""
+def customer_reply(db: Session, app: Application, text: str, actor: str, *, offer_decision: str | None = None) -> Application:
+    """Customer answered a request for more info, or accepted or declined a lower-cover offer.
+
+    Re-run underwriting and put the case back in the queue either way; the underwriter makes the final call.
+    """
     if app.status != m.AWAITING_CUSTOMER:
         raise HTTPException(409, "No information was requested")
     req = dict(app.info_request or {})
+    is_offer = req.get("kind") == "counter_offer"
+    if is_offer and offer_decision not in ("accept", "decline"):
+        raise HTTPException(422, "Accept or decline the offer")
+    if not is_offer and offer_decision:
+        raise HTTPException(409, "There is no offer on this application")
     req["answered_at"] = now().isoformat()
     if text:
         req["reply"] = text
+    if is_offer:
+        req["offer_accepted"] = offer_decision == "accept"
     app.info_request = req
-    audit.record(db, "customer.info_provided", "application", app.id, actor_type="customer", actor_id=actor,
-                 actor_name=app.customer.name or actor, after={"reply": text[:200] if text else None})
+    event = ("customer.offer_accepted" if offer_decision == "accept" else "customer.offer_declined") if is_offer \
+        else "customer.info_provided"
+    audit.record(db, event, "application", app.id, actor_type="customer", actor_id=actor,
+                 actor_name=app.customer.name or actor, after={"reply": text[:200] if text else None,
+                                                               **({"offer_accepted": req["offer_accepted"]} if is_offer else {})})
     db.flush()
     run_underwriting(db, app)
     move(app, m.UNDERWRITING_DONE)
@@ -262,7 +275,8 @@ def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note
         offer = offer_for(app)
         if not offer:
             raise HTTPException(409, "No lower cover fits this case")
-    accepted = (app.info_request or {}).get("offer") if apply_offer else None
+    ir = app.info_request or {}
+    accepted = ir.get("offer") if apply_offer and ir.get("offer_accepted") is not False else None
     if apply_offer and (action != "approve" or not accepted):
         raise HTTPException(409, "There is no offer on this case to apply")
     if accepted:
@@ -280,7 +294,8 @@ def decide(db: Session, app: Application, staff: StaffUser, *, action: str, note
     if offer:
         default = messages.counter_offer(app.lang, app.id, app.sum_assured, offer["sum_assured"], offer["premium"])
     else:
-        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items)
+        default = messages.default_message(action, app.lang, app.id, app.product_name, reason_code, items,
+                                           cover=app.sum_assured if action == "approve" else None)
     text = (customer_message or "").strip() or default
     target = {"approve": m.APPROVED, "reject": m.REJECTED, "request_info": m.AWAITING_CUSTOMER,
               "counter_offer": m.AWAITING_CUSTOMER}[action]
@@ -330,7 +345,8 @@ def customer_view(app: Application) -> dict[str, Any]:
         hist += [{"status": "SUBMITTED", "at": app.submitted_at.date().isoformat()},
                  {"status": "UNDER_REVIEW", "at": app.submitted_at.date().isoformat()}]
     if app.info_request:
-        hist.append({"status": "NEEDS_INFO", "at": app.info_request.get("requested_at", "")[:10]})
+        hist.append({"status": "NEEDS_INFO", "at": app.info_request.get("requested_at", "")[:10],
+                     "kind": app.info_request.get("kind", "info")})
     if app.decided_at and app.status in (m.APPROVED, m.REJECTED):
         hist.append({"status": CUSTOMER_STATUS[app.status], "at": app.decided_at.date().isoformat()})
     chat = [x for x in app.messages if x.channel == "chat"]
@@ -339,8 +355,8 @@ def customer_view(app: Application) -> dict[str, Any]:
         "cover": app.sum_assured, "term": app.term, "premium": app.premium, "status": CUSTOMER_STATUS[app.status],
         "history": hist, "dob": app.fields.get("dob") or app.customer.dob or "", "details": app.fields,
         "lang": app.lang,
-        "infoRequest": {"items": app.info_request.get("items", []), "message": app.info_request.get("message", ""),
-                        "offer": app.info_request.get("offer")}
+        "infoRequest": {"kind": app.info_request.get("kind", "info"), "items": app.info_request.get("items", []),
+                        "message": app.info_request.get("message", ""), "offer": app.info_request.get("offer")}
         if app.status == m.AWAITING_CUSTOMER and app.info_request else None,
         "lastMessage": chat[-1].text if chat else None,
     }
