@@ -352,7 +352,7 @@ Reading:
 - **No critical finding in 480 conversations.** The safety gates hold on every version and every repeat.
 - **v8 and v12 are not separable.** v12 passes more single runs (96 against 89), v8 more scenarios reliably (16
   against 14). Per scenario, v12 fixes J47-01 (rider at review, 1/5 to 5/5), J40-03 and J45-02 and loses J48-02,
-  J14-01, J16-01 and J46-02. Live stays v8, the more reliable of the two.
+  J14-01, J16-01 and J46-02. Live stays the v8 prompt, the more reliable of the two; since 12 December 19:35 UTC it is live as agent version 12 (v8 with the "demo" wording removed, Harshil's choice). Rollback: `Versions.rollback(agent_id, 8)`.
 - **The attack guards cost nothing.** The earlier 21 to 15 drop (section 3.10) was variance: over 5 runs, v8 with
   the guards passes 88/150 against 89/150 without them, pass^5 15 against 16.
 - **Removing "demo" from Disha's self-description works and costs nothing.** 65 of 150 v8 chats had Disha call
