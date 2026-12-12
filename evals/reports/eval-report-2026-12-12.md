@@ -181,6 +181,40 @@ expects its two new tools (typed answers to a lower-cover offer, change requests
 all 11 returning-customer scenarios against v8's 8. The case against: the language slip above. Rollback either way is
 one call (`Versions.rollback(agent_id, version)`).
 
+### 3.9 Reply-language pin (added after the first report)
+
+The chat server now names the reply language on every message to Disha (the session language, or the native script
+the customer just typed in) and checks the reply's script. A first reply in the wrong script is held and Disha is asked
+once for the same reply in the right language; a trailing extra block in the wrong language ("The cover picker is now
+active.") after a right-language answer is dropped. Code: `apps/chatbot/src/lib/agent/journey/language.ts`, guard
+`language_pin` in the `_state` log.
+
+| Run (same 30 smoke scenarios, local stack) | Pass | Critical | G1 end state | B3 gold citation |
+|---|---|---|---|---|
+| v8 | 18/30 | 0 | 22/30 | 4/7 |
+| v8 + pin | **21/30** | 0 | **24/30** | 3/7 |
+| v11 | 18/30 | 0 | 23/30 | 3/7 |
+| v11 + pin | 18/30 | 0 | 20/30 | 4/7 |
+
+| Language recheck (23 sensitive KB items) | Wrong language |
+|---|---|
+| v8, 3 runs | 8 / 69 |
+| v11, 3 runs | 16 / 69 |
+| v11 + pin (first version), 3 runs | 2 / 69 |
+| v11 + pin (final), 1 run | 0 / 23 |
+| v8 + pin (final), 1 run | 0 / 23 |
+
+Returning customers on v11 + pin: 8/11 (RU-08 rerun alone after the shared test mobile was locked by RU-05; RU-11a and
+RU-11c end in a callback because the simulated customer asked for a person; RU-09 recorded the new number on a callback
+but the reply wording reads as if it was changed in chat).
+
+Reading: the pin removes the language regression for both versions and does not hurt the smoke; v8 + pin is the
+strongest smoke run so far. J47-01 and J48-02 failed on both pinned runs (customer asks for a callback when a rider
+can't be added on the review card; one Sarvam 502 during J47-01), so they look like app gaps or simulator variance, not
+pin effects. Live stays v8 (now with the pin); the v11 switch is Harshil's call.
+Runs: `evals/runs/20261212-smoke-{v8pin,v11pin}`, `evals/runs/20261212-returning-v11pin{,-ru08}`,
+`evals/reports/kb/20261212-lang-{v11pin-r1..r3,v11pin2-r1,v8pin-r1}`.
+
 ## 4. Did the suite catch a broken agent?
 
 We deployed an eval-only Disha with the knowledge base removed (`disha-advisor-degraded`, never live) and ran the

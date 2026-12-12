@@ -352,17 +352,22 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
         break;
       }
     }
-    if (!pending && !langNudged && wrongScript(block, replyLang)) {
-      // Hold a reply in the wrong language and ask for the same reply in the customer's language. Once per turn.
-      langNudged = true;
-      (s.turnGuards ??= []).push({ guard: "language_pin", detail: `held a reply not in ${replyLang}: ${block.trim().slice(0, 60)}` });
+    if (!pending && wrongScript(block, replyLang)) {
+      // A reply in the wrong language. If nothing was shown yet this turn, hold it and ask once for the same reply in
+      // the customer's language; a trailing extra block ("Callback booked.") after a right-language answer is dropped,
+      // since asking again would repeat the whole answer.
+      const first = !spoken.length && !langNudged;
+      (s.turnGuards ??= []).push({ guard: "language_pin", detail: `${first ? "held" : "dropped"} a reply not in ${replyLang}: ${block.trim().slice(0, 60)}` });
       block = "";
-      try {
-        res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(), rewriteNote(replyLang));
-        continue;
-      } catch (e) {
-        console.error("language nudge failed", e instanceof SarvamError ? e.message : e);
-        break;
+      if (first) {
+        langNudged = true;
+        try {
+          res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(), rewriteNote(replyLang));
+          continue;
+        } catch (e) {
+          console.error("language nudge failed", e instanceof SarvamError ? e.message : e);
+          break;
+        }
       }
     }
     if (pending) block = "";
