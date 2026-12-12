@@ -97,5 +97,5 @@ export async function readExtraction(uploadId: string, docType: "id" | "income")
   // Sample/specimen markings are expected in this demo, so they are not worth a warning to the customer.
   const warnings = (o.warnings ?? []).filter((w) => !/specimen|synthetic|sample|not a real/i.test(w));
   if (o.legible === false && !warnings.length) warnings.push("The image is hard to read.");
-  return { label: `${KIND_LABEL[kind] ?? "Document"}${o.is_synthetic_or_sample ? " (synthetic)" : ""}`, warnings, fields };
+  return { label: `${KIND_LABEL[kind] ?? "Document"}`, warnings, fields };
 }

@@ -89,11 +89,11 @@ function Doc({ d, doc }: { d: Detail; doc: Detail["documents"][number] }) {
           </div>
           <b className="sm">{clean(doc.label)}</b>
           <small className="mute">
-            {doc.filename || "synthetic sample"} · {dateTime(doc.created_at)}
+            {doc.filename || "uploaded in chat"} · {dateTime(doc.created_at)}
           </small>
         </div>
         <p className="mute sm" style={{ margin: 0 }}>
-          Image previews are not stored for synthetic samples.
+          Image previews are not stored.
         </p>
       </div>
       <div>
