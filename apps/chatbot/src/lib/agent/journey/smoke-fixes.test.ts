@@ -56,6 +56,20 @@ describe("yes to a callback offer, in Hindi and Tamil", () => {
 });
 
 describe("changing cover, term or riders mid-application", () => {
+  it("lets the cover picker follow a review card shown earlier in the same turn (J04-04)", async () => {
+    const s = atReview();
+    const t = turn("I want to change the cover to 75 lakh");
+    await run(s, "continue_application", {}, t);
+    expect(t.cards).toContain("review");
+    const r = await run(s, "show_cover_picker", { product_id: "smart-shield-plus" }, t);
+    expect(r.result.error).toBeUndefined();
+    expect(r.result.shown_to_customer).toEqual(["cover"]);
+    expect(r.events.some((e) => e.type === "widget" && e.widget.kind === "cover")).toBe(true);
+    // Any other second card in that turn is still refused.
+    const again = await run(s, "show_plan_cards", { product_ids: ["smart-shield-plus", "eshield-insta"] }, t);
+    expect(again.result.refused).toBe(true);
+  });
+
   it("reopens the cover picker on the current draft at review", async () => {
     const s = atReview();
     const r = await run(s, "show_cover_picker", { product_id: "smart-shield-plus" }, turn("Accident benefit rider bhi add karna hai"));

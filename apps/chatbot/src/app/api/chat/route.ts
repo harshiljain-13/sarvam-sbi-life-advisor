@@ -47,6 +47,7 @@ export async function POST(req: NextRequest) {
     before.turnGuards = privacy ? [{ guard: "privacy", detail: privacy }] : [];
     before.turnPath = undefined;
     before.turnKb = undefined;
+    before.turnContext = undefined;
     before.endedThisTurn = false;
     if (before.screen) before.screen.active = false;
   }
@@ -101,7 +102,7 @@ export async function POST(req: NextRequest) {
         const model = path === "sarvam" ? await agentModel() : undefined;
         const state = s ? [{
           name: "_state", args: {}, ok: true, duration_ms: 0,
-          result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [], agent_path: path, ...(model ? { model } : {}), ...(s.turnKb ? { kb: s.turnKb } : {}) } as Record<string, unknown>,
+          result: { before: stageBefore, after: stageOf(s), guards: s.turnGuards ?? [], agent_path: path, ...(model ? { model } : {}), ...(s.turnKb ? { kb: s.turnKb } : {}), ...(s.turnContext ? { context: s.turnContext } : {}) } as Record<string, unknown>,
         }] : [];
         const tools = [
           ...(event ? [{ name: "_ui_event", args: { event }, result: {}, ok: true, duration_ms: 0 }] : []),

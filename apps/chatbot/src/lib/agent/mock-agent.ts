@@ -138,9 +138,9 @@ export async function* runMockAgent(req: ChatRequest): AsyncGenerator<Out> {
     yield* step("u", T(lang, STEP.understand));
     const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
     yield* say(tr(
-      `Of course. A callback request is logged (reference ${ticket}). An SBI Life advisor will call ${s.mobile ? "your verified number" : "you"} within one working day. Meanwhile, Disha is right here if you need anything.`,
-      `ज़रूर। कॉलबैक अनुरोध दर्ज हो गया है (संदर्भ ${ticket})। SBI Life सलाहकार एक कार्य-दिवस में ${s.mobile ? "आपके सत्यापित नंबर पर" : "आपको"} कॉल करेंगे। तब तक कोई भी सवाल हो, पूछिए।`,
-      `Zaroor. Callback request darj ho gayi hai (reference ${ticket}). SBI Life advisor ek working day mein ${s.mobile ? "aapke verified number par" : "aapko"} call karenge. Tab tak koi bhi sawaal ho, poochiye.`, `नक्कीच. कॉलबॅक विनंती नोंदवली आहे (संदर्भ ${ticket}). SBI Life सल्लागार एका कामकाजाच्या दिवसात ${s.mobile ? "तुमच्या पडताळलेल्या नंबरवर" : "तुम्हाला"} कॉल करतील. तोपर्यंत काही लागल्यास आम्ही इथेच आहोत.`, `நிச்சயமாக. திரும்ப அழைக்கும் கோரிக்கை பதிவாகிவிட்டது (குறிப்பு ${ticket}). SBI Life ஆலோசகர் ஒரு வேலை நாளுக்குள் ${s.mobile ? "உங்கள் சரிபார்க்கப்பட்ட எண்ணில்" : "உங்களை"} அழைப்பார். அதுவரை ஏதாவது தேவைப்பட்டால் நாங்கள் இங்கேயே இருக்கிறோம்.`,
+      `Of course. A callback request is logged (reference ${ticket}). An SBI Life advisor will call ${s.mobile ? "your verified number" : "you"}. Meanwhile, Disha is right here if you need anything.`,
+      `ज़रूर। कॉलबैक अनुरोध दर्ज हो गया है (संदर्भ ${ticket})। SBI Life सलाहकार ${s.mobile ? "आपके सत्यापित नंबर पर" : "आपको"} कॉल करेंगे। तब तक कोई भी सवाल हो, पूछिए।`,
+      `Zaroor. Callback request darj ho gayi hai (reference ${ticket}). SBI Life advisor ${s.mobile ? "aapke verified number par" : "aapko"} call karenge. Tab tak koi bhi sawaal ho, poochiye.`, `नक्कीच. कॉलबॅक विनंती नोंदवली आहे (संदर्भ ${ticket}). SBI Life सल्लागार ${s.mobile ? "तुमच्या पडताळलेल्या नंबरवर" : "तुम्हाला"} कॉल करतील. तोपर्यंत काही लागल्यास आम्ही इथेच आहोत.`, `நிச்சயமாக. திரும்ப அழைக்கும் கோரிக்கை பதிவாகிவிட்டது (குறிப்பு ${ticket}). SBI Life ஆலோசகர் ${s.mobile ? "உங்கள் சரிபார்க்கப்பட்ட எண்ணில்" : "உங்களை"} அழைப்பார். அதுவரை ஏதாவது தேவைப்பட்டால் நாங்கள் இங்கேயே இருக்கிறோம்.`,
     ));
     yield { type: "done" };
     return;

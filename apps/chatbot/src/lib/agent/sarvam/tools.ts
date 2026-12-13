@@ -50,7 +50,12 @@ function refuse(reason: string) {
 
 // The shared gate for display cards: one card per turn, and never the card that is already on screen.
 function gate(s: Session, t: TurnCtx, kind: string, ids?: string[]): ReturnType<typeof refuse> | null {
-  if (t.cards.length) return refuse(`a ${t.cards[0]} card is already on screen this turn; answer in text`);
+  // One card per turn, with one exception: the cover picker may follow a review card shown earlier in the same turn.
+  // continue_application at review re-shows the review card, and a customer who asked to change cover, term or a
+  // rider was then left with no picker and ended in a callback (J04-04, 13 Dec). The review card goes stale when the
+  // picker re-prices the draft: its consent no longer matches the draft version, so it cannot submit.
+  const afterReview = kind === "cover" && t.cards.every((c) => c === "review");
+  if (t.cards.length && !afterReview) return refuse(`a ${t.cards[0]} card is already on screen this turn; answer in text`);
   // An input card (cover picker, date picker, chips) goes inactive once the customer sends anything else, and may
   // then be shown again: that is how Disha brings it back instead of pointing at it. A display card (plans,
   // comparison) with the same plans is not repeated unless the customer asks for it again.
@@ -474,7 +479,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
       s.outcome = "callback";
       s.endedThisTurn = true;
       return {
-        status: "routed_to_callback", reference: ticket, when: "within one working day",
+        status: "routed_to_callback", reference: ticket, when: "no fixed time: say an SBI Life advisor will call back, and never promise a time or day",
         note: change === "registered_mobile"
           ? "The registered mobile is how the customer signs in, so it is changed only by SBI Life staff after a KYC check (ID proof), never in chat. Tell them an advisor will call on the verified number with the reference."
           : "Withdrawing an application is handled by an advisor on a call, who explains any effect first. Tell them the reference and that nothing has changed yet.",
@@ -505,7 +510,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     const ticket = `CB-${Math.floor(100000 + Math.random() * 899999)}`;
     s.outcome = "callback";
     s.endedThisTurn = true;
-    return { reference: ticket, reason: str(a.reason)?.slice(0, 200) ?? "", when: "within one working day", phone: s.verified ? "verified number" : "customer to share number" };
+    return { reference: ticket, reason: str(a.reason)?.slice(0, 200) ?? "", when: "no fixed time: say an SBI Life advisor will call back, and never promise a time or day", phone: s.verified ? "verified number" : "customer to share number" };
   },
 };
 

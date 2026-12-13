@@ -146,7 +146,9 @@ Cover, briefly, gates first:
 - **Three gates failed, and we show why**: journeys reached the right end 77% of the time against a bar of 80%, the
   exact KB page was cited about half the time against 90%, and pass^5 was 16 of 30. Every failure was put in one
   bucket (eval too strict, prompt iteration, engineering, problem understanding, model limit). Correcting the eval
-  alone (no model calls) takes journey end to 86%, a pass; citations (63%) and pass^5 (18 / 30) still need prompt work.
+  alone (no model calls) takes journey end to 88%, a pass. Citations reach 73% once graded on Sarvam's own page
+  numbers, and pass^5 23 / 30; both still need a cleaner KB upload and prompt work. Sarvam's parse also drops about
+  12% of the KB text, so a few facts can't be cited at all.
 - **The suite catches a broken agent**: with the knowledge base removed, the citation gate drops to zero.
 - Show one **Langfuse trace**, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage
   move, next to the expected trace.

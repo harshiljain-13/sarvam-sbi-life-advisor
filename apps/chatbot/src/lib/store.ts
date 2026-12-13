@@ -112,6 +112,9 @@ export type Session = {
   // document; this keeps them all, page by page, so the grader can tell "searched, cited the wrong page" from
   // "never searched".
   turnKb?: { searches: number; offered: KbCite[]; cited: KbCite[] };
+  // The facts Disha was given this turn (the [context] block's needs, missing facts and shortlist), for the `_state`
+  // log entry: a best-fit miss can then be traced to what was saved, not guessed at (Pragalbh's brief, 13 Dec).
+  turnContext?: { needs: Record<string, unknown>; missing_facts: string[]; shortlisted: string[] };
   // Failed uploads per document slot; after 2, Disha offers a callback instead of a third try.
   reuploads?: Record<string, number>;
   // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.
