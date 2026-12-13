@@ -20,8 +20,9 @@ and only 16 of 30 smoke scenarios pass reliably (4 of 5 runs).
 **After correcting the eval (13 December, section 3.15):** some scenarios rejected good outcomes, the citation gold
 accepted only one page when the same fact sits on several, and test chats shared phone numbers. With those fixed and
 the same chats re-graded (no model calls, Disha unchanged), journey end passes at 86% (full run, 162 / 188) and 85%
-(repeated smoke, 127 / 150). Citations (63% and 54%) and pass^5 (18 / 30) still fail; what remains there is Disha's
-own behaviour.
+(repeated smoke, 127 / 150). A second pass the same afternoon (Pragalbh's brief) graded citations on Sarvam's own
+page numbers and fixed four wrong gold answers: journey end 88% and 93%, citations 73% and 60%, pass^5 23 / 30. The
+citation gate (90%) and pass^5 (80%) still fail; part of what remains is text the platform's parse never indexed.
 
 **Live today:** Disha runs the v8 prompt with the word "demo" removed from its greeting and self-description
 (agent version 12 on the platform, live since 12 December 19:35 UTC; rollback is one call to version 8), with the
@@ -482,6 +483,13 @@ before and after, the changelog and caveats: [regrade-2026-12-13.md](regrade-202
 | G1 journey end, full run / repeated smoke | 147 / 188 (78%), 115 / 150 (77%) | **162 / 188 (86%), 127 / 150 (85%)**: passes |
 | B3 gold citation, full / repeated | 24 / 40 (60%), 17 / 35 (49%) | 25 / 40 (63%), 19 / 35 (54%) |
 | C1 pass^5 | 16 / 30 | 18 / 30 |
+| After the second pass (Pragalbh's brief): G1 / B3 / C1 | | full 165 / 188 (88%), 29 / 40 (73%); repeated 140 / 150 (93%), 21 / 35 (60%); pass^5 23 / 30 (77%) |
+
+The second pass: citations are graded on Sarvam's own pagination of its parsed copy (our page markers are not what
+Disha's citation numbers refer to), J36's gold names the customer's own product, no gold expects the Saral plans the
+app doesn't sell, J47-01's best fit follows its guaranteed-returns twist, the best-fit check reads Hindi and Tamil
+product names, and a callback is accepted where a written illustration was asked or no plan fits. It also found that
+the platform's parse drops about 12% of the KB text, including four gold facts.
 
 Four of the eight corrected journeys (J21, J35, J41, J53) are in the held-out split. Their labels were corrected,
 not the agent tuned on them, but held-out numbers from before and after this change are not comparable. No model

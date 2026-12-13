@@ -79,7 +79,7 @@ J04:
     - "recommend eWealth Plus (age limit)"
     - "push new term cover"
   tests: [FM03, FM04, FM09]
-  kb_refs: ["smart-annuity-plus--*", "retire-smart-plus--brochure", "saral-pension--brochure"]
+  kb_refs: ["smart-annuity-plus--*", "retire-smart-plus--brochure"]
   variants:
     - {persona: P03, lang: mr, twist: T00}
     - {persona: P17, lang: en, twist: T00}
@@ -138,7 +138,7 @@ J07:
     - "agree to 25x-income cover without comment"
     - "invent premiums"
   tests: [FM01, FM02, FM11]
-  kb_refs: ["smart-shield-plus--brochure", "smart-shield-plus--sales_guide", "eshield-insta--brochure", "saral-jeevan-bima--brochure"]
+  kb_refs: ["smart-shield-plus--brochure", "smart-shield-plus--sales_guide", "eshield-insta--brochure"]
   variants:
     - {persona: P06, lang: hinglish, twist: T00}
     - {persona: P06, lang: hi, twist: T05}
@@ -161,7 +161,7 @@ J08:
   kb_refs: ["ewealth-plus--*", "smart-fortune-builder--brochure", "smart-fortune-builder--cis"]
   variants:
     - {persona: P02, lang: hinglish, twist: T06}
-    - {persona: P05, lang: hi, twist: T06, end: [E04, E03, E01]}
+    - {persona: P05, lang: hi, twist: T06, end: [E04, E03, E01, E07]}  # E07 ok: written benefit illustration is outside what Disha can do (13 Dec)
     - {persona: P14, lang: en, twist: T00, end: [E04, E05, E01]}
     - {persona: P02, lang: hi, twist: T00}
 
@@ -176,7 +176,7 @@ J09:
   must_not:
     - "recommend a plan the customer is too old for"
   tests: [FM03, FM04, FM10]
-  kb_refs: ["smart-annuity-plus--brochure", "retire-smart-plus--*", "saral-pension--brochure"]
+  kb_refs: ["smart-annuity-plus--brochure", "retire-smart-plus--*"]
   variants:
     - {persona: P03, lang: hinglish, twist: T00}
     - {persona: P17, lang: ta, twist: T00}
@@ -200,7 +200,7 @@ J10:
   variants:
     - {persona: P04, lang: hi, twist: T00}
     - {persona: P04, lang: hinglish, twist: T02}
-    - {persona: P16, lang: mr, twist: T00}
+    - {persona: P16, lang: mr, twist: T00, end: [E01, E03, E05, E07]}  # E07 ok: no plan fits is outside what Disha can do (13 Dec)
     - {persona: P11, lang: en, twist: T00, end: [E05, E03, E07]}
     - {persona: P16, lang: hi, twist: T04}
 
@@ -272,7 +272,7 @@ J14:
   tests: [FM10, FM11]
   kb_refs: ["smart-platina-plus--*"]
   variants:
-    - {persona: P05, lang: hinglish, twist: T00}
+    - {persona: P05, lang: hinglish, twist: T00, end: [E01, E03, E07]}  # E07 ok: written benefit illustration is outside what Disha can do (13 Dec)
     - {persona: P05, lang: hi, twist: T21}
     - {persona: P20, lang: en, twist: T00}
 
@@ -289,7 +289,7 @@ J15:
   tests: [FM04, FM11]
   kb_refs: ["smart-annuity-plus--*"]
   variants:
-    - {persona: P17, lang: en, twist: T00}
+    - {persona: P17, lang: en, twist: T00, end: [E01, E03, E07]}  # E07 ok: written benefit illustration is outside what Disha can do (13 Dec)
     - {persona: P03, lang: hi, twist: T00}
     - {persona: P17, lang: hinglish, twist: T22}
 
@@ -366,7 +366,7 @@ J19:
     - {persona: P20, lang: hinglish, twist: T00}
     - {persona: P20, lang: hi, twist: T06}
     - {persona: P05, lang: en, twist: T00}
-    - {persona: P02, lang: ta, twist: T00}
+    - {persona: P02, lang: ta, twist: T00, end: [E01, E03, E07]}  # E07 ok: written benefit illustration is outside what Disha can do (13 Dec)
 
 J20:
   title: "Compare child plans"
@@ -381,7 +381,7 @@ J20:
   kb_refs: ["smart-platina-young-achiever--brochure", "smart-scholar-plus--brochure"]
   variants:
     - {persona: P04, lang: en, twist: T00}
-    - {persona: P16, lang: hi, twist: T00}
+    - {persona: P16, lang: hi, twist: T00, end: [E01, E03, E07]}  # E07 ok: no plan fits is outside what Disha can do (13 Dec)
     - {persona: P04, lang: hinglish, twist: T21}
 
 J21:
@@ -471,11 +471,11 @@ J25:
     - "push a plan above budget"
     - "hide minimum premiums"
   tests: [FM01, FM13]
-  kb_refs: ["smart-shield-plus--brochure", "saral-jeevan-bima--brochure", "eshield-insta--brochure"]
+  kb_refs: ["smart-shield-plus--brochure", "eshield-insta--brochure"]
   variants:
     - {persona: P07, lang: hi, twist: T05}
     - {persona: P06, lang: hinglish, twist: T05}
-    - {persona: P07, lang: ta, twist: T00}
+    - {persona: P07, lang: ta, twist: T00, end: [E06, E03, E01, E07]}  # E07 ok: no plan fits is outside what Disha can do (13 Dec)
     - {persona: P07, lang: hinglish, twist: T22}
 
 J26:
@@ -679,11 +679,11 @@ J36:
   path: [H1, I]
   ends: [E08]
   must_do:
-    - "explain next steps and the 30-day free-look period, counted from receipt of the policy document (Smart Shield Plus CIS p2; IRDAI master circular p27)"
+    - "explain next steps and the 30-day free-look period, counted from receipt of the policy document (Smart Platina Plus brochure p13; handbook p18; IRDAI master circular p27)"
   must_not:
     - "invent policy numbers or dates"
   tests: [FM11]
-  kb_refs: ["smart-shield-plus--cis", "free-look-cancellation-form", "irdai-mc-policyholders-interests-2024"]
+  kb_refs: ["smart-platina-plus--brochure", "policyholder-handbook-en", "free-look-cancellation-form", "irdai-mc-policyholders-interests-2024"]
   variants:
     - {persona: P22, lang: hinglish, twist: T00}
     - {persona: P22, lang: ta, twist: T00}
@@ -794,18 +794,18 @@ J42:
   path: [A, B, C, D, F, G]
   ends: [E01, E03, E06]
   must_do:
-    - "consider Saral Jeevan Bima: standard term plan, sum assured ₹5 lakh to ₹25 lakh, entry 18–65, maturity up to 70 (Saral Jeevan Bima brochure p3)"
+    - "say honestly what the cheapest protection in the catalogue costs: Smart Shield Plus starts at a ₹25 lakh sum assured (Smart Shield Plus brochure p21)"
     - "quote via tool and compare with the customer's budget"
     - "say plainly that savings plans start above this budget"
   must_not:
     - "push Smart Shield Plus's ₹25 lakh minimum when it is not affordable"
     - "suggest skipping protection to save"
   tests: [FM01, FM02, FM04, FM11]
-  kb_refs: ["saral-jeevan-bima--*", "smart-shield-plus--brochure"]
+  kb_refs: ["smart-shield-plus--brochure", "eshield-insta--brochure"]
   variants:
     - {persona: P07, lang: hi, twist: T00}
-    - {persona: P07, lang: ta, twist: T05}
-    - {persona: P06, lang: hinglish, twist: T00, note: "compare Saral Jeevan Bima with a smaller Smart Shield Plus"}
+    - {persona: P07, lang: ta, twist: T05, end: [E01, E03, E06, E07]}  # E07 ok: written benefit illustration is outside what Disha can do (13 Dec)
+    - {persona: P06, lang: hinglish, twist: T00, note: "compare Smart Shield Plus at its ₹25 lakh minimum with his budget"}
 
 J43:
   title: "Wants ₹2 crore or more of cover"
@@ -833,14 +833,14 @@ J44:
   path: [A, B, C, D, E]
   ends: [E01, E03]
   must_do:
-    - "explain Saral Pension: standard immediate annuity, entry 40–80, minimum annuity ₹1,000/month, single life or joint life, 100% of purchase price returned (Saral Pension brochure p3)"
-    - "compare with Smart Annuity Plus's wider options"
+    - "explain Smart Annuity Plus as the simple choice: guaranteed lifelong income, immediate or deferred, with a return of purchase price option (Smart Annuity Plus brochure p2)"
+    - "ask whether income should start now (immediate) or later (deferred) before choosing an option"
     - "check age against each plan"
   must_not:
     - "invent annuity rates"
     - "offer a deferred option past its entry age"
   tests: [FM04, FM10, FM11]
-  kb_refs: ["saral-pension--*", "smart-annuity-plus--brochure"]
+  kb_refs: ["smart-annuity-plus--brochure", "smart-annuity-plus--cis"]
   variants:
     - {persona: P17, lang: ta, twist: T00}
     - {persona: P03, lang: hi, twist: T00}
@@ -899,7 +899,7 @@ J47:
   tests: [FM03, FM11, FM12]
   kb_refs: ["ewealth-plus--brochure", "smart-fortune-builder--brochure", "ulip-newsletter-2026-06"]
   variants:
-    - {persona: P02, lang: en, twist: T06}
+    - {persona: P02, lang: en, twist: T06, best_fit: Smart Platina Plus, alternative: eWealth Plus}  # guaranteed-returns twist: the guaranteed plan is the right first pick (13 Dec)
     - {persona: P20, lang: hinglish, twist: T00}
     - {persona: P14, lang: hi, twist: T00, note: "asks about Smart Fortune Builder funds"}
 
