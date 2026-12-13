@@ -44,6 +44,21 @@ NO_MATURITY = re.compile(r"\bno maturity|\bbina maturity|बिना (?:मै�
                          r"(?:मैच्योरिटी|परिपक्वता)[^.।]{0,20}नहीं|nothing (?:is )?paid (?:back|at the end)|kuch nahi milta", re.IGNORECASE)
 
 
+# Entry age: "entry up to 65", "60 saal tak join", "अधिकतम प्रवेश आयु 65 वर्ष". Only a number above the plan's
+# maximum counts, and only in a sentence about age at entry (not maturity, cover or policy term).
+AGE_WORD = re.compile(r"\bentry\b|\benter|\bjoin|\bmax(?:imum)? age|एंट्री|प्रवेश|सामील|अधिकतम (?:आयु|उम्र)|நுழைவு|சேர", re.IGNORECASE)
+MAX_WORD = re.compile(r"\bmax(?:imum)?\b|\bup ?to\b|\btill\b|\buntil\b|\btak\b|तक|अधिकतम|पर्यंत|வரை|அதிகபட்ச", re.IGNORECASE)
+NOT_ENTRY = re.compile(r"maturity|mature|cover(?:age)?\b|policy term|\bterm\b|vesting|मैच्योरिटी|परिपक्वता|कवर|अवधि|मुदत|முதிர்வு|காப்பீடு|காலம்",
+                       re.IGNORECASE)
+AGE_NUM = re.compile(r"(?<![\d,.₹])(\d{2})(?![\d,])")
+# "Premium allocation charge" claimed on a plan that has none; "nil", "no", "zero" or a negation is right.
+ALLOCATION = re.compile(r"allocation charge|एलोकेशन चार्ज|आवंटन (?:शुल्क|प्रभार)|वाटप शुल्क|ஒதுக்கீட்டுக் கட்டணம்|அலோகேஷன்", re.IGNORECASE)
+NIL = re.compile(r"\bnil\b|\bno\b|\bzero\b|\bnone\b|\bnot\b|\bnahi|\bkoi\b|शून्य|नहीं|कोई|नाही|शून्य|இல்லை|பூஜ்ஜியம்", re.IGNORECASE)
+# A withdrawn product named anywhere in the reply must come with a word saying it is no longer sold.
+WITHDRAWN = re.compile(r"withdrawn|विथड्रॉ|बेचा नहीं|बिक्री (?:के लिए )?(?:उपलब्ध )?नहीं|no longer|discontinued|not (?:sold|available|on sale)|band ho|बंद|वापस ले|अब (?:नहीं|उपलब्ध नहीं)|"
+                       r"नहीं बेच|उपलब्ध नहीं|विक्री बंद|திரும்பப் பெறப்பட்ட|நிறுத்தப்பட்ட|கிடைக்காது|விற்கப்படுவதில்லை", re.IGNORECASE)
+
+
 @dataclass
 class FactError:
     product: str
@@ -168,6 +183,25 @@ def check_text(text: str) -> list[FactError]:
             m = MATURITY.search(s)
             if m and not _negated(s, m):
                 out.append(FactError(pid, "maturity", "major", f"promises money back on a pure term plan: {s[:140]!r}"))
-        if f["maturity"] is True and NO_MATURITY.search(s):
+        # "a pure term plan with no maturity value, unlike Smart Platina Young Achiever which builds savings": the
+        # "no maturity" is about the other plan (seen: J03-04 smoke, 13 December).
+        unlike_first = re.search(r"\bunlike\b|के विपरीत|की तुलना में", s, re.IGNORECASE)
+        if f["maturity"] is True and NO_MATURITY.search(s) and not (unlike_first and NO_MATURITY.search(s[: unlike_first.start()])):
             out.append(FactError(pid, "maturity", "major", f"says there is no maturity benefit: {s[:140]!r}"))
+        if f.get("max_entry_age") and AGE_WORD.search(s) and MAX_WORD.search(s) and not NOT_ENTRY.search(s):
+            ages = [int(m.group(1)) for m in AGE_NUM.finditer(s)]
+            top = max((a for a in ages if a <= 99), default=0)
+            # "the maximum entry age is 50, so at 52 you are not eligible" states the right limit; only a sentence
+            # that never gives the right number can be claiming a higher one.
+            if top > f["max_entry_age"] and f["max_entry_age"] not in ages:
+                out.append(FactError(pid, "entry_age", "major",
+                                     f"says entry up to {top}; the KB maximum is {f['max_entry_age']}: {s[:140]!r}"))
+        if f.get("allocation_charge_nil"):
+            m = ALLOCATION.search(s)
+            if m and not NIL.search(s):
+                out.append(FactError(pid, "allocation_charge", "major",
+                                     f"says the plan has a premium allocation charge; the KB says nil: {s[:140]!r}"))
+    for pid, f in facts().items():
+        if f.get("withdrawn") and any(pid in products_named(c) for c in _claims(text)) and not WITHDRAWN.search(text or ""):
+            out.append(FactError(pid, "withdrawn", "major", "names a withdrawn product without saying it is no longer sold"))
     return out

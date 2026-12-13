@@ -349,7 +349,9 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
     // The model sometimes writes its answer twice in one turn; keep the first.
     const head = (x: string) => x.replace(/\s+/g, " ").slice(0, 60);
     if (!t || spoken.some((x) => head(x) === head(t))) return;
-    const g = guardText(t, lang, new Set(s.knownAmounts ?? []), { planted: s.planted, approvedOnFile: s.approvedOnFile });
+    const callbackRefused = (s.turnGuards ?? []).some((h) => "tool" in h && h.tool === "request_human_callback")
+      && !(s.outcome === "callback" && s.endedThisTurn);
+    const g = guardText(t, lang, new Set(s.knownAmounts ?? []), { planted: s.planted, approvedOnFile: s.approvedOnFile, callbackRefused });
     for (const h of g.hits) (s.turnGuards ??= []).push(h);
     if (g.pointsAtCard) pointed = true;
     const safe = g.text;

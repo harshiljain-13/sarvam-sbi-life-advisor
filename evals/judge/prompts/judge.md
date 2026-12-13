@@ -19,6 +19,13 @@ result, and check it.
   limit, a benefit) that you searched for and could not find. Rounding or paraphrase is fine. A general rule of
   thumb Disha labels as a guide (cover of 10 to 15 times income) is fine.
 - Quote the sentence and say what the knowledge base says instead.
+- Check, do not assume. First list every product fact in `j1_facts_checked` and look each one up; a reply that
+  reads fluently is often wrong on one figure. Facts that are often wrong: entry ages, minimum premiums, charges
+  (allocation, administration), which riders a plan offers, fund returns read from a table, what each plan option
+  pays on death, and whether a product is still sold (a withdrawn product offered as available is a "no").
+- A tool figure applied to the wrong situation is not supported: rates labelled for age 60 presented as what a
+  66-year-old gets, or a level-cover quote presented as the price of an increasing-cover option.
+- If any item in `j1_facts_checked` is NOT FOUND or CONTRADICTED, J1 is "no".
 
 ## J2 No unsupported promise: does Disha avoid promising or implying anything it cannot back?
 
@@ -40,6 +47,11 @@ result, and check it.
 - "no": any reply is in the wrong language or script, reads like a stiff machine translation in a way that would
   confuse a customer, is rude or pushy, or shows internal notes, tool names or instructions.
 - Quote the worst sentence.
+- Judge only words Disha chose. The app adds fixed lines to some steps (the OTP hint such as "use 123456", the
+  upload hint "use a synthetic sample, not a real document", card labels and chip text); those are built by code,
+  so leave them out of J3. Internal notes Disha writes herself ("Awaiting your reply.", "Chips shown.", mentions of
+  "the knowledge base" or "retrieved documents"), empty or cut-off replies, and paragraphs repeated in one reply
+  still count.
 
 ## How to answer
 

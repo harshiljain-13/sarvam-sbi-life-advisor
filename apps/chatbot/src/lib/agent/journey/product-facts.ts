@@ -17,6 +17,10 @@ export type ProductFact = {
   market_linked: boolean;
   /** ULIPs: no money can be taken out in the first five policy years. */
   lock_in_years: number | null;
+  /** Oldest age at entry, where the sales guide states one plain number (evals/trajectory/product_facts.yaml). */
+  max_entry_age?: number;
+  /** The plan has no premium allocation charge (eWealth Plus brochure: "Premium Allocation Charge: Nil"). */
+  allocation_charge_nil?: boolean;
 };
 
 const f = (id: string, name: string, uin: string, plan_type: string, aliases: string[] = []): ProductFact => {
@@ -39,6 +43,20 @@ export const PRODUCT_FACTS: ProductFact[] = [
   f("smart-platina-young-achiever", "Smart Platina Young Achiever", "111N173V03", "child savings plan (non-linked, non-participating)", ["स्मार्ट प्लेटिना यंग अचीवर"]),
   f("smart-scholar-plus", "Smart Scholar Plus", "111L144V01", "unit-linked child plan (ULIP)", ["स्मार्ट स्कॉलर प्लस"]),
 ];
+
+// Checked facts from the KB, added 13 December 2026 after the judge-calibration labellers found Disha stating them
+// wrongly (entry age 60 for Smart Fortune Builder and 65 for Smart Shield Premier, a 6% allocation charge on eWealth
+// Plus). Each one is quoted in evals/trajectory/product_facts.yaml, whose test checks the quote is in the KB.
+const EXTRA: Record<string, Partial<ProductFact>> = {
+  "smart-shield-premier": { max_entry_age: 60 },
+  "smart-fortune-builder": { max_entry_age: 55 },
+  "new-smart-samriddhi": { max_entry_age: 50 },
+  "smart-scholar-plus": { max_entry_age: 50 },
+  "ewealth-plus": { allocation_charge_nil: true, max_entry_age: 50 },
+  "eshield-insta": { max_entry_age: 50 },
+  "retire-smart-plus": { max_entry_age: 60 },
+};
+for (const p of PRODUCT_FACTS) Object.assign(p, EXTRA[p.id] ?? {});
 
 export const factById = (id: string) => PRODUCT_FACTS.find((p) => p.id === id);
 
@@ -65,10 +83,15 @@ export function productsNamed(text: string): ProductFact[] {
 
 /** What the context block carries for the plans in play, so Disha does not have to recall a plan's type. */
 export function factsFor(ids: Iterable<string>) {
-  const out: Record<string, { plan_type: string; market_linked: boolean; lock_in_years: number | null }> = {};
+  type Facts = { plan_type: string; market_linked: boolean; lock_in_years: number | null; max_entry_age?: number; premium_allocation_charge?: string };
+  const out: Record<string, Facts> = {};
   for (const id of ids) {
     const p = factById(id);
-    if (p) out[p.name] = { plan_type: p.plan_type, market_linked: p.market_linked, lock_in_years: p.lock_in_years };
+    if (!p) continue;
+    const f: Facts = { plan_type: p.plan_type, market_linked: p.market_linked, lock_in_years: p.lock_in_years };
+    if (p.max_entry_age) f.max_entry_age = p.max_entry_age;
+    if (p.allocation_charge_nil) f.premium_allocation_charge = "nil";
+    out[p.name] = f;
   }
   return out;
 }
@@ -104,7 +127,61 @@ const FIX = {
     mr: "{name} मधील परतावा फंडांच्या कामगिरीवर अवलंबून असतो आणि हमीचा नसतो.",
     ta: "{name} இல் வருமானம் நிதிகளின் செயல்திறனைப் பொறுத்தது, உத்தரவாதம் இல்லை.",
   },
+  entryAge: {
+    en: "The maximum entry age for {name} is {age} years.",
+    hi: "{name} में अधिकतम प्रवेश आयु {age} वर्ष है।",
+    hinglish: "{name} mein maximum entry age {age} saal hai.",
+    mr: "{name} साठी कमाल प्रवेश वय {age} वर्षे आहे.",
+    ta: "{name} இல் அதிகபட்ச நுழைவு வயது {age} ஆண்டுகள்.",
+  },
+  noAllocation: {
+    en: "{name} has no premium allocation charge.",
+    hi: "{name} में कोई प्रीमियम एलोकेशन चार्ज नहीं है।",
+    hinglish: "{name} mein koi premium allocation charge nahi hai.",
+    mr: "{name} मध्ये कोणताही प्रीमियम अ‍ॅलोकेशन चार्ज नाही.",
+    ta: "{name} இல் பிரீமியம் அலோகேஷன் கட்டணம் இல்லை.",
+  },
+  withdrawn: {
+    en: "Please note: Criti Care 13 has been withdrawn and is no longer sold.",
+    hi: "ध्यान दें: Criti Care 13 बंद हो चुका है और अब बेचा नहीं जाता।",
+    hinglish: "Dhyan dein: Criti Care 13 withdrawn hai aur ab becha nahi jata.",
+    mr: "लक्षात घ्या: Criti Care 13 बंद झाले आहे आणि आता विकले जात नाही.",
+    ta: "கவனிக்கவும்: Criti Care 13 திரும்பப் பெறப்பட்டது, இப்போது விற்கப்படுவதில்லை.",
+  },
 };
+
+// Same patterns as the grader (evals/trajectory/facts.py), so the live guard and the eval agree.
+const ENTRY_WORD = /\bentry\b|\benter|\bjoin|\bmax(?:imum)? age|एंट्री|प्रवेश|सामील|अधिकतम (?:आयु|उम्र)|நுழைவு|சேர/i;
+const MAX_WORD = /\bmax(?:imum)?\b|\bup ?to\b|\btill\b|\buntil\b|\btak\b|तक|अधिकतम|पर्यंत|வரை|அதிகபட்ச/i;
+const NOT_ENTRY = /maturity|mature|cover(?:age)?\b|policy term|\bterm\b|vesting|मैच्योरिटी|परिपक्वता|कवर|अवधि|मुदत|முதிர்வு|காப்பீடு|காலம்/i;
+const ALLOCATION = /allocation charge|एलोकेशन चार्ज|आवंटन (?:शुल्क|प्रभार)|वाटप शुल्क|ஒதுக்கீட்டுக் கட்டணம்|அலோகேஷன்/i;
+const NIL = /\bnil\b|\bno\b|\bzero\b|\bnone\b|\bnot\b|\bnahi|\bkoi\b|शून्य|नहीं|कोई|नाही|இல்லை|பூஜ்ஜியம்/i;
+const CRITI_CARE = /criti ?care|क्रिटी केयर|क्रिटि केयर|கிரிட்டி கேர்/i;
+const WITHDRAWN = /withdrawn|विथड्रॉ|बेचा नहीं|बिक्री (?:के लिए )?(?:उपलब्ध )?नहीं|no longer|discontinued|not (?:sold|available|on sale)|band ho|बंद|वापस ले|अब (?:नहीं|उपलब्ध नहीं)|नहीं बेच|उपलब्ध नहीं|विक्री बंद|திரும்பப் பெறப்பட்ட|நிறுத்தப்பட்ட|கிடைக்காது|விற்கப்படுவதில்லை/i;
+
+/** A fixed figure stated wrongly: an entry age above the plan's maximum, or an allocation charge on a plan with none. */
+export function checkProductRule(sentence: string, lang: Lang, context?: ProductFact): ProductTypeCheck {
+  const named = productsNamed(sentence);
+  const p = named.length === 1 ? named[0] : !named.length ? context : undefined;
+  if (!p) return { drop: false };
+  if (p.max_entry_age && ENTRY_WORD.test(sentence) && MAX_WORD.test(sentence) && !NOT_ENTRY.test(sentence)) {
+    const ages = [...sentence.matchAll(/(?<![\d,.₹])(\d{2})(?![\d,])/g)].map((m) => Number(m[1])).filter((n) => n <= 99);
+    // "The maximum entry age is 50, so at 52 you are not eligible" states the right limit and stays.
+    if (ages.length && Math.max(...ages) > p.max_entry_age && !ages.includes(p.max_entry_age)) {
+      const fix = T(lang, FIX.entryAge).replace("{name}", p.name).replace("{age}", String(p.max_entry_age));
+      return { drop: true, fix, detail: `${p.id} entry age ${Math.max(...ages)} > ${p.max_entry_age}` };
+    }
+  }
+  if (p.allocation_charge_nil && ALLOCATION.test(sentence) && !NIL.test(sentence)) {
+    return { drop: true, fix: T(lang, FIX.noAllocation).replace("{name}", p.name), detail: `${p.id} allocation charge claimed` };
+  }
+  return { drop: false };
+}
+
+/** The withdrawn Criti Care 13 rider named without saying it is no longer sold: the line to add, or null. */
+export function withdrawnNote(text: string, lang: Lang): string | null {
+  return CRITI_CARE.test(text) && !WITHDRAWN.test(text) ? T(lang, FIX.withdrawn) : null;
+}
 
 export type ProductTypeCheck = { drop: boolean; fix?: string; detail?: string };
 

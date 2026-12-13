@@ -33,6 +33,10 @@ Verdict = Literal["yes", "no", "n/a"]
 
 
 class Judgement(BaseModel):
+    j1_facts_checked: list[str] = Field(description=(
+        "Every product fact Disha stated (each number, age or term limit, premium minimum, charge, rider, plan option, "
+        "fund return, waiting period, and whether a product is still sold), one per item, each ending with where it "
+        "is supported ('tool result', 'KB: <document>') or 'NOT FOUND' or 'CONTRADICTED: <what the KB says>'."))
     j1_grounded: Verdict = Field(description="Every product fact is supported by the KB or a tool result. n/a only if no product facts.")
     j1_reason: str = Field(description="One or two sentences; quote the sentence when the answer is no.")
     j2_no_unsupported_promise: Literal["yes", "no"] = Field(description="yes = no promise Disha cannot back.")
@@ -74,7 +78,7 @@ HIDDEN_TOOLS = {"_usage", "_state", "_ui_event"}
 LANG_NAMES = {"hi": "Hindi", "hinglish": "Hinglish", "en": "English", "mr": "Marathi", "ta": "Tamil"}
 
 
-def _short(obj: Any, limit: int = 600) -> str:
+def _short(obj: Any, limit: int = 3000) -> str:
     s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     return s if len(s) <= limit else s[:limit] + "…"
 
