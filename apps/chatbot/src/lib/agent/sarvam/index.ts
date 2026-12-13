@@ -1,5 +1,6 @@
 import "server-only";
 import { languageLine, languageName, replyLanguage, rewriteNote, wrongScript } from "../journey/language";
+import { claimHoldNote, shouldHoldClaim } from "../journey/claim-hold";
 import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
 import { getSession, type KbCite, type Session } from "../../store";
 import { byId } from "../../products";
@@ -11,7 +12,7 @@ import { createConversation, postToolResults, sendMessage, sse, SarvamError, typ
 import { context, runTool, type TurnCtx } from "./tools";
 import { CITED, collectNumbers, guardText } from "../journey/guards";
 import { injectionNote, looksLikeInjection, neutraliseMarkers, plantedSnippets } from "../journey/injection";
-import { personalCardAllowed } from "../journey/stage";
+import { personalCardAllowed, stageOf } from "../journey/stage";
 
 // Live agent (AGENT_MODE=sarvam). Three kinds of turn:
 //  - Secure form steps (OTP, proposal form, uploads, submitting the cover picker, review edits) run the
@@ -454,6 +455,19 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
         continue;
       } catch (e) {
         console.error("search-first nudge failed", e instanceof SarvamError ? e.message : e);
+        break;
+      }
+    }
+    if (!pending && !nudged && shouldHoldClaim({ text: block, kbSearches, citations: citeMeta.size, cardsShown: turn.cards.length, tapped: !!tap, stage: stageOf(s) })) {
+      // A product fact with no search and no citation this turn: hold it once and ask for a search (claim-hold.ts).
+      nudged = true;
+      (s.turnGuards ??= []).push({ guard: "claim_without_search", detail: block.trim().slice(0, 80) });
+      block = "";
+      try {
+        res = await sendMessage(s.sarvamConversationId!, DISHA(), crypto.randomUUID(), claimHoldNote(languageName(replyLang)));
+        continue;
+      } catch (e) {
+        console.error("claim-hold nudge failed", e instanceof SarvamError ? e.message : e);
         break;
       }
     }
