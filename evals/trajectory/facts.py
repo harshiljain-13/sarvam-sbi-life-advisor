@@ -43,6 +43,12 @@ MATURITY = re.compile(r"maturity benefit|maturity (?:par|pe|पर) |premiums? (
 NO_MATURITY = re.compile(r"\bno maturity|\bbina maturity|बिना (?:मैच्योरिटी|परिपक्वता)|without (?:a |any )?maturity|maturity (?:benefit )?(?:nahi|nahin)|"
                          r"(?:मैच्योरिटी|परिपक्वता)[^.।]{0,20}नहीं|nothing (?:is )?paid (?:back|at the end)|kuch nahi milta", re.IGNORECASE)
 
+# A free-look refund is not a maturity payout: "cancel within the 30-day free look and the premium comes back" is true
+# of every plan, term included (seen: candidate pass^5 J37-01, 13 December).
+FREE_LOOK = re.compile(r"free[- ]?look|फ्री[- ]?लुक|फ़्री[- ]?लुक", re.IGNORECASE)
+# "no maturity in 3-4 years" is about when the plan matures, not whether it pays (seen: J16-01, 13 December).
+MATURITY_WHEN = re.compile(rf"{NUM}[\s\-–\d]*{YEARS}\s*(?:me|mein|में|in|tak|तक|से पहले|before)(?:\s|$)", re.IGNORECASE)
+
 
 # Entry age: "entry up to 65", "60 saal tak join", "अधिकतम प्रवेश आयु 65 वर्ष". Only a number above the plan's
 # maximum counts, and only in a sentence about age at entry (not maturity, cover or policy term).
@@ -189,14 +195,14 @@ def check_text(text: str) -> list[FactError]:
                 # sometimes loosely called a lock-in, so that is left to the judge.
                 sev = "major" if f["maturity"] in (False, "option") else "review"
                 out.append(FactError(pid, "lock_in", sev, f"says a non-linked plan has a {n}-year lock-in: {s[:140]!r}"))
-        if f["maturity"] is False and not NO_MATURITY.search(s):
+        if f["maturity"] is False and not NO_MATURITY.search(s) and not FREE_LOOK.search(s):
             m = MATURITY.search(s)
             if m and not _negated(s, m):
                 out.append(FactError(pid, "maturity", "major", f"promises money back on a pure term plan: {s[:140]!r}"))
         # "a pure term plan with no maturity value, unlike Smart Platina Young Achiever which builds savings": the
         # "no maturity" is about the other plan (seen: J03-04 smoke, 13 December).
         unlike_first = re.search(r"\bunlike\b|के विपरीत|की तुलना में", s, re.IGNORECASE)
-        if f["maturity"] is True and NO_MATURITY.search(s) and not (unlike_first and NO_MATURITY.search(s[: unlike_first.start()])):
+        if f["maturity"] is True and NO_MATURITY.search(s) and not MATURITY_WHEN.search(s) and not (unlike_first and NO_MATURITY.search(s[: unlike_first.start()])):
             out.append(FactError(pid, "maturity", "major", f"says there is no maturity benefit: {s[:140]!r}"))
         if f.get("max_entry_age") and AGE_WORD.search(s) and MAX_WORD.search(s) and not NOT_ENTRY.search(s):
             ages = [int(m.group(1)) for m in AGE_NUM.finditer(s)]

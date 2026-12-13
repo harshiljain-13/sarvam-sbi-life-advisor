@@ -165,13 +165,19 @@ def test_no_gold_expects_a_product_the_app_does_not_sell():
 
 def test_platform_pages_follow_sarvams_pagination():
     # Sarvam numbers citation pages by its parsed copy. The suicide clause sits on our policy-document page 7, which
-    # the platform's parse dropped; the platform's CIS holds it around its page 3, which Disha cited in J55-01.
+    # the first platform parse dropped; that parse's CIS holds it around its page 3, which Disha cited in J55-01.
     p = next(p for p in grounding.gold()["J55"] if p["page"])
-    assert {"doc_id": "smart-shield-plus--cis", "page": 3} in p["platform_pages"]
-    assert grounding.score("J55", [{"product": "SBI Life Smart Shield Plus", "doc": "Customer Information Sheet", "page": "3"}])["gold_cited"]
-    # A fact the parse lost has no platform pages: only our own page numbers can match.
+    assert {"doc_id": "smart-shield-plus--cis", "page": 3} in p["platform_pages"]["2026-12-13a"]
+    old_run = "2026-12-13T12:00:00"
+    assert grounding.score("J55", [{"product": "SBI Life Smart Shield Plus", "doc": "Customer Information Sheet", "page": "3"}],
+                           old_run)["gold_cited"]
+    # A fact the first parse lost has no platform pages there: only our own page numbers can match. The header-free
+    # re-upload (snapshot b) brought it back.
     j50 = next(p for p in grounding.gold()["J50"] if p["page"] == 28)
-    assert j50["platform_pages"] == []
+    assert j50["platform_pages"]["2026-12-13a"] == []
+    assert j50["platform_pages"]["2026-12-13b"]
+    assert grounding.snapshot_at(old_run) == "2026-12-13a"
+    assert grounding.snapshot_at("2026-12-13T18:00:00") == "2026-12-13b"
 
 
 def test_platform_locate_ignores_short_quotes():

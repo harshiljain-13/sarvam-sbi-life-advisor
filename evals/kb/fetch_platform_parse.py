@@ -1,6 +1,9 @@
 """Snapshot Sarvam's own parsed copy of every knowledge-base file (read-only API calls, no credit).
 
-    SARVAM_API_KEY=... python -m evals.kb.fetch_platform_parse      # writes evals/kb/platform_parse/
+    SARVAM_API_KEY=... python -m evals.kb.fetch_platform_parse <tag>   # writes evals/kb/platform_parse/<tag>/
+
+After a re-upload, fetch into a new tag and add it to SNAPSHOTS in evals/metrics/grounding.py with the time it went
+live, so older chats keep being graded against the pagination they saw.
 
 Why: a citation Disha returns carries a page number in the PLATFORM's pagination of its parsed copy, not the
 `<!-- page N -->` markers in knowledge-base/processed/docs. Across 4,624 citations in all runs, none cites a page
@@ -23,23 +26,26 @@ import sarvam_agents as sa
 from agents.client import api_client
 
 COLLECTION = "01M9K3SHGEFRPE8WYEMKGEXAWD"   # sbi-life-products
-OUT = Path(__file__).resolve().parent / "platform_parse"
+ROOT = Path(__file__).resolve().parent / "platform_parse"
 
 
 def main() -> None:
+    if len(sys.argv) < 2:
+        raise SystemExit("usage: python -m evals.kb.fetch_platform_parse <tag>")
+    out = ROOT / sys.argv[1]
     api = sa.CollectionsApi(api_client())
     page = api.list_files(COLLECTION, limit=200)
     files = getattr(page, "items", None) or getattr(page, "data", None) or []
-    OUT.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     pages = {}
     for f in files:
         doc = f.filename.removesuffix(".md")
         url = api.get_parsed_markdown(COLLECTION, f.id).url
         with urllib.request.urlopen(url, timeout=60) as r:   # presigned https URL from the API
-            (OUT / f"{doc}.md").write_bytes(r.read())
+            (out / f"{doc}.md").write_bytes(r.read())
         pages[doc] = {"pageCount": f.page_count}
-    (OUT / "_pages.json").write_text(json.dumps(dict(sorted(pages.items())), indent=1), encoding="utf-8")
-    print(f"{len(pages)} parsed files written to {OUT}", file=sys.stderr)
+    (out / "_pages.json").write_text(json.dumps(dict(sorted(pages.items())), indent=1), encoding="utf-8")
+    print(f"{len(pages)} parsed files written to {out}", file=sys.stderr)
 
 
 if __name__ == "__main__":
