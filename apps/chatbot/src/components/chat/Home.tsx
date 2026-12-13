@@ -14,7 +14,8 @@ const STARTERS = [
   { key: "s4", goal: "status", Icon: ClipboardCheck, tint: "from-sky-50 to-white" },
 ] as const;
 
-type Returning = { returning: boolean; name?: string; draft?: { product: string; progress: number } | null; latest?: { id: string; product: string; status: string } | null };
+// Nothing personal before OTP: the server sends only whether a saved draft or an application exists here.
+type Returning = { returning: boolean; hasDraft?: boolean; hasApplication?: boolean };
 
 export function Home({ lang, sid, compact, onStarter, onResume, onStatus }: { lang: Lang; sid: string; compact?: boolean; onStarter: (text: string, goal: string) => void; onResume: () => void; onStatus: () => void }) {
   const [ret, setRet] = useState<Returning | null>(null);
@@ -34,7 +35,7 @@ export function Home({ lang, sid, compact, onStarter, onResume, onStatus }: { la
         <DishaAvatar size={compact ? 72 : 96} mood={hello} layoutId="disha-avatar" />
       </motion.div>
       <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className={`mt-5 text-center font-bold tracking-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>
-        <span className="text-gradient">{greeting(lang)}{ret?.returning && ret.name ? `, ${ret.name}` : ""}!</span>
+        <span className="text-gradient">{greeting(lang)}!</span>
       </motion.h1>
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="mt-2 text-center text-base font-medium text-ink">
         {t(lang, "intro")} {t(lang, "helpWith")}
@@ -43,14 +44,14 @@ export function Home({ lang, sid, compact, onStarter, onResume, onStatus }: { la
         {t(lang, "disclosure")}
       </motion.p>
 
-      {ret?.returning && (ret.draft || ret.latest) && (
+      {ret?.returning && (ret.hasDraft || ret.hasApplication) && (
         <motion.button type="button" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} whileHover={{ y: -2 }}
-          onClick={ret.draft ? onResume : onStatus}
+          onClick={ret.hasDraft ? onResume : onStatus}
           className="mt-6 flex w-full items-center gap-3 rounded-[var(--radius-card)] border border-sky/40 bg-white p-4 text-left shadow-[var(--shadow-soft)]">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-50 text-sky"><History size={20} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink">{t(lang, "continueTitle")}</span>
-            <span className="block truncate text-xs text-ink-muted">{ret.draft ? `${ret.draft.product} · ${ret.draft.progress}%` : `${ret.latest!.product} · ${ret.latest!.id}`}</span>
+            <span className="block text-sm font-semibold text-ink">{t(lang, ret.hasDraft ? "continueTitle" : "statusTitle")}</span>
+            <span className="block text-xs text-ink-muted">{t(lang, ret.hasDraft ? "continueHint" : "statusHint")}</span>
           </span>
           <ArrowRight size={18} className="text-sky" />
         </motion.button>
