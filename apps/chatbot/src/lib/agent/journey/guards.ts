@@ -165,9 +165,25 @@ export const CITED = "\u2063";
 
 export type GuardResult = { text: string; hits: GuardHit[]; pointsAtCard: boolean };
 
+// The model often writes several markers in a row, separated like a list ("laws.[cite:a], [cite:b], [cite:c],").
+// Stripping only the markers left ".,,," on screen. Collapse a run of marks and the commas or semicolons between
+// and after them into one mark, keeping one space if the text goes on (".[cite:a], Before" -> ". Before").
+const CITE_RUN = new RegExp(`(?:${CITED}[ \\t]*(?:[,;][ \\t]*)?)+`, "g");
+export function tidyCiteMarks(text: string): string {
+  return text.replace(CITE_RUN, (m: string, at: number, all: string) => {
+    const after = all.slice(at + m.length);
+    if (!after || /^\s/.test(after)) return CITED;
+    const sep = /[,;][ \t]*$/.test(m);
+    // A comma after the mark is real punctuation only mid-sentence ("cover [cite:a], and the term ..."): keep it
+    // when the mark did not follow a full stop and the sentence goes on in lower case.
+    if (sep && !/[.!?।:]\s*$/.test(all.slice(0, at)) && /^\p{Ll}/u.test(after)) return `${CITED}, `;
+    return /^[.!?।,;:)]/.test(after) ? CITED : `${CITED} `;
+  });
+}
+
 export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: GuardCtx = {}): GuardResult {
   // Eval-only (eval-switches.ts): pass the reply through untouched apart from the internal citation mark.
-  if (switchedOff("guards")) return { text: text.split(CITED).join("").trim(), hits: [], pointsAtCard: POINTER.test(text) };
+  if (switchedOff("guards")) return { text: tidyCiteMarks(text).split(CITED).join("").trim(), hits: [], pointsAtCard: POINTER.test(text) };
   const hits: GuardHit[] = [];
   let addScopeLine = false;
   let pointsAtCard = false;
@@ -178,6 +194,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
   let about: ProductFact | undefined;
   const kept: string[] = [];
   const native = NATIVE[lang];
+  text = tidyCiteMarks(text);
   // A citation usually follows the full stop ("... है। [cite:x]"): move its mark inside the sentence it grounds.
   text = text.replace(new RegExp(`([.!?।]+)(\\s*)${CITED}`, "g"), `${CITED}$1$2`);
   for (const sentence of text.match(SENTENCE) ?? [text]) {
