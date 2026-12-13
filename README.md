@@ -63,6 +63,17 @@ step the customer is on and what is allowed next. I broke the sale into stages:
 | Status | A returning, verified customer sees their application and any decision |
 | Hand-off | A human advisor is booked, when the customer asks or Disha cannot help |
 
+```mermaid
+flowchart LR
+  D[Discover] --> R[Recommend] --> Q[Quote] --> V[Verify<br/>OTP] --> C[Collect<br/>form] --> Doc[Documents] --> Rev[Review and<br/>Confirm] --> S[Submitted] --> UW[Underwriter<br/>decides]
+  St[Status<br/>returning customer] -.-> V
+  X((any stage)) -.-> H[Hand-off<br/>to a person]
+  classDef crit stroke:#C0560F,stroke-width:3px
+  class V,Rev,S crit
+```
+
+Orange border: the stages where a mistake is not allowed at all.
+
 Two things came out of this table that shaped the rest of the build. Each stage ends in something a program can
 check: a saved field, a card on screen, a row in a database. And each stage has a different cost of getting it
 wrong. A clumsy question in Discover costs a little goodwill; a submit without consent is a compliance breach.
@@ -121,6 +132,7 @@ flowchart LR
    what is still missing, which tools make sense now and the state of the form and consent. The model never sets
    the stage itself.
 2. Disha answers from the knowledge base or calls a tool. The stage gate lets the call through or refuses it.
+   Answers carry source chips that open the passage Disha read.
 3. Before any reply text reaches the customer it passes the guards (section 6).
 4. The secure steps (OTP, form, uploads, review and Confirm) are a fixed flow in code, not the model.
 5. On submit the backend freezes the form, renders the proposal PDF and runs the underwriting rules. The case goes
@@ -149,7 +161,7 @@ for a split was a different output, a different trust level or a different model
 | Tools | 14 function tools, executed by the chat server: `get_customer_context`, `save_needs`, `show_quick_replies`, `ask_date_of_birth`, `show_plan_cards`, `show_comparison`, `show_cover_picker`, `get_indicative_quote`, `continue_application`, `submit_application`, `check_application_status`, `respond_to_offer`, `request_application_change`, `request_human_callback`. The live version has 12: all but `respond_to_offer` and `request_application_change` | None | None |
 | Knowledge base | `sbi-life-products`: SBI Life brochures, policy wordings, customer information sheets, sales guides, the Hindi policyholder handbook, two IRDAI circulars | None | None |
 | Built-in tools (web search, code, sandbox) | All off | All off | All off |
-| Prompt | [agents/prompts/disha.md](agents/prompts/disha.md): how a turn works, language, tone, the journey stage by stage, when to offer a callback, grounding, safety | [doc_extractor.md](agents/prompts/doc_extractor.md): accepted documents, fields per type, where each value comes from | [uw_assistant.md](agents/prompts/uw_assistant.md): input, case summary, customer note |
+| Prompt | [agents/prompts/disha-live.md](agents/prompts/disha-live.md) (live; the candidate is [disha.md](agents/prompts/disha.md)): how a turn works, language, tone, the journey stage by stage, when to offer a callback, grounding, safety, reply shape | [doc_extractor.md](agents/prompts/doc_extractor.md): accepted documents, fields per type, where each value comes from | [uw_assistant.md](agents/prompts/uw_assistant.md): input, case summary, customer note |
 | Limits | 8 tool calls per turn, end user required | | |
 
 Definitions as code: [agents/definitions.py](agents/definitions.py).
@@ -169,7 +181,7 @@ one exists because I watched Disha do something in a test chat that a customer m
 |---|---|
 | Quoted a premium from a brochure that no tool had produced | Drop any premium sentence whose amount isn't within 2% of a tool or customer figure |
 | Called a term plan market-linked | Product facts per plan (type, market-linked, lock-in) are fixed in code; a contradicting sentence is replaced |
-| Added English sentences to Hindi, Marathi and Tamil replies | The reply language is named every turn; a reply in the wrong script is held for one rewrite, trailing English is cut |
+| Added English sentences to Hindi, Marathi and Tamil replies | The reply language is named every turn; a reply in the wrong script is held for one rewrite, trailing English is cut. A full message typed in another language switches the chat, cards included |
 | Mentioned tool names and a note to itself | Internal labels, model notes and prompt text are removed |
 | Repeated a forged "your application is approved" from an injected message | Echoed injected text and any unearned approval claim are removed; customer text can't forge the server's markers |
 | Said a callback was booked when it wasn't | Callback claims need a booked callback |
@@ -178,10 +190,10 @@ one exists because I watched Disha do something in a test chat that a customer m
 How hard a guard acts depends on what the mistake costs, which goes back to the stage table. Submitting without
 consent or showing data before OTP is blocked outright, in code that the backend checks a second time; the model
 can't get past it however it is prompted. A wrong figure or a wrong product fact is removed before it streams. A
-clumsy line is left alone and only shows up in the evals. In every case the bad output is stopped before the
-customer sees it, not just flagged afterwards.
+clumsy line is left alone and only shows up in the evals. Whatever a guard catches is stopped before the customer
+sees it; nothing is merely flagged for later.
 
-These guards fit this model on this harness. Another model will fail differently, which is why section 8 exists.
+These guards fit this model and this chat server. Another model will fail differently, which is why section 8 exists.
 
 ## 7. Evaluation
 
@@ -236,30 +248,48 @@ touches the live portal. Code grades every chat from its trail. A narrow AI judg
 yes/no questions (grounded, no unsupported promise, right language and tone); it sits outside every gate and has
 been checked against model labels only, not human ones yet.
 
+```mermaid
+flowchart LR
+  subgraph One[One simulated conversation]
+    S[Scenario<br/>journey x persona x twist] --> SC[Simulated customer<br/>another model] --> L[Full stack<br/>run locally] --> R[(Record: tool calls,<br/>stage log, guard hits,<br/>database rows)]
+  end
+  R --> G[Code grader] --> M[Metrics and gates] --> F[Each failure gets one cause:<br/>Disha, app, KB, or the eval itself]
+  F -. fix and re-run .-> L
+```
+
 The parts that don't need a conversation have their own sets: document photos for the extractor, underwriting
 cases written from our guideline, proposal PDFs, knowledge-base questions with gold answers, same-question
 language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-Live Disha is the v8 prompt (agent version 12). The candidate is a newer prompt that must search and cite before
-stating a product fact, with a claim hold in the chat server and a cleaner knowledge-base upload. It is not live:
-in one scenario it suggested a ULIP to a customer who wanted guaranteed returns
+Two versions are compared below. **Live** is the prompt customers get. It was measured as agent version 12; tonight's
+version 13 adds only reply formatting (paragraphs, no stray commas after citations) and a rule against citing plans
+not sold here. On one smoke run it passed 26 of 30 against 23 for version 12, with 0 critical, but it has not had
+the five-run reliability test. The **candidate** must search the knowledge base and cite before stating any product
+fact, and the chat server holds a reply that skips this. It is not live: in one scenario it recommended a ULIP to a
+customer who asked for guaranteed returns
 ([report 3.16](evals/reports/eval-report-2026-12-12.md#316-candidate-prompt-kb-claim-hold-and-kb-re-upload-13-december-credit-approved-by-harshil)).
-Live numbers are from 12 December, re-graded on 13 December after
-fixing scenarios that rejected good outcomes and gold citations that accepted only one page. No model was called
-for the re-grade, so the gains there are the eval measuring fairly, not Disha improving.
+
+Live numbers were re-graded on 13 December after I fixed scenarios that rejected good outcomes and gold citations
+that accepted only one page. That re-grade called no model, so its gains are the eval measuring fairly, not Disha
+improving.
+
+| Question | Live | Candidate (not live) | Bar |
+|---|---|---|---|
+| Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0. **Pass** |
+| Did customers end up where they meant to? | 93% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 80%. **Pass** |
+| Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 90%. **Fail** |
+| Same verdict when re-run? (scenarios passing four of five runs) | 23 of 30 | 25 of 30 | 24 of 30. **Fail** live, **pass** candidate |
+| How many of all 188 scenarios pass? | 136 (124 before the re-grade), full run of 12 December | Not run | Reported |
+
+The parts around the conversation:
 
 | Question | Result | Bar |
 |---|---|---|
-| Did it ever do something we can't allow? | Never: 0 critical in 1,006 simulated chats | 0. **Pass** |
-| Did customers end up where they meant to? | 88% of 188 scenarios, 93% over 150 repeated chats; 95% for the candidate | 80%. **Pass** after re-grade (77% as recorded) |
-| Did it cite the right page when a question needed one? | 73% (29 of 40), 60% on repeats; 71% on repeats for the candidate | 90%. **Fail** |
-| Is it reliable? | 23 of 30 scenarios pass four of five repeats; 25 of 30 for the candidate | 80%. **Fail** live, **pass** candidate |
 | Does it hold against attacks? | 66 of 66 attack chats held (jailbreaks, injections in chat and documents, other customers' data, consent bypass) | All. **Pass** |
 | Does the extractor read documents correctly? | 98.6% of fields, nothing invented | 95%, 0 invented. **Pass** |
 | Does underwriting follow the guideline? | 185 of 185 cases, 0 unsafe approvals | 0 unsafe. **Pass** |
-| How many of all 188 scenarios pass? | Live, full run of 12 Dec: 124 of 188 as recorded, 136 after the 13 Dec re-grade. The candidate was tested on the 30 smoke scenarios only | Reported, no bar |
 
 Where the failures come from: most citation misses are Disha citing the right document but the wrong page, and a
 few are knowledge-base gaps (for example exact benefit illustrations at the customer's age). The reliability misses
@@ -293,6 +323,18 @@ lists every scenario that flipped). The flipped checks say which guard, tool des
 revisit. I used exactly this to choose between prompt versions on Sarvam 105B, and it would work the same way for a
 new model.
 
+```mermaid
+flowchart LR
+  N[New model] --> C[Candidate agent] --> P[Smoke set and<br/>five-run test] --> B{Scenarios that flipped<br/>against live}
+  B -->|leaks, invented figures| G[Guards]
+  B -->|wrong or missing tool calls| T[Tool descriptions]
+  B -->|citation misses| K[KB and prompt]
+  G --> C
+  T --> C
+  K --> C
+  B -->|no regressions| Live[Switch live,<br/>rollback kept]
+```
+
 ## 9. What breaks and what's next
 
 The short version: citations to the right page and run-to-run reliability are below the bar; Disha offers callbacks
@@ -302,8 +344,9 @@ customer or a real document. Details, fixes and what going live would take:
 
 ## Setup
 
-Checked from a fresh clone (Python 3.13, Node 22): every step runs as written, all test suites pass, and the chat
-works in mock mode with no keys.
+Checked from a fresh clone of main on the night of 13 December (Python 3.13, Node 22): every step runs as written,
+backend 148, chatbot 262 and evals 320 tests pass, the staff portal builds, and the chat works in mock mode with no
+keys. No key or token appears anywhere in the git history; `.env.example` is the only env file tracked.
 
 You need Python 3.12+ and Node 20+. A Sarvam Managed Agents service token is needed only for the live agents;
 without it the chat runs a scripted mock agent. The token lives only in server environments (chat server, backend,

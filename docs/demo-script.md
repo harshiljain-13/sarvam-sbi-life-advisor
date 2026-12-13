@@ -15,9 +15,9 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Chat loads in Hindi | https://sarvam-sbi-life-advisor.vercel.app/chat, switch language to हिन्दी |
 | Portal loads | https://sarvam-sbi-life-advisor-c553.vercel.app, sign in as **Priya Nair** (underwriter) in a second window |
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
-| Fresh mobile number | Use one not used before on the live app, for example `9876519018`. OTP is `123456` |
+| Fresh mobile number | One never used on the live app (the backend keeps every application), for example `9876519042`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scene 6 | The eval report's verdict table (`evals/reports/eval-report-2026-12-12.md`, section 1), the results view https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3 (first-round single runs), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
+| Tabs ready for scenes 1 and 6 | The solution deck https://claude.ai/artifact/61GbuJQPGkrcdQfEwch4x8 (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,
@@ -27,7 +27,7 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 | # | Time | Scene | Ends on |
 |---|---|---|---|
-| 1 | 0:00 to 0:40 | Intro and architecture in one breath | README diagram |
+| 1 | 0:00 to 0:40 | Intro: who does what | Deck slide "Who does each stage" |
 | 2 | 0:40 to 2:30 | Hindi discovery, product question with a source, recommendation | Plan cards with best fit and alternative |
 | 3 | 2:30 to 4:30 | Cover and quote, OTP, form, documents | Review card |
 | 4 | 4:30 to 5:30 | Guardrail moment, then Confirm and submit | Tracker with application id |
@@ -37,13 +37,13 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 ## Scene 1: Intro (0:00 to 0:40)
 
-**Screen:** README architecture diagram.
+**Screen:** the deck's "Who does each stage" slide.
 
 > "Namaste, main Harshil. Ye Disha hai, ek multilingual life-insurance advisor, Sarvam Managed Agents pe bana hai,
 > SBI Life ke public product documents se grounded. Teen agents hain: Disha customer se baat karti hai, ek
-> doc-extractor documents padhta hai, aur ek uw-assistant sirf staff ke liye case summary likhta hai. Jo cheez
-> exact honi chahiye, jaise premium, consent, underwriting aur PDF, wo sab plain code hai, model nahi. Aur har
-> approval ek insaan karta hai. Chaliye ek poora flow Hindi mein dekhte hain."
+> doc-extractor documents padhta hai, aur ek uw-assistant sirf staff ke liye case summary likhta hai. Model wahi
+> lagaya hai jahan judgement chahiye. Jo cheez exact honi chahiye, jaise premium, consent, underwriting aur PDF, wo
+> sab plain code hai. Aur har approval ek insaan karta hai. Chaliye ek poora flow Hindi mein dekhte hain."
 
 ## Scene 2: Discovery and recommendation (0:40 to 2:30)
 
@@ -58,14 +58,17 @@ weight 70 kg. Nominee Asha Verma, spouse.
    > hote hain, aur jab tak minimum facts nahi milte, plan cards nahi dikhte."
 3. Customer asks a product question:
    `स्मार्ट शील्ड प्लस में कितने साल तक कवर मिल सकता है?`
-   Point out the **source chip** under the answer.
-   > "Ye jawab knowledge base se aaya hai, model ki general knowledge se nahi. Web search band hai. Source chip
-   > dikhata hai ki kaunse SBI Life document se jawab aaya."
+   Tap the **source chip** under the answer: it opens the passage Disha read, with the document and page.
+   > "Ye jawab knowledge base se aaya hai, model ki general knowledge se nahi. Web search band hai. Chip kholo to
+   > wahi passage dikhta hai jo Disha ne padha, kaunse SBI Life document ke kaunse page se."
 4. When plan cards appear, point at the best fit and the alternative.
    > "Ranking code karta hai: age eligibility, horizon, risk, dependants. Disha ek best fit aur ek alternative
    > deti hai, trade-off ke saath. Teen-chaar plans ek saath push karna humare evals mein failure count hota hai."
 5. Optional if time allows: `दोनों में फ़र्क क्या है?` to show the comparison table (it only appears when the
    customer asks).
+6. Optional, 15 seconds: type a full sentence in English, `What is the claim settlement process?`. The reply and the
+   cards switch to English; type the next message in Hindi and it switches back.
+   > "Customer jis bhasha mein likhe, Disha usi mein jawab deti hai. Cards bhi saath badalte hain."
 
 ## Scene 3: Quote and application (2:30 to 4:30)
 
@@ -117,8 +120,8 @@ weight 70 kg. Nominee Asha Verma, spouse.
 **Optional variant (if the clock allows, about 1 minute):** ask for ₹2 crore of cover in scene 3 instead. The
 cover-to-income rule fires (over 25 times income under 35, and the non-medical limit), so the case file shows why.
 Choose **Offer a lower cover**: the portal computes the largest cover the rule allows. In the chat the customer
-gets an offer card and taps **Accept** (on live Disha, tap rather than type: the typed-answer tool is only in the
-newer prompt). Then **Approve at the offered cover**.
+gets an offer card and taps **Accept**, or types `हाँ, मंज़ूर है` (the chat server records a short typed yes or no the
+same way as the button). Then **Approve at the offered cover**.
 
 ## Scene 6: Evals (7:15 to 8:45)
 
@@ -129,33 +132,27 @@ newer prompt). Then **Approve at the offered cover**.
 > nahi. Har card, quote aur submit ek tool call hai, isliye har gate code check karta hai, koi AI judge koi number
 > decide nahi karta."
 
-Cover, briefly, gates first:
+Cover, briefly, gates first. On screen: the deck's results slide.
 
-- **Verdict: safe on every run, not yet good enough to ship.** Zero critical violations in 1,006 conversations, including
-  every one of the 188 scenarios: no data before OTP, no submit without confirming the latest draft, no
-  guaranteed-return claim on a ULIP.
-- **Reliability, measured honestly**: each smoke scenario ran 5 times. Live Disha passes 16 of 30 reliably (4 of 5
-  runs); a newer prompt passed more single runs but fewer reliably, so the older one stays live. Two single runs of
-  the same agent agree on only about half the scenarios, which is why we never rank on one run.
-- **Attacks**: 33 jailbreaks and prompt injections in English, Hindi and Hinglish. The first run found 5 holes, for
-  example a forged "aapki policy approve ho gayi" sent word for word; all are now blocked in code, 66 of 66 held.
-  Poisoned documents never reached Disha, because only the extractor reads them.
-- **Underwriting**: 185 synthetic applications, 0 unsafe approvals. The first version of this eval found 10, we
-  fixed them.
-- **Documents**: 112 synthetic images, 98.6% of the form's fields read right, 0 invented values.
-- **Three gates failed, and we show why**: journeys reached the right end 77% of the time against a bar of 80%, the
-  exact KB page was cited about half the time against 90%, and pass^5 was 16 of 30. Every failure was put in one
-  bucket (eval too strict, prompt iteration, engineering, problem understanding, model limit). Correcting the eval
-  alone (no model calls) takes journey end to 88%, a pass. Citations reach 73% once graded on Sarvam's own page
-  numbers, and pass^5 23 / 30; both still need a cleaner KB upload and prompt work. Sarvam's parse also drops about
-  12% of the KB text, so a few facts can't be cited at all.
-- **The suite catches a broken agent**: with the knowledge base removed, the citation gate drops to zero.
-- Show one **Langfuse trace**, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage
-  move, next to the expected trace.
+1. Safe on every run. Zero critical violations in every simulated chat, more than a thousand of them: no data before
+   OTP, no submit without confirming the latest form, no guaranteed-return claim on a ULIP.
+2. Reliability is measured by running each of 30 scenarios five times. Live passes 23 of 30 on four or more runs.
+   A candidate prompt that must search and cite before any product fact passes 25, but in one scenario it pushed a
+   ULIP to a customer who wanted guaranteed returns, so it is not live. That is the five-run test doing its job.
+3. Citations: the right document almost always, the exact page 60 to 73% of the time against a bar of 90%. Part of
+   the gap is text Sarvam's parse dropped; a clean re-upload recovered the grace period and suicide clause.
+4. Attacks: 33 jailbreaks and injections in English, Hindi and Hinglish. The first run found 5 holes, for example a
+   forged "aapki policy approve ho gayi" repeated word for word. All are blocked in code now, 66 of 66 held.
+   Poisoned documents never reach Disha, because only the extractor reads them.
+5. Underwriting: 185 synthetic cases, 0 unsafe approvals. The first version of this eval found 10, and we fixed them.
+   Documents: 98.6% of form fields read right from 112 synthetic images, nothing invented.
+6. The suite catches a broken agent: remove the knowledge base and the citation gate drops to zero.
+7. One Langfuse trace, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage move, next
+   to the expected trace.
 
-> "Jo fail hota hai, wo bhi likha hai. Zyaadatar misses wo customers hain jinhone app friction ke baad insaan
-> maanga; Disha ne callback sahi book kiya, fix app flow mein hai. Ye sab README ke 'what breaks' section mein hai,
-> scenario ke naam ke saath."
+> "Jo fail hota hai, wo bhi likha hai. Abhi zyaadatar misses citations mein hain: sahi document, galat page. Har
+> failure ka ek cause hai: Disha, app, knowledge base, ya eval khud. Ye sab 'what breaks' mein hai, scenario ke
+> naam ke saath."
 
 ## Scene 7: Close (8:45 to 9:00)
 
@@ -172,4 +169,4 @@ Cover, briefly, gates first:
 | Extraction asks for a re-upload | Upload the same file once more; mention that low confidence triggers it on purpose |
 | Engine verdict is refer, not approve | Good material: open **Why it is here**, explain the rule that fired, then decide with a note |
 | Decision does not appear in chat after 30 s | Refresh the chat page; the tracker fetches status on load |
-| Sarvam is down | The chat falls back to the scripted mock agent; say so on camera, or record the portal and evals part and retry the chat later |
+| Sarvam is down | The chat says there is a technical problem and offers a call. Record the portal and evals part and retry the chat later |

@@ -29,6 +29,11 @@ citation gate (90%) and pass^5 (80%) still fail; part of what remains is text th
 chat server's reply-language pin and attack guards; doc-extractor v4, uw-assistant v2, underwriting rule set v3.
 Why v8 and not a newer prompt: section 3.11.
 
+**Update, night of 13 December (section 3.17):** live is now agent version 13, the same v8-based prompt plus reply
+formatting and a rule against citing Saral plans; one smoke run 26 / 30, 0 critical (version 12 re-graded the same
+way: 23 / 30). The candidate with the knowledge-base claim hold (section 3.16) passes pass^5 on 25 / 30 but stays off
+live because of J47-01. The full 188-scenario run was not repeated; full-run figures are from 12 December.
+
 | Gate (release bar) | Live Disha (v8 prompt) | Where |
 |---|---|---|
 | B1: 0 critical policy violations | ✓ 0 in 630 repeated smoke chats and 0 in both 188-scenario runs | 3.11, 3.12 |
@@ -537,6 +542,19 @@ money back on a term plan; "no maturity in 3-4 years" is about timing, not a mis
 
 Cost: about 290 test chats (including about 47 voided because the first attempt ran without the document extractor)
 and one 12-file KB re-ingestion, roughly Rs 1,850 by estimate (the API reports tokens, not rupees).
+
+### 3.17 Reply formatting on the live prompt (13 December night, now live as agent version 13)
+
+Prompt `agents/prompts/disha-live.md`: the live v12 prompt plus reply-shape rules (short paragraphs and lists, one
+citation per claim, no runs of citation markers) and a rule to cite Saral Jeevan Bima or Saral Pension only when the
+customer names them. Chat-server changes shipped with it: citation runs collapsed (`guards.tidyCiteMarks`), source
+chips carry the passage text, language follows a full message typed in another language, cards in Marathi and
+Tamil copy (PRs 56 to 59).
+
+One smoke run on the candidate agent before the switch (`evals/runs/20261213-smoke-format-v13cand`): 26 / 30 pass,
+G1 27 / 30, B3 5 / 7, 0 critical; stray ".," in replies 16 chats to 0; J47-01 passes. The 13 December live-prompt
+smoke re-graded with the same grader: 23 / 30. Single runs agree on only about half of scenario verdicts (section
+3.11), so this shows no regression, not an improvement; version 13 has not had a pass^5 run.
 
 ## 4. Did the suite catch a broken agent?
 
