@@ -1,7 +1,7 @@
 import "server-only";
 import { languageLine, languageName, replyLanguage, rewriteNote, wrongScript } from "../journey/language";
 import type { AgentEvent, ChatRequest, Lang, Source } from "../../types";
-import { getSession, type Session } from "../../store";
+import { getSession, type KbCite, type Session } from "../../store";
 import { byId } from "../../products";
 import { T, STEP } from "../copy";
 import { agentHooks, chips, runMockAgent, tapEvidence } from "../mock-agent";
@@ -50,6 +50,22 @@ function sourceFrom(c: Cite): Source {
   const p = pid ? byId(pid) : undefined;
   const product = p?.name ?? (pid ? pid.split("-").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : "SBI Life");
   return { id: c.cite_id, product, doc: DOC_LABEL[dt ?? ""] ?? (dt ?? "Document").replace(/_/g, " "), page: c.page ? String(c.page) : undefined, quote: "" };
+}
+
+// Every passage offered and cited this turn, page by page and without the customer-facing cut (one source per
+// document, at most 4), for the turn's `_state` log entry.
+export function kbLog(searches: number, offered: Cite[], cited: Cite[]): { searches: number; offered: KbCite[]; cited: KbCite[] } {
+  const one = (c: Cite): KbCite => ({ doc: (c.label ?? "").replace(/\.md$/, ""), ...(c.page ? { page: c.page } : {}), ...(c.anchor ? { anchor: String(c.anchor).slice(0, 80) } : {}) });
+  const uniq = (xs: Cite[]) => {
+    const seen = new Set<string>();
+    return xs.map(one).filter((x) => {
+      const k = `${x.doc}|${x.page ?? ""}`;
+      if (!x.doc || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  };
+  return { searches, offered: uniq(offered).slice(0, 40), cited: uniq(cited) };
 }
 
 const STEP_FOR_TOOL: Record<string, keyof typeof STEP> = {
@@ -500,6 +516,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   yield* closeStep();
   if (spoken.length) s.lastReply = spoken.join("\n\n").slice(-600);
   const used = [...cites.used].map((id) => citeMeta.get(id)).filter(Boolean) as Cite[];
+  if (kbSearches || citeMeta.size) s.turnKb = kbLog(kbSearches, [...citeMeta.values()], used);
   if (used.length) {
     const seen = new Set<string>();
     const items = used.map(sourceFrom).filter((x) => {

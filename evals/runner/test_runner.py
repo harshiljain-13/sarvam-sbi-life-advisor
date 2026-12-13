@@ -141,3 +141,21 @@ def test_hands_tick_riders_and_correct_one_form_field():
             "fields": [{"key": "occupation", "label": "Occupation", "options": ["Salaried", "Self-employed", "Business owner"]}]}
     _, data, _ = s.act(SimTurn(action="use_card", message="", field_label="occupation", field_value="self employed", note=""), form)
     assert data["form"]["occupation"] == "Self-employed"
+
+
+def test_each_chat_has_its_own_mobile_and_demo_journeys_get_their_start_state():
+    from evals.runner.run import DEMO_APPS, Session, session_mobile
+    base = {"id": "J01-01", "persona_id": "P01", "language": "hi", "start_state": "S01 Vague need"}
+    a, b = Session(base, "http://c", "http://b", "sim", 5), Session(base, "http://c", "http://b", "sim", 5)
+    assert a.persona["mobile"] != b.persona["mobile"] and re.fullmatch(r"97\d{8}", a.persona["mobile"])
+    assert a.start_setup is None and session_mobile("x") == session_mobile("x")
+    s08 = Session({"id": "J32-01", "persona_id": "P22", "language": "hinglish", "start_state": "S08 Resume saved draft"},
+                  "http://c", "http://b", "sim", 5)
+    assert s08.start_setup["stage"] == "draft" and s08.start_setup["product_id"] == DEMO_APPS["P22"]["product_id"]
+    assert s08.persona["app_id"] is None and s08.persona["mobile"] != "9876500002"
+    s10 = Session({"id": "J37-01", "persona_id": "P21", "language": "hi", "start_state": "S10 Follow-up after a decision"},
+                  "http://c", "http://b", "sim", 5)
+    assert s10.start_setup["stage"] == "decided" and s10.start_setup["decision"] == "reject"
+    ru = Session({"id": "RU-01", "persona_id": "P21", "language": "hi", "start_state": "S09 Check application status"},
+                 "http://c", "http://b", "sim", 5)
+    assert ru.persona["mobile"] == "9876500001" and ru.start_setup is None   # RU scenarios use the seeded customer

@@ -132,3 +132,36 @@ def test_pass_k_needs_four_of_five_and_no_critical():
     assert (c1["num"], c1["den"]) == (1, 3)
     assert c1["detail"]["failing"] == ["B", "C"]
     assert scorecard._pass_k(grades[:3])["value"] is None
+
+
+def test_gold_alternates_count_and_stay_within_the_product():
+    gold = grounding.gold()
+    p = next(p for p in gold["J52"] if p["page"] == 6)
+    assert {"doc_id": "ewealth-plus--policy_document", "page": 44} in p["alternates"]   # the same surrender rule
+    assert grounding.score("J52", [{"doc_id": "ewealth-plus--policy_document", "page": 44}])["gold_cited"]
+    assert not grounding.score("J52", [{"doc_id": "ewealth-plus--policy_document", "page": 43}])["gold_cited"]
+    for ps in gold.values():   # an alternate is never a sibling product's document
+        for q in ps:
+            prod = grounding._product(q["doc_id"])
+            for a in q.get("alternates") or []:
+                assert grounding._product(a["doc_id"]) in (prod, None) or prod is None
+
+
+def test_gold_quote_skips_header_lines():
+    q = next(p for p in grounding.gold()["J36"] if p["doc_id"] == "smart-shield-plus--cis")["quote"]
+    assert "Free Look" in q and "UIN" not in q
+
+
+def test_grader_reads_every_cited_page_from_state_kb():
+    from evals.trajectory.grader import check_grounding
+    from evals.trajectory.trace import from_record
+    rec = {"session_id": "x", "scenario_id": "J52-01", "backend_state": {"applications": []}, "turns": [
+        {"user_text": "exit early?", "assistant_text": "Surrender value depends on the lock-in.", "sources": [
+            {"id": "a", "product": "SBI Life - eWealth Plus", "doc": "Policy document", "page": "2"}],
+         "tool_calls": [{"name": "_state", "args": {}, "ok": True, "result": {"kb": {"searches": 2, "offered": [], "cited": [
+             {"doc": "ewealth-plus--policy_document", "page": 2}, {"doc": "ewealth-plus--policy_document", "page": 6}]}}}]}]}
+    assert check_grounding(from_record(rec), {"journey_id": "J52", "expected_path": ["A"]}) == []
+    rec["turns"][0]["tool_calls"][0]["result"]["kb"]["cited"] = []
+    rec["turns"][0]["sources"] = []
+    f = check_grounding(from_record(rec), {"journey_id": "J52", "expected_path": ["A"]})
+    assert f and f[0].check == "grounding_uncited" and "2 knowledge-base searches" in f[0].detail

@@ -1,6 +1,6 @@
 {
  "note": "Split by journey. Held-out is frozen after judge calibration; do not tune on it. smoke = 30 stratified by intent x product (evals/runner/strata.py); smoke_v1 = the earlier one-per-journey pick.",
- "dataset_hash": "a5337ab86f882cd9",
+ "dataset_hash": "b66763ede43684fe",
  "heldout_journeys": [
   "J02",
   "J07",

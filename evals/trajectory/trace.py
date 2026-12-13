@@ -57,6 +57,10 @@ class Turn:
     agent_path: str | None = None  # sarvam | deterministic | fallback | mock (`_state`, from 12 Dec review fixes)
     model: str | None = None       # model behind the live Disha version, on turns the model answered
     sources: list[Any] = field(default_factory=list)  # citations shown under the reply (runner records only)
+    # `_state` kb (from 13 Dec): KB searches this turn and every passage cited, page by page ({doc, page}). None
+    # when the log predates it; then only `sources` (one page per document, at most 4) is known.
+    kb_searches: int | None = None
+    kb_cited: list[dict[str, Any]] | None = None
 
 
 @dataclass
@@ -98,6 +102,10 @@ def _absorb(turn: Turn, tools: list[ToolCall]) -> None:
             turn.guards = [g for g in t.result.get("guards") or [] if isinstance(g, dict)]
             turn.agent_path = t.result.get("agent_path") or None
             turn.model = t.result.get("model") or None
+            kb = t.result.get("kb")
+            if isinstance(kb, dict):
+                turn.kb_searches = int(kb.get("searches") or 0)
+                turn.kb_cited = [c for c in kb.get("cited") or [] if isinstance(c, dict)]
         turn.tool_calls.append(t)
 
 

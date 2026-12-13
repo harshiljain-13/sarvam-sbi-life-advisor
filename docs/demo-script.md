@@ -143,8 +143,10 @@ Cover, briefly, gates first:
 - **Underwriting**: 185 synthetic applications, 0 unsafe approvals. The first version of this eval found 10, we
   fixed them.
 - **Documents**: 112 synthetic images, 98.6% of the form's fields read right, 0 invented values.
-- **Three gates fail, and we show them**: journeys reach the right end 77% of the time against a bar of 80%, the
-  exact KB page is cited about half the time against 90%, and pass^5 is 16 of 30.
+- **Three gates failed, and we show why**: journeys reached the right end 77% of the time against a bar of 80%, the
+  exact KB page was cited about half the time against 90%, and pass^5 was 16 of 30. Every failure was put in one
+  bucket (eval too strict, prompt iteration, engineering, problem understanding, model limit). Correcting the eval
+  alone (no model calls) takes journey end to 86%, a pass; citations (63%) and pass^5 (18 / 30) still need prompt work.
 - **The suite catches a broken agent**: with the knowledge base removed, the citation gate drops to zero.
 - Show one **Langfuse trace**, for example J01-01 (Hindi term plan to submission): each turn, tool call and stage
   move, next to the expected trace.
