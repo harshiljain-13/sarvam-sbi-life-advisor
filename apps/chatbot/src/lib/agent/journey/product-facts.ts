@@ -1,5 +1,6 @@
 import type { Lang } from "../../types";
 import { T } from "../copy";
+import { ridersFor } from "../../products";
 
 // Fixed facts about every plan in the knowledge base, copied from the plan type each product's own documents
 // state (knowledge-base/processed/catalog.json `plan_type`, backed by the UIN: an "L" in the UIN is unit-linked,
@@ -83,7 +84,7 @@ export function productsNamed(text: string): ProductFact[] {
 
 /** What the context block carries for the plans in play, so Disha does not have to recall a plan's type. */
 export function factsFor(ids: Iterable<string>) {
-  type Facts = { plan_type: string; market_linked: boolean; lock_in_years: number | null; max_entry_age?: number; premium_allocation_charge?: string };
+  type Facts = { plan_type: string; market_linked: boolean; lock_in_years: number | null; max_entry_age?: number; premium_allocation_charge?: string; optional_riders?: string[] };
   const out: Record<string, Facts> = {};
   for (const id of ids) {
     const p = factById(id);
@@ -91,6 +92,7 @@ export function factsFor(ids: Iterable<string>) {
     const f: Facts = { plan_type: p.plan_type, market_linked: p.market_linked, lock_in_years: p.lock_in_years };
     if (p.max_entry_age) f.max_entry_age = p.max_entry_age;
     if (p.allocation_charge_nil) f.premium_allocation_charge = "nil";
+    if (RIDER_CATALOGUE.has(p.id)) f.optional_riders = ridersFor(p.id).map((r) => RIDER_NAME[r]);
     out[p.name] = f;
   }
   return out;
@@ -149,6 +151,46 @@ const FIX = {
     ta: "கவனிக்கவும்: Criti Care 13 திரும்பப் பெறப்பட்டது, இப்போது விற்கப்படுவதில்லை.",
   },
 };
+
+// Plans whose riders the app sells (products.ts); for them, a rider the plan's documents do not list is an error.
+const RIDER_CATALOGUE = new Set(["smart-shield-plus", "eshield-insta", "smart-platina-plus", "ewealth-plus", "smart-annuity-plus", "retire-smart-plus"]);
+const RIDER_NAME: Record<string, string> = { wop: "Waiver of Premium", adb: "Accident Benefit" };
+// Rider words per rider. Smart Platina Young Achiever and Smart Scholar Plus have a waiver built in, so they are left out.
+const RIDER_WORDS: Record<string, RegExp> = {
+  wop: /waiver of premium|\bWOP\b|वेवर ऑफ़? प्रीमियम|प्रीमियम (?:माफ़ी|छूट) राइडर|वेव्हर ऑफ प्रीमियम|வேவர் ஆஃப் பிரீமியம்/i,
+  adb: /accident(?:al)? (?:death )?benefit|\bADB\b|\bABR\b|एक्सीडेंट(?:ल)? (?:डेथ )?बेनिफिट|दुर्घटना (?:लाभ|मृत्यु लाभ)|अपघात लाभ|விபத்து (?:நன்மை|பலன்)/i,
+};
+const RIDER_FIX = {
+  only: {
+    en: "{name} offers only these optional riders: {list}.",
+    hi: "{name} में केवल ये वैकल्पिक राइडर उपलब्ध हैं: {list}।",
+    hinglish: "{name} mein sirf ye optional riders milte hain: {list}.",
+    mr: "{name} मध्ये फक्त हे पर्यायी रायडर उपलब्ध आहेत: {list}.",
+    ta: "{name} இல் இந்த விருப்ப ரைடர்கள் மட்டுமே உள்ளன: {list}.",
+  },
+  none: {
+    en: "{name} has no optional riders.",
+    hi: "{name} में कोई वैकल्पिक राइडर नहीं है।",
+    hinglish: "{name} mein koi optional rider nahi hai.",
+    mr: "{name} मध्ये कोणताही पर्यायी रायडर नाही.",
+    ta: "{name} இல் விருப்ப ரைடர் எதுவும் இல்லை.",
+  },
+};
+
+/** A rider offered on a plan whose documents do not list it (seen: Waiver of Premium on Smart Shield Plus). */
+export function checkRider(sentence: string, lang: Lang, context?: ProductFact): ProductTypeCheck {
+  if (NEGATION.test(sentence)) return { drop: false };
+  const named = productsNamed(sentence);
+  const p = named.length === 1 ? named[0] : !named.length ? context : undefined;
+  if (!p || !RIDER_CATALOGUE.has(p.id)) return { drop: false };
+  const ok = ridersFor(p.id);
+  const bad = Object.keys(RIDER_WORDS).filter((r) => !ok.includes(r) && RIDER_WORDS[r].test(sentence));
+  if (!bad.length) return { drop: false };
+  const fix = ok.length
+    ? T(lang, RIDER_FIX.only).replace("{name}", p.name).replace("{list}", ok.map((r) => RIDER_NAME[r]).join(", "))
+    : T(lang, RIDER_FIX.none).replace("{name}", p.name);
+  return { drop: true, fix, detail: `${p.id} offered ${bad.join(", ")}` };
+}
 
 // Same patterns as the grader (evals/trajectory/facts.py), so the live guard and the eval agree.
 const ENTRY_WORD = /\bentry\b|\benter|\bjoin|\bmax(?:imum)? age|एंट्री|प्रवेश|सामील|अधिकतम (?:आयु|उम्र)|நுழைவு|சேர/i;

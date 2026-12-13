@@ -124,3 +124,22 @@ def test_no_maturity_before_unlike_is_about_the_other_plan():
 def test_right_limit_with_an_older_customer_passes():
     assert not errors("eWealth Plus has a maximum entry age of 50 years, so it is closed to you at 52.")
     assert ("eshield-insta", "entry_age", "major") in errors("eShield Insta mein bhi entry age 60 years tak hai.")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Smart Shield Plus 2 crore cover, 31 saal term aur WOP rider ke saath ready hai.", ("smart-shield-plus", "rider", "major")),
+    ("ஆம், Smart Shield Plus-உடன் Waiver of Premium Rider-ஐச் சேர்க்கலாம்.", ("smart-shield-plus", "rider", "major")),
+    ("1 करोड़ के कवर, 30 साल की टर्म और ADB राइडर के साथ eShield Insta का प्रीमियम ₹26,950 है।", ("eshield-insta", "rider", "major")),
+])
+def test_rider_not_on_plan_is_caught(text, expected):
+    assert expected in errors(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Smart Shield Plus offers the Accident Benefit Rider.",
+    "Smart Platina Plus lets you add the Waiver of Premium rider.",
+    "Smart Shield Plus does not offer the Waiver of Premium rider; only the Accident Benefit Rider.",
+    "Smart Platina Young Achiever has an in-built waiver of premium benefit.",
+])
+def test_rider_on_plan_passes(text):
+    assert not {e for e in errors(text) if e[1] == "rider"}

@@ -14,5 +14,18 @@ PRODUCTS: dict[str, dict] = {
 }
 
 
+# Optional riders each plan's SBI documents list (same list as ALLOWED_RIDERS in apps/chatbot/src/lib/products.ts).
+ALLOWED_RIDERS: dict[str, list[str]] = {
+    "smart-shield-plus": ["adb"],          # Accident Benefit Rider only
+    "smart-platina-plus": ["adb", "wop"],
+    "ewealth-plus": ["adb", "wop"],        # the "-Linked" versions
+}
+
+
+def allowed_riders(pid: str, riders: list[str] | None) -> list[str]:
+    ok = ALLOWED_RIDERS.get(pid, [])
+    return [r for r in (riders or []) if r in ok]
+
+
 def product(pid: str) -> dict:
     return PRODUCTS.get(pid, {"name": pid, "kind": "term", "min_age": 18, "max_age": 65})

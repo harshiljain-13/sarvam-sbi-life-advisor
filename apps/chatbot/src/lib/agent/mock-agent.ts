@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
-import { PRODUCTS, RIDERS, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
+import { PRODUCTS, RIDERS, allowedRiders, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
 import { T, STEP } from "./copy";
 import { compareCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
@@ -464,7 +464,7 @@ async function* cover(s: Session, lang: Lang, text: string, data: Record<string,
   if (data.cover) {
     s.draft.cover = Number(data.cover);
     s.draft.term = Number(data.term);
-    s.draft.riders = (data.riders as string[]) ?? [];
+    s.draft.riders = allowedRiders(s.draft.productId ?? "", (data.riders as string[]) ?? []);
     const age = s.dob ? ageFrom(s.dob) : 30;
     s.draft.premium = indicativePremium({ productId: s.draft.productId!, age, cover: s.draft.cover, term: s.draft.term, smoker: !!s.smoker, riders: s.draft.riders });
     s.draft.version += 1;
@@ -496,7 +496,7 @@ async function* coverEdit(s: Session, lang: Lang, data: Record<string, unknown>)
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   s.draft.cover = Number(data.cover);
   if (data.term !== undefined) s.draft.term = Number(data.term);
-  s.draft.riders = Array.isArray(data.riders) ? (data.riders as string[]).map(String) : s.draft.riders;
+  s.draft.riders = allowedRiders(s.draft.productId ?? "", Array.isArray(data.riders) ? (data.riders as string[]).map(String) : s.draft.riders);
   const age = s.dob ? ageFrom(s.dob) : 30;
   s.draft.premium = indicativePremium({ productId: s.draft.productId!, age, cover: s.draft.cover, term: s.draft.term ?? 10, smoker: !!s.smoker, riders: s.draft.riders });
   s.draft.version += 1;
