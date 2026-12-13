@@ -136,6 +136,9 @@ export function useChat(initialLang: Lang = "hinglish") {
           case "widget":
             patchLast((m) => ({ ...m, widgets: [...m.widgets, ev.widget] }));
             break;
+          case "lang":
+            changeLang(ev.lang);
+            break;
           case "avatar":
             setMood(ev.mood);
             if (ev.mood === "happy") setTimeout(() => setMood("idle"), 2400);
@@ -146,7 +149,7 @@ export function useChat(initialLang: Lang = "hinglish") {
         }
       }
     },
-    [sid, busy, lang],
+    [sid, busy, lang, changeLang],
   );
 
   // Staff decisions arrive here while the chat is open (backend mode only; the route returns [] otherwise).

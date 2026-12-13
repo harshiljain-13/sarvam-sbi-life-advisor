@@ -3,6 +3,7 @@ import { runAgent } from "@/lib/agent";
 import { backendEnabled, logTurn } from "@/lib/backend";
 import { db, expireVerification, startNewConversation } from "@/lib/store";
 import { stageOf } from "@/lib/agent/journey/stage";
+import { followCustomer } from "@/lib/agent/journey/language";
 import { agentModel, agentVersion } from "@/lib/agent/version";
 import { exportTurn, liveTracesEnabled, type TurnTrace } from "@/lib/langfuse";
 import { hydrate, persist } from "@/lib/persist";
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest) {
   } else if (before && expireVerification(before)) {
     privacy = "OTP verification lapsed after 30 idle minutes";
   }
+  // Follow the customer's language: a typed message clearly written in another language moves the whole session
+  // (replies, cards, the switcher) to it. Taps and card answers carry the old language's labels, so never switch.
+  const data = body.turn.data;
+  const typed = !body.turn.widgetId && (!data || Object.keys(data).length === 0);
+  const fromLang = body.lang;
+  body.lang = followCustomer(body.lang, body.turn.text, typed);
+  const switched = body.lang !== fromLang;
   const stageBefore = stageOf(before);
   if (before) {
     before.turnGuards = privacy ? [{ guard: "privacy", detail: privacy }] : [];
@@ -50,6 +58,7 @@ export async function POST(req: NextRequest) {
     before.turnContext = undefined;
     before.endedThisTurn = false;
     if (before.screen) before.screen.active = false;
+    if (switched) before.turnGuards.push({ guard: "language_follow", detail: `${fromLang} -> ${body.lang}` });
   }
   // Live Langfuse export (src/lib/langfuse.ts): best-effort, after the response, never in the customer's way.
   let finishTrace: (t: TurnTrace | null) => void = () => {};
@@ -77,6 +86,7 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       const send = (o: AgentEvent) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       try {
+        if (switched) send({ type: "lang", lang: body.lang });
         for await (const ev of runAgent(body)) {
           record(ev);
           send(ev);
