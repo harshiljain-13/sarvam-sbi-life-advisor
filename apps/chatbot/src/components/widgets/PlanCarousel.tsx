@@ -23,8 +23,9 @@ export function PlanCarousel({ widget, lang, active, onAnswer }: WidgetProps<"pl
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">
               <ShieldCheck size={12} /> {p.category}
             </span>
-            <h3 className="mt-2 text-base font-bold leading-snug">{p.name.replace("SBI Life ", "")}</h3>
-            <p className="mt-0.5 text-xs text-white/85">{p.tagline}</p>
+            <h3 className="mt-2 truncate text-base font-bold leading-snug">{p.name.replace("SBI Life ", "")}</h3>
+            {/* Two lines kept for every tagline so the headers of cards side by side line up. */}
+            <p className="mt-0.5 line-clamp-2 min-h-8 text-xs leading-4 text-white/85" title={p.tagline}>{p.tagline}</p>
           </div>
           <div className="flex flex-1 flex-col gap-3 p-4">
             {p.price && (
