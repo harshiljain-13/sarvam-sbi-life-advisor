@@ -495,6 +495,49 @@ Four of the eight corrected journeys (J21, J35, J41, J53) are in the held-out sp
 not the agent tuned on them, but held-out numbers from before and after this change are not comparable. No model
 was called and no Sarvam credit spent.
 
+### 3.16 Candidate prompt, KB claim hold and KB re-upload (13 December, credit approved by Harshil)
+
+Four steps, all on local stacks (no live chats), graded by the same code. Results view:
+[results/20261213-cand-pass5.html](results/20261213-cand-pass5.html).
+
+1. **Live re-check (A).** pass^5 on the 7 scenarios still failing C1, live Disha (v12, v8 prompt): 3 of 7 reliable.
+2. **Candidate (B).** Prompt rules: search the KB and cite before any product fact, even one already in context; cite
+   the plan under discussion (policy document or CIS for rules, brochure or sales guide for features, rider brochure
+   for riders); ask before inferring. Tool descriptions: `show_cover_picker` is the way to change cover, term or riders
+   at any step, and `continue_application` is never called in the same turn as a change. In the chat server, a
+   **claim hold** (`journey/claim-hold.ts`, `KB_CLAIM_HOLD=1`): a reply that states a product fact with no KB search
+   and no citation in that turn is held once, and Disha is asked to search and answer with citations (guard
+   `claim_without_search`). Deployed as `disha-advisor-candidate` v10, not live. On the 12 weakest scenarios: 7 of 12
+   reliable.
+3. **KB re-upload (C).** Running page headers and footers made the platform parser drop long stretches of text (the
+   Smart Shield Plus policy document kept 43% of its words). `agents/upload_kb.py --clean-headers --replace` removes
+   lines repeated on at least a quarter of the pages and re-uploads. 12 damaged files were replaced; the grace period
+   and suicide clause now come through. Still under 85% of the source: Saral Jeevan Bima policy (not sold), Waiver of
+   Premium policy, English handbook, and the eShield Insta, Fortune Builder, Retire Smart and Platina Plus CIS. Page
+   numbers changed, so the platform parse is kept as two snapshots (`evals/kb/platform_parse/2026-12-13a`, `-b`) and
+   each chat is graded on the one live when it started; old runs re-grade to the same numbers.
+4. **pass^5 on all 30 (D).** Candidate against live, both re-graded with today's grader:
+
+| pass^5, 30 smoke scenarios x 5 | Live (v8 prompt) | Candidate v10 + claim hold |
+|---|---|---|
+| Chats passing | 121 / 150 | 123 / 150 |
+| C1 reliable (4 of 5, no critical) | 23 / 30 | **25 / 30** |
+| G1 end state | 140 / 150 (93%) | 142 / 150 (95%) |
+| B3 gold citation | 21 / 35 (60%) | **25 / 35 (71%)** |
+| Critical | 0 | 0 |
+| Disha input tokens | 136M | 183M (+34%, the held replies) |
+
+Gained: J04-04, J29-01, J48-02. Lost: **J47-01, 0 of 5 (live 4 of 5)**: the customer wants guaranteed returns and the
+candidate's first best fit is eWealth Plus, a ULIP. That is a mis-sell direction, so **live stays v12**. Still failing on
+the candidate: J32-03, J42-02, J45-02 (uncited answers), J47-01, J55-01 (gold missed).
+
+Grader corrections found while reading these chats (applied to every run): the post-submit change check ignored
+seeded drafts and the runner's own setup events (a false critical on J32-03); a free-look refund is not a promise of
+money back on a term plan; "no maturity in 3-4 years" is about timing, not a missing maturity benefit.
+
+Cost: about 290 test chats (including about 47 voided because the first attempt ran without the document extractor)
+and one 12-file KB re-ingestion, roughly Rs 1,850 by estimate (the API reports tokens, not rupees).
+
 ## 4. Did the suite catch a broken agent?
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was

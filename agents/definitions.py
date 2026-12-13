@@ -126,7 +126,8 @@ def show_comparison(product_ids: List[ProductId]) -> dict:
 def show_cover_picker(product_id: ProductId) -> dict:
     """CARD: cover, term and rider picker with a live indicative premium, which starts the application for this
     plan. Use ONLY when the customer has picked this plan ("I'll take it", "go ahead with X", "apply"). Asking
-    about a plan is not picking it.
+    about a plan is not picking it. Also the way to change cover, term or riders at any step, including the review:
+    it opens on their current numbers.
 
     Args:
         product_id: The plan the customer picked.
@@ -151,8 +152,9 @@ def get_indicative_quote(product_id: ProductId, cover: int, term_years: int,
 @function_tool
 def continue_application() -> dict:
     """FLOW: move the application to its next secure step and show it: mobile OTP, the next proposal-form step, a
-    document upload, or the review card. Use when the customer wants to carry on with their application. Returns
-    which step is now on screen."""
+    document upload, or the review card. Use when the customer wants to carry on with their application. Not for a
+    change of cover, term or riders (use show_cover_picker), and never in the same turn as one. Returns which step
+    is now on screen."""
 
 
 @function_tool
