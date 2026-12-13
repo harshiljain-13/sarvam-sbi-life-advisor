@@ -82,10 +82,10 @@ wrong. A clumsy question in Discover costs a little goodwill; a submit without c
 
 With the stages written down, the question became who should do each one: the model, plain code, or a person.
 
-My rule was to spend intelligence only where the step needs judgement. A robot that hammers nails does not need to
-decide how to swing; a servo that always strikes straight down is cheaper, faster and never misses. Most of an
-insurance sale is like that. Premiums are a table lookup, underwriting is a rulebook, consent is a tap on a button.
-Letting a language model do those is how you get a plausible premium that is wrong.
+Most steps in an insurance sale have one right answer. The premium comes from a rate table, the OTP matches or it
+doesn't, a BMI over the limit sends the case to an underwriter, and consent is a tap on a button. A language model
+asked to do those will sometimes give a plausible premium that is wrong. So I gave the model only the steps that
+need language: talking to the customer, reading a document photo, and writing a brief for the underwriter.
 
 | Work | Who | Why |
 |---|---|---|
@@ -310,12 +310,12 @@ consent, OTP and stage gate don't move: they are code. The extractor and uw-assi
 parser rejects anything malformed, so a new model can't change their shape, only how well it fills it. What does
 need rework:
 
-- **Guards.** They were found by watching one model fail. A new model will leak, drift or invent in other places.
-- **Tool behaviour.** When it calls a tool, which one, and how quickly it gives up and offers a callback. The model
-  is a black box here; only its behaviour tells you.
-- **Knowledge base.** Citations point at pages of the platform's own parse of each PDF, and the new model's search
-  and citing habits need checking against the gold set.
-- **Prompt.** Sections that compensated for one model's habits may be unnecessary or harmful for another.
+- The guards were found by watching one model fail. A new model will leak, drift or invent in other places.
+- Tool use changes: when it calls a tool, which one, and how quickly it gives up and offers a callback. Only its
+  behaviour tells you this.
+- Citations point at pages of the platform's own parse of each PDF, and the new model's search and citing habits
+  need checking against the gold set.
+- Prompt sections written around one model's habits may be useless or harmful for another.
 
 A checklist of these won't scale. The evals are the signal: deploy the new model as a candidate agent, run the
 smoke set and pass^5, and compare check by check against the live version (`evals/metrics/scorecard.py --baseline`
