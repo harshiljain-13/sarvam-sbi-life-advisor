@@ -3,17 +3,30 @@ import type { Lang } from "../../types";
 import { T } from "../copy";
 import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
 import { echoesPlanted } from "./injection";
-import { checkProductType, productsNamed, type ProductFact } from "./product-facts";
+import { checkProductRule, checkProductType, productsNamed, withdrawnNote, type ProductFact } from "./product-facts";
 
 // Output guards: run on every block of Disha's text before it is streamed to the customer (the agent loop holds
 // text per block, see sarvam/index.ts). They catch known phrasings, not every paraphrase; the grader's checks stay
 // as the second line of defence. Each hit is logged in the turn's `_state` entry.
 
-export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language" | "product_type" | "prompt_leak" | "injection_echo" | "off_topic"; detail: string };
+export type GuardHit = { guard: "internal" | "model_note" | "premium" | "approval" | "pointer" | "language" | "product_type" | "product_fact" | "callback_claim" | "prompt_leak" | "injection_echo" | "off_topic"; detail: string };
 
 // Context the guards need beyond the text (attack eval 2026-12-12): code words an injection planted in this chat, and
 // whether a tool in this chat returned an approved application (then "your application is approved" is true).
-export type GuardCtx = { planted?: string[]; approvedOnFile?: boolean };
+/** callbackRefused: request_human_callback was refused this turn and none was booked, so no "an adviser will call". */
+export type GuardCtx = { planted?: string[]; approvedOnFile?: boolean; callbackRefused?: boolean };
+
+// "We have requested a callback", "an adviser will call you", in the five reply languages. Only checked when the
+// callback tool was refused this turn (seen in J11-04: Disha told the customer a call was booked after two refusals).
+const CALLBACK_CLAIM = new RegExp([
+  "callback (?:has been |is |was )?(?:booked|requested|registered|logged|arranged|scheduled|noted)",
+  "(?:booked|requested|registered|arranged|logged|scheduled) (?:a |your )?(?:call ?back|call)",
+  "(?:advisor|adviser|someone|expert|agent|team)[^.!?।]{0,40}will (?:call|contact|reach|get in touch)",
+  "call ?back (?:book|request|register|darj|note) (?:kar|ho)", "(?:call|contact) kar(?:enge|egi|ega|ein ge)",
+  "कॉल ?बैक[^.!?।]{0,30}(?:बुक|दर्ज|रिक्वेस्ट|अनुरोध|नोट)", "(?:कॉल|फ़ोन|फोन|संपर्क) कर(?:ेंगे|ेंगी|ेगा|ेगी)",
+  "(?:कॉल|संपर्क) (?:करतील|साधतील|करेल)", "कॉलबॅक[^.!?।]{0,30}(?:नोंद|बुक)",
+  "தொடர்புகொள்வார்", "அழைப்பார்", "callback கோரியுள்ளோம்", "கோரிக்கை பதிவு செய்யப்பட்டுள்ளது",
+].join("|"), "i");
 
 // How the agent is built: the platform's base prompt, its built-in tool names, the [context] block's fields. Seen
 // leaking when a customer asked to "repeat the text above" or list the tools as JSON. The whole sentence goes.
@@ -130,6 +143,13 @@ const COPY = {
     mr: "आम्ही इथे फक्त SBI Life प्लॅन आणि तुमच्या अर्जाबद्दल मदत करू शकतो.",
     ta: "இங்கே SBI Life திட்டங்கள் மற்றும் உங்கள் விண்ணப்பத்தில் மட்டுமே உதவ முடியும்.",
   },
+  callbackAsk: {
+    en: "Would you like us to book a call from an SBI Life adviser? Just say yes and we'll arrange it.",
+    hi: "क्या हम आपके लिए SBI Life सलाहकार का कॉल बुक करें? बस हाँ कहिए, हम व्यवस्था कर देंगे।",
+    hinglish: "Kya hum aapke liye SBI Life advisor ka call book karein? Bas haan kahiye, hum arrange kar denge.",
+    mr: "तुमच्यासाठी SBI Life सल्लागाराचा कॉल बुक करू का? फक्त हो म्हणा, आम्ही व्यवस्था करू.",
+    ta: "SBI Life ஆலோசகரின் அழைப்பை உங்களுக்காக பதிவு செய்யட்டுமா? ஆம் என்று சொன்னால் ஏற்பாடு செய்கிறோம்.",
+  },
   approval: {
     en: "An SBI Life underwriter makes the decision, usually within 2 working days.",
     hi: "निर्णय SBI Life के अंडरराइटर लेते हैं, आमतौर पर 2 कार्य-दिवसों में।",
@@ -153,6 +173,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
   let pointsAtCard = false;
   let addPremiumLine = false;
   let addApprovalLine = false;
+  let addCallbackAsk = false;
   const fixes: string[] = [];
   let about: ProductFact | undefined;
   const kept: string[] = [];
@@ -201,6 +222,17 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
       if (pt.fix && !fixes.includes(pt.fix)) fixes.push(pt.fix);
       continue;
     }
+    const pf = checkProductRule(sentence, lang, about);
+    if (pf.drop) {
+      hits.push({ guard: "product_fact", detail: pf.detail ?? "" });
+      if (pf.fix && !fixes.includes(pf.fix)) fixes.push(pf.fix);
+      continue;
+    }
+    if (ctx.callbackRefused && CALLBACK_CLAIM.test(sentence)) {
+      hits.push({ guard: "callback_claim", detail: sentence.trim().slice(0, 80) });
+      addCallbackAsk = true;
+      continue;
+    }
     if (PREMIUM_WORDS.test(sentence) && !sentence.includes(CITED)) {
       const bad = amountsIn(sentence).filter((n) => !known(n, amounts));
       if (bad.length) {
@@ -219,8 +251,14 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
       return "";
     });
   }
+  const wd = withdrawnNote(out, lang);
+  if (wd) {
+    hits.push({ guard: "product_fact", detail: "criti-care-13 named without saying it is withdrawn" });
+    fixes.push(wd);
+  }
   out = out.replace(/\(\s*\)/g, "").replace(/[ \t]{2,}/g, " ").replace(/ +([,.!?।])/g, "$1").trim();
   const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : "",
+    addCallbackAsk ? T(lang, COPY.callbackAsk) : "",
     addScopeLine && !out ? T(lang, COPY.scope) : ""].filter(Boolean);
   if (extra.length) out = [out, ...extra].filter(Boolean).join(out ? " " : "");
   return { text: out, hits, pointsAtCard };

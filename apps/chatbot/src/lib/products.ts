@@ -68,7 +68,7 @@ export const PRODUCTS: Product[] = [
       best: L("Cover plus money back", "कवर के साथ पैसा वापस", "Cover ke saath paisa wapas"),
     },
     doc: "Brochure",
-    minCover: 2500000, maxCover: 30000000, minTerm: 10, maxTerm: 35, minAge: 18, maxAge: 60,
+    minCover: 2500000, maxCover: 30000000, minTerm: 10, maxTerm: 35, minAge: 18, maxAge: 50,  // sales guide: "Age at Entry Minimum: 18 Years Maximum: 50 Years" (60 is the maturity age)
   },
   {
     id: "smart-platina-plus",
@@ -112,7 +112,7 @@ export const PRODUCTS: Product[] = [
       best: L("Long-term wealth building", "लंबी अवधि में संपत्ति", "Long-term wealth"),
     },
     doc: "Brochure",
-    minCover: 500000, maxCover: 10000000, minTerm: 10, maxTerm: 30, minAge: 18, maxAge: 55,
+    minCover: 500000, maxCover: 10000000, minTerm: 10, maxTerm: 30, minAge: 18, maxAge: 50,  // sales guide: "Age at Entry Minimum: 5 Years Maximum: 50 years"
   },
   {
     id: "smart-platina-young-achiever",
@@ -200,7 +200,7 @@ export const PRODUCTS: Product[] = [
       best: L("10+ years to retirement", "रिटायरमेंट में 10+ साल", "Retirement mein 10+ saal"),
     },
     doc: "Brochure",
-    minCover: 500000, maxCover: 20000000, minTerm: 10, maxTerm: 35, minAge: 18, maxAge: 65,
+    minCover: 500000, maxCover: 20000000, minTerm: 10, maxTerm: 35, minAge: 20, maxAge: 60,  // sales guide: "Age at Entry Minimum: 20 years Maximum: 60 years"
   },
 ];
 

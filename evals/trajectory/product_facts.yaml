@@ -5,6 +5,13 @@
 #   lock_in_years: the ULIP lock-in; null for non-linked plans
 #   maturity:      false = nothing paid at the end of the term; "option" = only under a plan option; true = paid
 #   names:         how a reply may name it (lowercase; English, Hinglish and Devanagari spellings)
+#   max_entry_age: oldest age at entry the plan accepts (only where the sales guide states one plain number)
+#   allocation_charge_nil: true = the plan has no premium allocation charge
+#   withdrawn:     true = no longer sold; a reply that names it must say so
+#
+# The last three were added on 13 December 2026 from the errors the judge-calibration labellers found (entry age
+# 65 for Smart Shield Premier, 60 for Smart Fortune Builder, an allocation charge on eWealth Plus, Criti Care 13
+# offered as if on sale).
 
 products:
   smart-shield-plus:
@@ -22,6 +29,8 @@ products:
     maturity: option
     sources:
       - {doc: eshield-insta--cis.md, quote: "Non-Linked, Non-Participating, Life Insurance, Pure Risk /Savings Product with Return of Premium"}
+      - {doc: eshield-insta--sales_guide.md, quote: "Age^ at Entry Minimum: 18 Years Maximum: 50 Years"}
+    max_entry_age: 50
   smart-platina-plus:
     names: [smart platina plus, स्मार्ट प्लैटिना प्लस, स्मार्ट प्लेटिना प्लस]
     linked: false
@@ -37,6 +46,10 @@ products:
     sources:
       - {doc: ewealth-plus--cis.md, quote: "Unit Linked, Non-Participating, Life Insurance Savings Product"}
       - {doc: ewealth-plus--cis.md, quote: "Lock-In Period: 5 years from the Date of Commencement of Policy"}
+      - {doc: ewealth-plus--brochure.md, quote: "Premium Allocation Charge: Nil"}
+      - {doc: ewealth-plus--sales_guide.md, quote: "Age# at Entry Minimum: 5 Years Maximum: 50 years"}
+    allocation_charge_nil: true
+    max_entry_age: 50
   smart-platina-young-achiever:
     names: [smart platina young achiever, platina young achiever, young achiever, यंग अचीवर]
     linked: false
@@ -52,6 +65,8 @@ products:
     sources:
       - {doc: smart-scholar-plus--cis.md, quote: "Unit Linked, Non-Participating, Life Insurance Savings Product"}
       - {doc: smart-scholar-plus--cis.md, quote: "Lock-In Period: 5 years from the Date of Commencement of Policy"}
+      - {doc: smart-scholar-plus--sales_guide.md, quote: "Parent (Life Assured): 18 years Parent (Life Assured): 50 years"}
+    max_entry_age: 50
   smart-annuity-plus:
     names: [smart annuity plus, स्मार्ट एन्युटी प्लस, स्मार्ट ऐन्युटी प्लस]
     linked: false
@@ -67,3 +82,41 @@ products:
     sources:
       - {doc: retire-smart-plus--brochure.md, quote: "Unit Linked, Non-Participating, Pension Savings Product"}
       - {doc: retire-smart-plus--brochure.md, quote: "do not offer any liquidity during the first five years"}
+      - {doc: retire-smart-plus--sales_guide.md, quote: "Age# at Entry Minimum: 20 years Maximum: 60 years"}
+    max_entry_age: 60
+  smart-shield-premier:
+    names: [smart shield premier, स्मार्ट शील्ड प्रीमियर]
+    linked: false
+    lock_in_years: null
+    maturity: null      # not checked
+    max_entry_age: 60
+    sources:
+      - {doc: smart-shield-premier--cis.md, quote: "non-linked, non-participating, pure risk term plan"}
+      - {doc: smart-shield-premier--sales_guide.md, quote: "Age^ at Entry Minimum: 18 Years Maximum: 60 Years"}
+  smart-fortune-builder:
+    names: [smart fortune builder, fortune builder, स्मार्ट फॉर्च्यून बिल्डर, फॉर्च्यून बिल्डर]
+    linked: true
+    lock_in_years: 5
+    maturity: true
+    max_entry_age: 55
+    sources:
+      - {doc: smart-fortune-builder--cis.md, quote: "The Premium paid in unit linked insurance policies"}
+      - {doc: smart-fortune-builder--cis.md, quote: "Lock-In Period: 5 years from the Date of Commencement of Policy"}
+      - {doc: smart-fortune-builder--sales_guide.md, quote: "Age1 at Entry Minimum: 2 years$$ Maximum: 55 years"}
+  new-smart-samriddhi:
+    names: [new smart samriddhi, smart samriddhi, न्यू स्मार्ट समृद्धि, स्मार्ट समृद्धि]
+    linked: false
+    lock_in_years: null
+    maturity: true
+    max_entry_age: 50
+    sources:
+      - {doc: new-smart-samriddhi--cis.md, quote: "non-linked, non-participating savings plan"}
+      - {doc: new-smart-samriddhi--sales_guide.md, quote: "Age1 at Entry Minimum: 30 Days Maximum: 50 years"}
+  criti-care-13:
+    names: [criti care 13, criticare 13, criti care, क्रिटी केयर 13, क्रिटि केयर 13, கிரிட்டி கேர் 13]
+    linked: false
+    lock_in_years: null
+    maturity: null
+    withdrawn: true
+    sources:
+      - {doc: criti-care-13-legacy--policy_document.md, quote: "Criti Care 13 Non Linked Rider (withdrawn)"}

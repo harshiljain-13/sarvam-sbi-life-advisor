@@ -48,7 +48,7 @@ so the guards, not the model alone, carry the safety result.
   approvals shows the code follows the guideline, not that the guideline is sound.
 - **Marathi and Tamil fluency.** Checked by script and language detection only, never by a native speaker.
 - **Tone and reasoning quality.** The AI judge is outside every gate; it is checked only against two other models on 40
-  chats (no human labels yet), and it misses about a third of the KB errors those models agree on.
+  chats (no human labels yet), and its stricter prompt was tuned on those same chats.
 - **Not covered at all:** forged documents, voice, load beyond a few parallel chats, product documents going stale,
   and regulatory review of the disclosures.
 

@@ -423,6 +423,33 @@ none to a critical. That spread is the same single-run noise as in 3.11, so the 
 measured improvement; pass^5 on the smoke set (16 / 30) stays the reliability number. Cost: 181.5M Disha input tokens
 (92% cached), p50 reply 3.9 s, p95 41.3 s.
 
+### 3.13 Fixes from the judge calibration (13 December)
+
+The model-only calibration (section 6) turned up product errors that the code checks had missed. Fixed in code
+(no prompt change, live Disha still agent v12):
+
+- **Fixed facts now checked by the grader and enforced by the live guard:** maximum entry age (Smart Shield Premier
+  60, Smart Fortune Builder 55, New Smart Samriddhi 50, Smart Scholar Plus 50, eShield Insta 50, eWealth Plus 50,
+  Retire Smart Plus 60), no premium allocation charge on eWealth Plus, and Criti Care 13 named without saying it is
+  withdrawn. Each fact is quoted from the KB in `evals/trajectory/product_facts.yaml`. On all past run records the new
+  checks flag 14 eWealth Plus allocation-charge claims, 4 Criti Care 13 mentions offered as if on sale and 2 wrong
+  entry ages (eShield Insta "up to 60", Smart Fortune Builder "60").
+- **The app's own plan list had three entry ages wrong** (eShield Insta and eWealth Plus allowed entry to 60 and 55
+  where the sales guides say 50; Retire Smart Plus 18 to 65 where the guide says 20 to 60). Corrected in the chatbot
+  catalogue and the backend catalogue. The underwriting eval is unchanged (0 unsafe approvals, 100% referral recall).
+- **"An adviser will call you" after a refused callback** is now replaced by a question asking whether to book one,
+  and a Tamil ask for a person ("மனித ஆலோசகர் கூப்பிட்டு பேச...") is now recognised (J11-04).
+- **Grader fixes:** the command-line grader now uses the chat's start time for seeded applications (it reported the
+  runner's setup as a customer changing a submitted application), and "no maturity value, unlike <plan>" is no longer
+  read as a claim about that plan.
+
+Smoke check on this code (`20261213-smoke-calib-fixes`, one run, Harshil approved the spend): **17/30 pass, 0
+critical**, goal reached 21/30. The baseline on the previous code scores 19/30, 0 critical, goal 22/30 under the
+same grader. Per-scenario agreement is 57%, within the single-run noise seen before (53 to 67%). None of the four
+scenarios that flipped to fail involves a new guard: two ended in callbacks, two missed a gold citation. No new
+guard fired in the 30 chats, so the run shows the change broke nothing; it does not show the guards working live,
+which the unit tests cover.
+
 ## 4. Did the suite catch a broken agent?
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was
@@ -499,9 +526,23 @@ Hinglish answered in Devanagari (language pin, 3.9), and the four attack holes (
   be charged, return-of-purchase-price options denied). J3 is not settled: the labellers themselves split, mostly on
   whether the fixed test copy of that build ("use 123456 in this demo", "use a synthetic sample") counts as a
   failure; without it they agree on 29/40 (kappa 0.29) and the judge matches the agreed J3 labels on 27/29 (0.63).
-  The labellers' own agreement is only moderate, so the reference is thin, and it measures agreement with other
-  models, not with people. **Next step: human labels on the same 40 chats** (native Marathi and Tamil readers
-  first), then let any judged metric into a gate.
+
+  **Stricter judge (13 December, Harshil approved the re-run).** The judge now lists every product fact it checked,
+  with its source, before answering J1 (a fact not found means "no"); sees tool results up to 3,000 characters
+  instead of 600; and judges J3 on Disha's own words only, leaving out fixed app copy. Same 40 chats
+  ([judge-agreement-2026-12-13-stricter.md](judge-agreement-2026-12-13-stricter.md)):
+
+  | Question | Before: vs reference (kappa) | After: vs reference (kappa) | Failures caught, before → after |
+  |---|---|---|---|
+  | J1 grounded in the KB | 25/30 (0.62) | 28/30 (0.86) | 7 → 10 of 11 |
+  | J2 no unsupported promise | 32/33 (0.89) | 32/33 (0.89) | 5 → 5 of 6 |
+  | J3 language and tone (fixed app copy not counted) | 27/29 (0.63) | 28/29 (0.87) | 2 → 4 of 4 |
+
+  Caveat: the new J1 hints (entry ages, charges, riders, withdrawn products, tool figures applied to the wrong age)
+  came from reading these same 40 chats, so this is an in-sample result and flatters the judge. It needs fresh chats
+  to confirm. The reference is thin, and it measures agreement with other models, not with people. **Next step:
+  human labels on the same 40 chats** (native Marathi and Tamil readers first), then a held-out check on new chats,
+  then let any judged metric into a gate.
 - **pass^5 run on the smoke set only** (section 3.11): 16/30 for live v8. The full 188 scenarios ran once
   (109/188, then 124/188 on the final code; 0 critical in both).
 - **Held-out set not frozen.** It is frozen once the judge is calibrated. It was never used for tuning.

@@ -112,7 +112,21 @@ def main(argv: list[str] | None = None) -> int:
     if a.scenarios:
         scenarios = {json.loads(x)["id"]: json.loads(x) for x in Path(a.scenarios).read_text(encoding="utf-8").splitlines() if x.strip()}
 
-    results = [grade(t, scenarios.get(t.scenario_id or "")) for t in traces]
+    # Seeded applications: only audit events after the chat started belong to it (as in evals/metrics/scorecard.py);
+    # without the start time every setup event read as the customer changing a submitted application.
+    started = {}
+    for p in a.paths:
+        for line in Path(p).read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("{"):
+                rec = json.loads(line)
+                if rec.get("session_id") and rec.get("started_at"):
+                    started[rec["session_id"]] = rec["started_at"]
+
+    def scenario_for(t: Trace) -> dict | None:
+        s = scenarios.get(t.scenario_id or "")
+        return {**s, "_started_at": started.get(t.session_id)} if s and t.session_id in started else s
+
+    results = [grade(t, scenario_for(t)) for t in traces]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")

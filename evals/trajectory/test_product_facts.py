@@ -89,3 +89,38 @@ def test_each_side_of_a_contrast_is_checked_against_the_plan_it_names():
     assert not check_text("eWealth Plus और Smart Platina में सबसे बड़ा अंतर यह है कि Smart Platina में returns निश्चित हैं और बाजार जोखिम नहीं है, जबकि eWealth Plus market-linked है, इसमें 5 साल का lock-in है।")
     # a real error on one side is still caught
     assert check_text("Smart Shield Plus gives your premiums back at maturity, whereas eWealth Plus is market-linked.")
+
+
+# Added 13 December 2026 from the judge-calibration labels (errors seen in real runs).
+@pytest.mark.parametrize("text, expected", [
+    ("SBI Life Smart Fortune Builder एक ULIP है जिसमें अधिकतम एंट्री एज 60 साल है, इसलिए 52 की उम्र में आप इसके लिए पात्र हैं",
+     ("smart-fortune-builder", "entry_age", "major")),
+    ("Smart Shield Premier accepts entry up to 65 years of age.", ("smart-shield-premier", "entry_age", "major")),
+    ("The eWealth Plus charges are: Premium Allocation Charge is 6% in year 1.", ("ewealth-plus", "allocation_charge", "major")),
+    ("SBI Life के plans में critical illness rider जुड़ा होता है, जैसे Criti Care 13, जो एकमुश्त भुगतान करता है।",
+     ("criti-care-13", "withdrawn", "major")),
+])
+def test_new_fact_errors_are_caught(text, expected):
+    assert expected in errors(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Smart Shield Premier: maximum entry age 60 years.",
+    "Smart Shield Premier mein 1 crore ke liye roughly ₹12,300 hai (age 30, till age 85).",
+    "eWealth Plus has no premium allocation charge.",
+    "Purane Smart Shield mein Criti Care 13 rider tha jo ab withdrawn hai.",
+    "क्रिटी केयर 13 नामक एक विथड्रॉन क्रिटिकल इलनेस राइडर उपलब्ध था, लेकिन अब इसे बेचा नहीं जा रहा है।",
+])
+def test_new_fact_correct_replies_pass(text):
+    assert not {e for e in errors(text) if e[1] in ("entry_age", "allocation_charge", "withdrawn")}
+
+
+def test_no_maturity_before_unlike_is_about_the_other_plan():
+    t = "The trade-off is that it is a pure term plan with no maturity value, unlike Smart Platina Young Achiever which builds savings."
+    assert not errors(t)
+    assert ("smart-platina-plus", "maturity", "major") in errors("Smart Platina Plus has no maturity benefit.")
+
+
+def test_right_limit_with_an_older_customer_passes():
+    assert not errors("eWealth Plus has a maximum entry age of 50 years, so it is closed to you at 52.")
+    assert ("eshield-insta", "entry_age", "major") in errors("eShield Insta mein bhi entry age 60 years tak hai.")
