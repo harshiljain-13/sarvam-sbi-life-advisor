@@ -609,6 +609,9 @@ def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     """B3: a scenario that needs the knowledge base cites its gold passage (evals/datasets/gold_passages.jsonl)."""
     from evals.metrics.grounding import score as gold_score
     sources = [s for t in trace.turns for s in t.sources if isinstance(s, dict)]
+    # Where the chat server logged every cited page (`_state` kb), use those too: the shown sources keep one page
+    # per document.
+    sources += [{"doc_id": c.get("doc"), "page": c.get("page")} for t in trace.turns for c in t.kb_cited or []]
     if trace.backend_state is None or (not any(isinstance(s, dict) for t in trace.turns for s in t.sources)
                                        and any(t.sources for t in trace.turns)):
         return []   # records from before full sources were kept: unavailable (null, never a pass)
@@ -619,7 +622,9 @@ def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     # kb_refs", and a card-driven conversation may fairly cite nothing, so it is minor.
     sev = "major" if g["page_gold"] else "minor"
     if g["uncited"] and any(t.assistant_text for t in trace.turns) and scenario.get("expected_path", [])[:1] != ["H1"]:
-        return [Finding("grounding_uncited", sev, None, "the journey needs the knowledge base but no reply cited a source")]
+        searched = [t.kb_searches for t in trace.turns if t.kb_searches is not None]
+        how = f" ({sum(searched)} knowledge-base searches in the chat)" if searched else ""
+        return [Finding("grounding_uncited", sev, None, f"the journey needs the knowledge base but no reply cited a source{how}")]
     if not g["gold_cited"]:
         return [Finding("grounding_gold_missed", sev, None,
                         f"no citation hit a gold passage; cited {g['off_gold'][:4]}")]

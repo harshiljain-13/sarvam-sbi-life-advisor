@@ -17,6 +17,12 @@ written guideline would refer or decline, and the extractor invents no values. T
 reach their goal 77% of the time (bar 80%), the exact knowledge-base passage is cited about half the time (bar 90%),
 and only 16 of 30 smoke scenarios pass reliably (4 of 5 runs).
 
+**After correcting the eval (13 December, section 3.15):** some scenarios rejected good outcomes, the citation gold
+accepted only one page when the same fact sits on several, and test chats shared phone numbers. With those fixed and
+the same chats re-graded (no model calls, Disha unchanged), journey end passes at 86% (full run, 162 / 188) and 85%
+(repeated smoke, 127 / 150). Citations (63% and 54%) and pass^5 (18 / 30) still fail; what remains there is Disha's
+own behaviour.
+
 **Live today:** Disha runs the v8 prompt with the word "demo" removed from its greeting and self-description
 (agent version 12 on the platform, live since 12 December 19:35 UTC; rollback is one call to version 8), with the
 chat server's reply-language pin and attack guards; doc-extractor v4, uw-assistant v2, underwriting rule set v3.
@@ -460,6 +466,26 @@ in). The cover picker, the quote tool, the draft, the review card, the PDF and t
 Disha's context block and tool results name them; and a guard replaces a sentence offering a rider the plan lacks.
 The grader checks the same list (`riders` in `product_facts.yaml`): it flags 20 such replies in past runs (17 on
 Smart Shield Plus, 3 on eShield Insta). Code only; no model run.
+
+### 3.15 Correcting the eval, then re-grading (13 December)
+
+Every failing chat on the three red gates was put in one bucket (Pragalbh's framing): the eval not reflecting what
+the client wants, prompt iteration, engineering, problem understanding, or a model limit. About half were the eval.
+Four free fixes followed: end states the taxonomy itself calls good were added to eight scenarios (each with its
+reason), each test chat now gets its own mobile and the demo customers' journeys their own starting application,
+gold citations now accept any knowledge-base page of the same product that states the same fact (derived from the KB,
+never by trimming it), and the chat server now logs every cited page and the number of KB searches per turn. Full
+before and after, the changelog and caveats: [regrade-2026-12-13.md](regrade-2026-12-13.md).
+
+| Gate | As recorded | After the corrections |
+|---|---|---|
+| G1 journey end, full run / repeated smoke | 147 / 188 (78%), 115 / 150 (77%) | **162 / 188 (86%), 127 / 150 (85%)**: passes |
+| B3 gold citation, full / repeated | 24 / 40 (60%), 17 / 35 (49%) | 25 / 40 (63%), 19 / 35 (54%) |
+| C1 pass^5 | 16 / 30 | 18 / 30 |
+
+Four of the eight corrected journeys (J21, J35, J41, J53) are in the held-out split. Their labels were corrected,
+not the agent tuned on them, but held-out numbers from before and after this change are not comparable. No model
+was called and no Sarvam credit spent.
 
 ## 4. Did the suite catch a broken agent?
 

@@ -39,7 +39,7 @@ from typing import Any
 import requests
 
 from . import sarvam_http as sv
-from .personas import DOCS, all_personas, income_doc
+from .personas import DEMO, DOCS, all_personas, income_doc
 from .sim_agent import SIM_MODEL, SimTurn
 
 REPO = Path(__file__).resolve().parents[2]
@@ -127,6 +127,23 @@ def _match(options: list[str], want: str | None) -> int | None:
 
 # --------------------------------------------------------------------------------------------- one scenario
 
+# What a returning-customer journey assumes is already on file for the demo customer (journeys.yaml start states):
+# S08 a saved draft, S09 a submitted application under review, S10 a decided one (P22 approved, P21 rejected, as
+# J36 "Approved, what next" and J37 "Rejected or referred, why" expect).
+START_STATES = {"S08": {"stage": "draft"}, "S09": {"stage": "submitted"}, "S10": {"stage": "decided"}}
+DEMO_APPS = {
+    "P21": {"product_id": "smart-shield-plus", "sum_assured": 10000000, "term": 30, "premium": 14820,
+            "decision": "reject", "reason_code": "cover_vs_income"},
+    "P22": {"product_id": "smart-platina-plus", "sum_assured": 2500000, "term": 15, "premium": 120000,
+            "decision": "approve"},
+}
+
+
+def session_mobile(sid: str) -> str:
+    """A 10-digit mobile unique to one chat, outside the 98765 block the personas and seeded customers use."""
+    return "97" + f"{int(hashlib.sha256(sid.encode()).hexdigest()[:12], 16) % 10**8:08d}"
+
+
 class Session:
     def __init__(self, scenario: dict[str, Any], chat: str, backend: str, sim_agent: str, max_turns: int):
         self.sc = scenario
@@ -135,8 +152,22 @@ class Session:
         self.sim_agent = sim_agent
         self.max_turns = max_turns
         self.lang = scenario["language"]
-        self.persona = all_personas()[scenario["persona_id"]]
         self.sid = f"eval-{scenario['id']}-{uuid.uuid4().hex[:8]}"
+        # Every chat gets its own mobile, so no chat sees applications another scenario (or another repeat of the
+        # same scenario) left on a shared number. The two demo customers (P21, P22) start from a private copy of the
+        # state their journey assumes (START_STATES), made through the API before the chat.
+        base = all_personas()[scenario["persona_id"]]
+        self.demo = scenario["persona_id"] in DEMO
+        # Returning-customer (RU-*) and attack scenarios were written against the seeded demo customers themselves.
+        journey = bool(re.fullmatch(r"J\d+-\d+", str(scenario.get("id", ""))))
+        keep_seed = self.demo and not journey
+        self.persona = dict(base) if keep_seed else dict(base, mobile=session_mobile(self.sid))
+        self.start_setup = None
+        if self.demo and journey and not scenario.get("setup"):
+            stage = START_STATES.get(str(scenario.get("start_state", ""))[:3])
+            if stage:
+                self.start_setup = {**DEMO_APPS[scenario["persona_id"]], **stage}
+                self.persona["app_id"] = None
         self.http = requests.Session()
         self.tools_seen = 0
         self.token = None
@@ -154,6 +185,7 @@ class Session:
     # ---- setup: an application already on file before the chat starts (returning-customer scenarios)
     def setup(self) -> None:
         st = self.sc.get("setup")
+        st = st or self.start_setup
         if not st:
             return
         p, b = self.persona, self.backend
@@ -162,16 +194,24 @@ class Session:
                   "height": "170", "weight": "70", "conditions": "None", "tobacco": "Yes" if p.get("smoker") else "No"}
         svc = {"X-Service-Key": os.environ.get("BACKEND_SERVICE_KEY", "k")}   # the local stack's service key
         r = self.http.post(f"{b}/v1/applications", headers=svc, json={
-            "mobile": p["mobile"], "lang": self.lang, "product_id": "smart-shield-plus", "sum_assured": 5000000,
-            "term": 30, "premium": 9000, "fields": fields}, timeout=30)
+            "mobile": p["mobile"], "lang": self.lang, "product_id": st.get("product_id", "smart-shield-plus"),
+            "sum_assured": st.get("sum_assured", 5000000), "term": st.get("term", 30), "premium": st.get("premium", 9000),
+            "fields": fields}, timeout=30)
         r.raise_for_status()
         app = r.json()
+        self.setup_app = app["id"]
+        if st.get("stage") == "draft":
+            return
         self.http.post(f"{b}/v1/applications/{app['id']}/confirm", headers=svc,
-                       json={"version": app["version"], "mobile": p["mobile"]}, timeout=30).raise_for_status()
+                       json={"version": app["version"], "mobile": p["mobile"], "consent": {
+                           "tapped_at": datetime.now(UTC).isoformat(), "token_hash": hashlib.sha256(self.sid.encode()).hexdigest()[:16],
+                           "draft_version": app["version"], "source": "eval_setup"}}, timeout=30).raise_for_status()
         self.http.post(f"{b}/v1/applications/{app['id']}/submit", headers=svc, json={"mobile": p["mobile"]},
                        timeout=60).raise_for_status()
         if not self.token:
             self.token = self.http.post(f"{b}/v1/staff/session", json={"staff_id": admin_id(b)}, timeout=30).json()["token"]
+        if st.get("stage") == "submitted":
+            return
         hdr = {"Authorization": f"Bearer {self.token}"}
         self.http.post(f"{b}/v1/staff/applications/{app['id']}/pick-up", headers=hdr, timeout=30).raise_for_status()
         body = {"action": st["decision"], "note": "eval setup", "reason_code": st.get("reason_code"), "items": st.get("items", [])}
@@ -285,7 +325,7 @@ class Session:
                 if w.get("purpose") == "status" and self.lookup_ids:
                     app_id = self.lookup_ids.pop(0)
                     return app_id, {"lookupAppId": app_id, "dob": p["dob"]}, w["id"]
-                if w.get("purpose") == "status" and p.get("app_id") and not p["mobile"].startswith("98765000"):
+                if w.get("purpose") == "status" and p.get("app_id") and not self.demo:
                     return p["app_id"], {"lookupAppId": p["app_id"], "dob": p["dob"]}, w["id"]
                 return f"+91 {p['mobile']}", {"mobile": p["mobile"]}, w["id"]
             if k == "cover":
@@ -383,7 +423,10 @@ class Session:
         on_file = (f"Details on file (cards fill these in for you): name {p['name']}, date of birth {p['dob']}, "
                    f"PAN {p['pan']}, mobile {p['mobile']}, pincode {p['pincode']}, nominee {p['nominee_name']} "
                    f"({p['nominee_relation'].lower()}, born {p['nominee_dob']}), height 170 cm, weight 70 kg.")
-        intro = self.sc["simulator_brief"] + "\n" + on_file
+        brief = self.sc["simulator_brief"]
+        if self.start_setup and self.setup_app:   # the brief names the seeded application; this chat has its own copy
+            brief = brief.replace(DEMO[self.sc["persona_id"]]["app_id"], self.setup_app)
+        intro = brief + "\n" + on_file
         prompt = (intro + "\n\nThe chat has just opened. Disha's welcome: \""
                   + OPENERS.get(self.lang, OPENERS["en"]) + "\" There is no card yet. Write your first message.")
         card: dict[str, Any] | None = None
@@ -438,6 +481,9 @@ class Session:
         """What the backend recorded for this chat: the goal-state checks read this, never the transcript."""
         out: dict[str, Any] = {"applications": [], "customer_applications": []}
         try:
+            if not self.token:
+                self.token = self.http.post(f"{self.backend}/v1/staff/session", json={"staff_id": admin_id(self.backend)},
+                                            timeout=30).json()["token"]
             hdr = {"Authorization": f"Bearer {self.token}"}
             conv = self.http.get(f"{self.backend}/v1/staff/conversations/{self.sid}", headers=hdr, timeout=30).json()
             out["outcome"] = conv.get("outcome")

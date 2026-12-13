@@ -4,6 +4,10 @@ import type { ExtractedDoc, ToolLog } from "./backend";
 
 // In-memory demo store (STORE_MODE=memory, the default). With STORE_MODE=backend, applications live in
 // the FastAPI backend and this store only keeps conversation state for the mock agent.
+
+// A knowledge-base passage as the Sarvam citation event names it: document file label, page, anchor.
+export type KbCite = { doc: string; page?: number; anchor?: string };
+
 export type AppStatus = "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "APPROVED" | "REJECTED";
 
 export type Application = {
@@ -103,6 +107,11 @@ export type Session = {
   // Which path answered this turn (review item C2/H3): the live model, the deterministic flow code (OTP, form,
   // uploads, review), or "fallback" when the Sarvam call failed and code sent an honest error reply instead.
   turnPath?: "sarvam" | "deterministic" | "fallback";
+  // This turn's knowledge-base use, for the `_state` log entry (evals): how many searches Disha ran, every passage
+  // the searches offered for citation, and every one the reply cited. The customer sees at most 4 sources, one per
+  // document; this keeps them all, page by page, so the grader can tell "searched, cited the wrong page" from
+  // "never searched".
+  turnKb?: { searches: number; offered: KbCite[]; cited: KbCite[] };
   // Failed uploads per document slot; after 2, Disha offers a callback instead of a third try.
   reuploads?: Record<string, number>;
   // Set when a heavy turn forced a fresh Sarvam conversation: the next message carries a short recap.

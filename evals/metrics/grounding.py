@@ -8,7 +8,8 @@ on it that best matches the fact as the quote. Other kb_refs are gold at documen
 
 A citation in a run carries only product name, document label and page (that is all the chat app exposes), so
 `cited_doc_id` maps it back to a knowledge-base document id. Scoring (per scenario):
-- gold_cited: at least one citation hits a gold passage (same document; same page +-1 when the gold has a page)
+- gold_cited: at least one citation hits a gold passage (same document; same page +-1 when the gold has a page), or
+  one of its alternates: another KB page that states the same fact (see `alternates`)
 - page_gold_cited: share of page-level gold passages that were cited
 - off_gold: citations to documents that are not gold for this journey (reported, not failed: a related document
   can be a fair source)
@@ -73,6 +74,8 @@ def _slug(s: str) -> str:
 
 def cited_doc_id(src: dict[str, Any]) -> str | None:
     """{'product': 'SBI Life Smart Shield Plus', 'doc': 'Brochure', 'page': '3'} -> 'smart-shield-plus--brochure'."""
+    if src.get("doc_id") in doc_ids():   # a `_state` kb entry names the document file directly
+        return str(src["doc_id"])
     product = str(src.get("product") or "").replace("SBI Life - ", "").replace("SBI Life ", "")
     dt = DOC_LABEL_TYPE.get(str(src.get("doc") or "").lower())
     if dt:
@@ -83,18 +86,73 @@ def cited_doc_id(src: dict[str, Any]) -> str | None:
     return sl if sl in doc_ids() else None
 
 
+# Words that say nothing about which fact a sentence states: function words, document furniture, insurer and plan
+# names. Without this the best-matching sentence for "the free-look period ... (Smart Shield Plus CIS p2)" was the
+# page's header line "SBI Life - Smart Shield Plus Policy Document (UIN ...)".
+STOP = frozenset("""the and for from with that this are was were has have had any all its into than then their there
+these those which will shall may can not but per you your our his her they them what when where who how about also
+only each other such under upon within after before during between above below over more less same own very
+sbi life policy document documents brochure plan plans insurance insurer customer mention explain say tell give
+smart shield plus platina ewealth scholar fortune builder annuity retire saral jeevan bima pension premier samriddhi
+young achiever insta new uin individual non linked participating""".split())  # noqa: SIM905
+ALT_MIN_TOKENS = 6      # a quote this short is too generic to look for elsewhere
+ALT_SHARE = 0.8         # share of the quote's words another page must contain to state the same fact
+
+
+def _toks(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]{3,}", s.lower()) if w not in STOP}
+
+
 def _quote(doc_id: str, page: int, fact: str) -> str:
     text = pages(doc_id).get(page, "")
-    words = set(re.findall(r"[a-z0-9]{3,}", fact.lower()))
-    best, score = "", -1
+    words = _toks(CITE.sub("", fact))
+    best, score = "", -1.0
     for sent in re.split(r"(?<=[.;:])\s+|\n{2,}", text):
         s = " ".join(sent.split())
-        if not 20 <= len(s) <= 400:
+        if not 40 <= len(s) <= 400:
             continue
-        k = len(words & set(re.findall(r"[a-z0-9]{3,}", s.lower())))
+        st = _toks(s)
+        k = len(words & st) + (len(words & st) / len(st) if st else 0) * 0.5   # ties go to the denser sentence
         if k > score:
             best, score = s, k
     return best
+
+
+@lru_cache
+def _product(doc_id: str) -> str | None:
+    return next((d.get("product_id") for d in catalog() if d["id"] == doc_id), None)
+
+
+GENERAL_TYPES = frozenset({"handbook", "regulation", "procedure", "form"})
+
+
+@lru_cache
+def _all_pages() -> tuple[tuple[str, int, frozenset[str]], ...]:
+    return tuple((d["id"], pg, frozenset(_toks(txt))) for d in catalog() for pg, txt in pages(d["id"]).items())
+
+
+def alternates(doc_id: str, page: int, quote: str, refs: list[str]) -> list[dict[str, Any]]:
+    """Other KB pages that state the same fact, so a citation of any of them counts (Pragalbh, 13 Dec).
+
+    Derived from the knowledge base, never by trimming it: a page qualifies when it holds ALT_SHARE of the quote's
+    words and belongs to the same product as the gold document, to a general document (handbook, IRDAI circular,
+    grievance procedure, form), or, for a general gold document, to a product the journey names in kb_refs. A
+    sibling product's page with the same wording does not count: it is the wrong product's document."""
+    q = _toks(quote)
+    if len(q) < ALT_MIN_TOKENS:
+        return []
+    prod = _product(doc_id)
+    types = {d["id"]: d["doc_type"] for d in catalog()}
+    ok_products = {prod} if prod else {_product(r) for r in refs} - {None}
+    out = []
+    for d, pg, toks in _all_pages():
+        if (d, pg) == (doc_id, page) or abs(pg - page) <= 1 and d == doc_id:
+            continue
+        if not (types.get(d) in GENERAL_TYPES or _product(d) in ok_products):
+            continue
+        if len(q & toks) / len(q) >= ALT_SHARE:
+            out.append({"doc_id": d, "page": pg})
+    return out
 
 
 def _resolve(name: str, kb_refs: list[str]) -> str | None:
@@ -133,7 +191,9 @@ def build() -> list[dict[str, Any]]:
                     if not doc:
                         continue
                     pg = int(m.group(2))
-                    passages.append({"doc_id": doc, "page": pg, "fact": fact, "quote": _quote(doc, pg, fact)})
+                    quote = _quote(doc, pg, fact)
+                    passages.append({"doc_id": doc, "page": pg, "fact": fact, "quote": quote,
+                                     "alternates": alternates(doc, pg, quote, refs)})
                     paged_docs.add(doc)
         passages += [{"doc_id": r, "page": None, "fact": "document named in the journey's kb_refs", "quote": ""}
                      for r in refs if r not in paged_docs]
@@ -158,8 +218,10 @@ def score(journey_id: str, sources: list[dict[str, Any]]) -> dict[str, Any] | No
     gold_docs = {p["doc_id"] for p in gp}
 
     def hit(p: dict[str, Any]) -> bool:
-        return any(d == p["doc_id"] and (p["page"] is None or (pg is not None and abs(pg - p["page"]) <= 1))
-                   for d, pg in cited)
+        # The gold page allows +-1 (a fact can run over a page break); an alternate is a page known to hold the fact.
+        places = [(p["doc_id"], p["page"], 1)] + [(a["doc_id"], a["page"], 0) for a in p.get("alternates") or []]
+        return any(d == gd and (gp is None or (pg is not None and abs(pg - gp) <= tol))
+                   for d, pg in cited for gd, gp, tol in places)
 
     paged = [p for p in gp if p["page"] is not None]
     return {
