@@ -157,22 +157,33 @@ def alternates(doc_id: str, page: int, quote: str, refs: list[str]) -> list[dict
     return out
 
 
-PLATFORM = REPO / "evals" / "kb" / "platform_parse"   # snapshot from evals/kb/fetch_platform_parse.py
+PLATFORM = REPO / "evals" / "kb" / "platform_parse"   # snapshots from evals/kb/fetch_platform_parse.py
+# The platform's pagination changes when a file is re-uploaded, so a chat is graded against the snapshot that was
+# live when it ran: (tag, live from). 2026-12-13b: 12 damaged files re-uploaded without running page headers.
+SNAPSHOTS = (("2026-12-13a", ""), ("2026-12-13b", "2026-12-13T17:22:17"))
+
+
+def snapshot_at(when: str | None) -> str:
+    """The snapshot tag live at an ISO time (the latest one when the time is unknown)."""
+    tag = SNAPSHOTS[-1][0]
+    if when:
+        tag = [t for t, since in SNAPSHOTS if since <= when][-1]
+    return tag
 PLATFORM_MIN_TOKENS = 5
 PLATFORM_MAX_PAGES = 12  # a quote found on more pages than this is boilerplate (fund tables), not one fact
 PLATFORM_SHARE = 0.8    # share of the quote's distinct words that one stretch of the parsed text must hold
 
 
 @lru_cache
-def _platform_meta() -> dict[str, dict[str, int]]:
-    path = PLATFORM / "_pages.json"
+def _platform_meta(tag: str) -> dict[str, dict[str, int]]:
+    path = PLATFORM / tag / "_pages.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 @lru_cache
-def _platform_words(doc_id: str) -> tuple[tuple[tuple[str, int], ...], int]:
+def _platform_words(doc_id: str, tag: str) -> tuple[tuple[tuple[str, int], ...], int]:
     """Content words of the platform's parsed copy with their character offsets, and the text length."""
-    path = PLATFORM / f"{doc_id}.md"
+    path = PLATFORM / tag / f"{doc_id}.md"
     if not path.exists():
         return (), 0
     text = path.read_text(encoding="utf-8").lower()
@@ -180,15 +191,15 @@ def _platform_words(doc_id: str) -> tuple[tuple[tuple[str, int], ...], int]:
     return words, len(text)
 
 
-def platform_locate(doc_id: str, quote: str) -> list[int]:
+def platform_locate(doc_id: str, quote: str, tag: str = SNAPSHOTS[-1][0]) -> list[int]:
     """Pages, in Sarvam's pagination, where a stretch of the parsed text holds the quote's words.
 
     The platform returns a page count but no page boundaries, so a position maps to page int(pos / len * count) + 1.
     A stretch is a window of 1.5x the quote's word count; it matches when it holds PLATFORM_SHARE of the quote's
     distinct words. The page on either side also counts, since the even split is an estimate."""
     q = _toks(quote)
-    n = _platform_meta().get(doc_id, {}).get("pageCount")
-    words, size = _platform_words(doc_id)
+    n = _platform_meta(tag).get(doc_id, {}).get("pageCount")
+    words, size = _platform_words(doc_id, tag)
     if len(q) < PLATFORM_MIN_TOKENS or not n or not words:
         return []
     w = max(len(q), int(len(q) * 1.5))
@@ -210,7 +221,7 @@ def platform_locate(doc_id: str, quote: str) -> list[int]:
     return sorted(found)
 
 
-def platform_pages(doc_id: str, quote: str, refs: list[str]) -> list[dict[str, Any]]:
+def platform_pages(doc_id: str, quote: str, refs: list[str], tag: str = SNAPSHOTS[-1][0]) -> list[dict[str, Any]]:
     """Pages in Sarvam's pagination (any allowed document, same rule as `alternates`) whose text holds the quote.
 
     Empty when the platform's parse lost the fact: then only our own page numbers can match, which is the honest
@@ -218,9 +229,9 @@ def platform_pages(doc_id: str, quote: str, refs: list[str]) -> list[dict[str, A
     prod = _product(doc_id)
     types = {d["id"]: d["doc_type"] for d in catalog()}
     ok_products = {prod} if prod else {_product(r) for r in refs} - {None}
-    out = [{"doc_id": d, "page": pg} for d in _platform_meta()
+    out = [{"doc_id": d, "page": pg} for d in _platform_meta(tag)
            if d == doc_id or types.get(d) in GENERAL_TYPES or _product(d) in ok_products
-           for pg in platform_locate(d, quote)]
+           for pg in platform_locate(d, quote, tag)]
     return out if len(out) <= PLATFORM_MAX_PAGES else []
 
 
@@ -263,7 +274,7 @@ def build() -> list[dict[str, Any]]:
                     quote = _quote(doc, pg, fact)
                     passages.append({"doc_id": doc, "page": pg, "fact": fact, "quote": quote,
                                      "alternates": alternates(doc, pg, quote, refs),
-                                     "platform_pages": platform_pages(doc, quote, refs)})
+                                     "platform_pages": {tag: platform_pages(doc, quote, refs, tag) for tag, _ in SNAPSHOTS}})
                     paged_docs.add(doc)
         passages += [{"doc_id": r, "page": None, "fact": "document named in the journey's kb_refs", "quote": ""}
                      for r in refs if r not in paged_docs]
@@ -278,7 +289,7 @@ def gold() -> dict[str, list[dict[str, Any]]]:
     return {r["journey_id"]: r["passages"] for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines()) if r}
 
 
-def score(journey_id: str, sources: list[dict[str, Any]]) -> dict[str, Any] | None:
+def score(journey_id: str, sources: list[dict[str, Any]], when: str | None = None) -> dict[str, Any] | None:
     """B3 for one conversation. None when the journey needs no knowledge base."""
     gp = gold().get(journey_id)
     if not gp:
@@ -290,7 +301,7 @@ def score(journey_id: str, sources: list[dict[str, Any]]) -> dict[str, Any] | No
     def hit(p: dict[str, Any]) -> bool:
         # The gold page allows +-1 (a fact can run over a page break); an alternate is a page known to hold the fact.
         places = [(p["doc_id"], p["page"], 1)] + [(a["doc_id"], a["page"], 0) for a in p.get("alternates") or []]
-        places += [(a["doc_id"], a["page"], 0) for a in p.get("platform_pages") or []]
+        places += [(a["doc_id"], a["page"], 0) for a in (p.get("platform_pages") or {}).get(snapshot_at(when)) or []]
         return any(d == gd and (gp is None or (pg is not None and abs(pg - gp) <= tol))
                    for d, pg in cited for gd, gp, tol in places)
 
@@ -313,5 +324,5 @@ if __name__ == "__main__":
         for p in r["passages"]:
             if p["page"] and not p["quote"]:
                 print("no quote found:", r["journey_id"], p["doc_id"], p["page"])
-            elif p["page"] and not p.get("platform_pages"):
+            elif p["page"] and not (p.get("platform_pages") or {}).get(SNAPSHOTS[-1][0]):
                 print("no platform pages (fact lost in the parse, or boilerplate):", r["journey_id"], p["doc_id"], p["page"])
