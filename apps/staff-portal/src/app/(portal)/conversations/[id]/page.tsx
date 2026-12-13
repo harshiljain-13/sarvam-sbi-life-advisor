@@ -67,7 +67,7 @@ export default function Conversation() {
             <div key={i} className={cn("flex", it.role === "user" ? "justify-end" : "justify-start")}>
               <div className={cn("max-w-[80%] rounded-lg px-3 py-2 text-[13px]", it.role === "user" ? "bg-brand text-white" : it.role === "staff" ? "border border-sky-200 bg-sky-50" : "border border-slate-200 bg-white")}>
                 {it.steps.length > 0 && <p className="mb-1 text-[11px] text-slate-400">{it.steps.join(" → ")}</p>}
-                <p className="whitespace-pre-wrap">{it.text || <span className="italic text-slate-400">(widget only)</span>}</p>
+                <p className="whitespace-pre-wrap">{it.text?.replace(/\*\*/g, "") || <span className="italic text-slate-400">(widget only)</span>}</p>
                 {it.widgets.length > 0 && <p className="mt-1 flex flex-wrap gap-1">{it.widgets.map((w, j) => <Badge key={j}>{w}</Badge>)}</p>}
                 {it.error && <p className="mt-1 text-xs text-red-600">Error: {it.error}</p>}
                 <p className={cn("mt-1 text-[10px]", it.role === "user" ? "text-white/70" : "text-slate-400")}>

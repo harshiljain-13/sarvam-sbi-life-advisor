@@ -11,6 +11,8 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  sourcePage: "Page",
+  sourceNoPassage: "Disha used this document for the answer above. The exact passage isn't available for this source.",
   continueHint: "You have a saved application. Verify your mobile with OTP to continue.",
   statusTitle: "Check your application status",
   statusHint: "Verify your mobile with OTP to see your application.",
@@ -129,6 +131,8 @@ const en: Dict = {
 };
 
 const hinglish: Dict = {
+  sourcePage: "Page",
+  sourceNoPassage: "Disha ne upar ke jawab ke liye yeh document use kiya. Iska exact passage yahan available nahi hai.",
   continueHint: "Aapki ek application saved hai. Aage badhne ke liye mobile OTP se verify karein.",
   statusTitle: "Apni application ka status dekhein",
   statusHint: "Application dekhne ke liye mobile OTP se verify karein.",
@@ -217,6 +221,8 @@ const hinglish: Dict = {
 };
 
 const hi: Dict = {
+  sourcePage: "पेज",
+  sourceNoPassage: "दिशा ने ऊपर के जवाब के लिए यह दस्तावेज़ इस्तेमाल किया। इसका सटीक अंश यहाँ उपलब्ध नहीं है।",
   continueHint: "आपका एक आवेदन सेव है। आगे बढ़ने के लिए मोबाइल OTP से पुष्टि करें।",
   statusTitle: "अपने आवेदन का स्टेटस देखें",
   statusHint: "आवेदन देखने के लिए मोबाइल OTP से पुष्टि करें।",
