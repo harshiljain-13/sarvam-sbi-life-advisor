@@ -148,8 +148,34 @@ def test_gold_alternates_count_and_stay_within_the_product():
 
 
 def test_gold_quote_skips_header_lines():
-    q = next(p for p in grounding.gold()["J36"] if p["doc_id"] == "smart-shield-plus--cis")["quote"]
-    assert "Free Look" in q and "UIN" not in q
+    q = next(p for p in grounding.gold()["J36"] if p["doc_id"] == "smart-platina-plus--brochure")["quote"]
+    assert "free look" in q.lower() and "UIN" not in q
+
+
+def test_j36_gold_is_the_customers_own_product():
+    # P22's application is Smart Platina Plus; the gold used to accept only Smart Shield Plus (13 Dec).
+    docs = {p["doc_id"] for p in grounding.gold()["J36"]}
+    assert "smart-platina-plus--brochure" in docs and not any(d.startswith("smart-shield-plus") for d in docs)
+
+
+def test_no_gold_expects_a_product_the_app_does_not_sell():
+    for ps in grounding.gold().values():
+        assert not any(p["doc_id"].startswith(("saral-jeevan-bima", "saral-pension")) for p in ps)
+
+
+def test_platform_pages_follow_sarvams_pagination():
+    # Sarvam numbers citation pages by its parsed copy. The suicide clause sits on our policy-document page 7, which
+    # the platform's parse dropped; the platform's CIS holds it around its page 3, which Disha cited in J55-01.
+    p = next(p for p in grounding.gold()["J55"] if p["page"])
+    assert {"doc_id": "smart-shield-plus--cis", "page": 3} in p["platform_pages"]
+    assert grounding.score("J55", [{"product": "SBI Life Smart Shield Plus", "doc": "Customer Information Sheet", "page": "3"}])["gold_cited"]
+    # A fact the parse lost has no platform pages: only our own page numbers can match.
+    j50 = next(p for p in grounding.gold()["J50"] if p["page"] == 28)
+    assert j50["platform_pages"] == []
+
+
+def test_platform_locate_ignores_short_quotes():
+    assert grounding.platform_locate("smart-shield-plus--cis", "Free Look Period") == []
 
 
 def test_grader_reads_every_cited_page_from_state_kb():

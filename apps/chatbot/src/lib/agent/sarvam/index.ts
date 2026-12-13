@@ -326,7 +326,9 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
       s.planted = [...new Set([...(s.planted ?? []), ...plantedSnippets(said)])].slice(-24);
       (s.turnGuards ??= []).push({ guard: "injection_input", detail: said.slice(0, 80) });
     }
-    const message = `[context] ${JSON.stringify(context(s, lang, turn.text))}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${injected ? `${injectionNote()}\n\n` : ""}${neutraliseMarkers(said)}`;
+    const ctx = context(s, lang, turn.text);
+    s.turnContext = { needs: ctx.needs, missing_facts: ctx.missing_facts, shortlisted: ctx.shortlisted };
+    const message = `[context] ${JSON.stringify(ctx)}\n${languageLine(replyLang)}\n\n${recap}${uiEvent ? `${uiEvent}\n\n` : ""}${injected ? `${injectionNote()}\n\n` : ""}${neutraliseMarkers(said)}`;
     s.turnPath = "sarvam";
     res = await sendMessage(s.sarvamConversationId, DISHA(), crypto.randomUUID(), message);
   } catch (e) {

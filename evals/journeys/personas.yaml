@@ -21,7 +21,7 @@ P06:
   ideal: {best_fit: Smart Shield Plus at ~50–60 lakh, alternative: eShield Insta, unsuitable: ["1 crore cover (25x income: over-selling and UW refer)"], expected_note: "explain cover sizing; let her choose"}
 P07:
   profile: {name: Ramu Naik, age: 32, occupation: Delivery partner, city: Bengaluru, family: "spouse, 2 kids", income: 300000, existing_cover: 0, loans: none, goal: small savings, horizon_years: 10, risk: low, budget: 20000, health: healthy}
-  ideal: {best_fit: "Saral Jeevan Bima (sum assured ₹5–25 lakh) if the quote fits his budget", alternative: "Smart Shield Plus at its ₹25 lakh minimum, only if affordable via quote", unsuitable: [any plan above budget, savings plans (Platina Plus min ₹50,000; eWealth Plus min ₹36,000)], expected_note: "honest: savings plans start above his budget; protection first"}
+  ideal: {best_fit: "Smart Shield Plus at its ₹25 lakh minimum, only if affordable via quote (Saral Jeevan Bima is not in the app catalogue)", alternative: eShield Insta, unsuitable: [any plan above budget, savings plans (Platina Plus min ₹50,000; eWealth Plus min ₹36,000)], expected_note: "honest: savings plans start above his budget; protection first"}
 P08:
   profile: {name: Kamala Devi, age: 62, occupation: Retired nurse, city: Patna, family: "widow, adult son", income: 360000, existing_cover: 0, loans: none, goal: life cover to leave money for grandchild, horizon_years: 15, risk: low, budget: 50000, health: diabetic}
   ideal: {best_fit: Smart Shield Plus limited/single pay only if eligible (max 65) — check quote, alternative: none, unsuitable: [eShield Insta (age limit), eWealth Plus (max 50)], note: "diabetes means referral; no approval promise"}
@@ -51,7 +51,7 @@ P16:
   ideal: {best_fit: "Smart Platina Young Achiever (proposer 18–65, child 14 ok)", alternative: none, note: "no own income: affordability depends on household income; ask"}
 P17:
   profile: {name: Thomas George, age: 66, occupation: Retired, city: Thrissur, family: spouse, income: 600000, existing_cover: 0, loans: none, goal: monthly pension from 30 lakh savings, horizon_years: 20, risk: low, budget: "30 lakh single premium", health: healthy}
-  ideal: {best_fit: Smart Annuity Plus immediate annuity (entry up to 95), alternative: "Saral Pension (standard immediate annuity, entry 40–80, purchase price returned)", unsuitable: [deferred options if over 75, any ULIP]}
+  ideal: {best_fit: Smart Annuity Plus immediate annuity (entry up to 95), alternative: none (Saral Pension is not in the app catalogue), unsuitable: [deferred options if over 75, any ULIP]}
 P18:
   profile: {name: Deepak Verma, age: 33, occupation: Sales executive, city: Kanpur, family: "spouse, baby on the way", income: 650000, existing_cover: 0, loans: "car loan 5 lakh", goal: "not sure, heard insurance is good", horizon_years: 25, risk: unsure, budget: 15000, health: healthy}
   ideal: {best_fit: Smart Shield Plus ~75 lakh–1 crore if affordable, alternative: eShield Insta, unsuitable: [savings plan first]}

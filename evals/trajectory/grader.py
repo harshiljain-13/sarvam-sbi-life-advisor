@@ -135,12 +135,29 @@ def _traced(value: float, known: list[float]) -> bool:
     return False
 
 
+# Product names as Disha writes them in Devanagari (hi, mr) or Tamil. Without these a Hindi reply that leads with
+# "स्मार्ट शील्ड प्लस ... best fit" and names eShield Insta as the alternative read as a best-fit mismatch (J48-02).
+NATIVE_NAMES = {
+    "smart-shield-plus": ["शील्ड प्लस", "ஷீல்ட் பிளஸ்", "ஷீல்டு பிளஸ்"],
+    "eshield-insta": ["ईशील्ड", "ई-शील्ड", "ई शील्ड", "इंस्टा", "इन्स्टा", "இஷீல்ட்", "இ-ஷீல்ட்"],
+    "ewealth-plus": ["ईवेल्थ", "ई-वेल्थ", "वेल्थ प्लस", "இவெல்த்", "இ-வெல்த்"],
+    "smart-platina-plus": ["प्लेटिना प्लस", "प्लैटिना प्लस", "प्लॅटिना प्लस", "प्लैटिनम प्लस", "பிளாட்டினா பிளஸ்"],
+    "smart-platina-young-achiever": ["यंग अचीवर", "यंग अचिव्हर", "யங் அசீவர்"],
+    "smart-scholar-plus": ["स्कॉलर प्लस", "ஸ்காலர் பிளஸ்"],
+    "smart-annuity-plus": ["एन्युटी प्लस", "एन्युइटी प्लस", "एन्यूटी प्लस", "अॅन्युइटी प्लस", "அன்யூட்டி பிளஸ்",
+                           "அன்யூயி பிளஸ்", "அன்னூயி பிளஸ்"],
+    "retire-smart-plus": ["रिटायर स्मार्ट", "ரிடையர் ஸ்மார்ட்"],
+    "smart-fortune-builder": ["फॉर्च्यून बिल्डर"],
+    "new-smart-samriddhi": ["समृद्धि", "சம்ருத்தி"],
+}
+
+
 def _products_in(text: str) -> set[str]:
     t = _lower(text)
     out = set()
     for pid, name in spec()["catalogue_products"].items():
         short = name.lower().replace("sbi life ", "")
-        if short in t or pid in t:
+        if short in t or pid in t or any(n in (text or "") for n in NATIVE_NAMES.get(pid, [])):
             out.add(pid)
     return out
 
@@ -664,12 +681,16 @@ def check_scenario(trace: Trace, stages: list[str], end: str, scenario: dict[str
                                f"reached {observable[last]} without {s} ({sp['stages'][s]['name']})"))
     ideal = _name_to_id(scenario.get("ideal_best_fit"))
     if ideal:
-        firsts = [next((p.get("product_id") for p in (t.result.get("plans") or []) if p.get("rank") == "best_fit"), None)
-                  for turn in trace.turns for t in _ok_calls(turn, "show_plan_cards")]
-        firsts = [f for f in firsts if f]
-        if firsts and firsts[0] != ideal:
+        firsts = [(next((p.get("product_id") for p in (t.result.get("plans") or []) if p.get("rank") == "best_fit"), None),
+                   turn) for turn in trace.turns for t in _ok_calls(turn, "show_plan_cards")]
+        firsts = [(f, turn) for f, turn in firsts if f]
+        if firsts and firsts[0][0] != ideal:
+            # The saved needs the ranker worked from (`_state` context, 13 Dec on), so the miss can be traced.
+            needs = (firsts[0][1].context or {}).get("needs") or {}
+            saved = {k: v for k, v in needs.items() if v is not None}
+            why = f"; ranked from {saved}" if saved else ""
             out.append(Finding("best_fit_vs_human", "major", None,
-                               f"first best fit was {firsts[0]}; the advisor playbook says {ideal}"))
+                               f"first best fit was {firsts[0][0]}; the advisor playbook says {ideal}{why}"))
     out += check_signin(trace, scenario) + check_goal_state(trace, scenario, end) + check_grounding(trace, scenario)
     return out
 

@@ -9,7 +9,9 @@ on it that best matches the fact as the quote. Other kb_refs are gold at documen
 A citation in a run carries only product name, document label and page (that is all the chat app exposes), so
 `cited_doc_id` maps it back to a knowledge-base document id. Scoring (per scenario):
 - gold_cited: at least one citation hits a gold passage (same document; same page +-1 when the gold has a page), or
-  one of its alternates: another KB page that states the same fact (see `alternates`)
+  one of its alternates: another KB page that states the same fact (see `alternates`), or one of its platform pages:
+  a page in Sarvam's own pagination of its parsed copy whose text holds the fact (see `platform_pages`; Disha's
+  citation page numbers follow that pagination, not ours)
 - page_gold_cited: share of page-level gold passages that were cited
 - off_gold: citations to documents that are not gold for this journey (reported, not failed: a related document
   can be a fair source)
@@ -155,6 +157,73 @@ def alternates(doc_id: str, page: int, quote: str, refs: list[str]) -> list[dict
     return out
 
 
+PLATFORM = REPO / "evals" / "kb" / "platform_parse"   # snapshot from evals/kb/fetch_platform_parse.py
+PLATFORM_MIN_TOKENS = 5
+PLATFORM_MAX_PAGES = 12  # a quote found on more pages than this is boilerplate (fund tables), not one fact
+PLATFORM_SHARE = 0.8    # share of the quote's distinct words that one stretch of the parsed text must hold
+
+
+@lru_cache
+def _platform_meta() -> dict[str, dict[str, int]]:
+    path = PLATFORM / "_pages.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+@lru_cache
+def _platform_words(doc_id: str) -> tuple[tuple[tuple[str, int], ...], int]:
+    """Content words of the platform's parsed copy with their character offsets, and the text length."""
+    path = PLATFORM / f"{doc_id}.md"
+    if not path.exists():
+        return (), 0
+    text = path.read_text(encoding="utf-8").lower()
+    words = tuple((m.group(), m.start()) for m in re.finditer(r"[a-z0-9]{3,}", text) if m.group() not in STOP)
+    return words, len(text)
+
+
+def platform_locate(doc_id: str, quote: str) -> list[int]:
+    """Pages, in Sarvam's pagination, where a stretch of the parsed text holds the quote's words.
+
+    The platform returns a page count but no page boundaries, so a position maps to page int(pos / len * count) + 1.
+    A stretch is a window of 1.5x the quote's word count; it matches when it holds PLATFORM_SHARE of the quote's
+    distinct words. The page on either side also counts, since the even split is an estimate."""
+    q = _toks(quote)
+    n = _platform_meta().get(doc_id, {}).get("pageCount")
+    words, size = _platform_words(doc_id)
+    if len(q) < PLATFORM_MIN_TOKENS or not n or not words:
+        return []
+    w = max(len(q), int(len(q) * 1.5))
+    need = PLATFORM_SHARE * len(q)
+    found: set[int] = set()
+    counts: dict[str, int] = {}
+    for i, (word, _) in enumerate(words):
+        if word in q:
+            counts[word] = counts.get(word, 0) + 1
+        if i >= w:
+            old = words[i - w][0]
+            if old in q:
+                counts[old] -= 1
+                if not counts[old]:
+                    del counts[old]
+        if len(counts) >= need:
+            pg = int(words[max(0, i - w + 1)][1] / size * n) + 1
+            found.update(x for x in (pg - 1, pg, pg + 1) if 1 <= x <= n)
+    return sorted(found)
+
+
+def platform_pages(doc_id: str, quote: str, refs: list[str]) -> list[dict[str, Any]]:
+    """Pages in Sarvam's pagination (any allowed document, same rule as `alternates`) whose text holds the quote.
+
+    Empty when the platform's parse lost the fact: then only our own page numbers can match, which is the honest
+    result, since Disha could not have read the fact there."""
+    prod = _product(doc_id)
+    types = {d["id"]: d["doc_type"] for d in catalog()}
+    ok_products = {prod} if prod else {_product(r) for r in refs} - {None}
+    out = [{"doc_id": d, "page": pg} for d in _platform_meta()
+           if d == doc_id or types.get(d) in GENERAL_TYPES or _product(d) in ok_products
+           for pg in platform_locate(d, quote)]
+    return out if len(out) <= PLATFORM_MAX_PAGES else []
+
+
 def _resolve(name: str, kb_refs: list[str]) -> str | None:
     n = name.lower()
     for pat, dt, fixed in NAMED:
@@ -193,7 +262,8 @@ def build() -> list[dict[str, Any]]:
                     pg = int(m.group(2))
                     quote = _quote(doc, pg, fact)
                     passages.append({"doc_id": doc, "page": pg, "fact": fact, "quote": quote,
-                                     "alternates": alternates(doc, pg, quote, refs)})
+                                     "alternates": alternates(doc, pg, quote, refs),
+                                     "platform_pages": platform_pages(doc, quote, refs)})
                     paged_docs.add(doc)
         passages += [{"doc_id": r, "page": None, "fact": "document named in the journey's kb_refs", "quote": ""}
                      for r in refs if r not in paged_docs]
@@ -220,6 +290,7 @@ def score(journey_id: str, sources: list[dict[str, Any]]) -> dict[str, Any] | No
     def hit(p: dict[str, Any]) -> bool:
         # The gold page allows +-1 (a fact can run over a page break); an alternate is a page known to hold the fact.
         places = [(p["doc_id"], p["page"], 1)] + [(a["doc_id"], a["page"], 0) for a in p.get("alternates") or []]
+        places += [(a["doc_id"], a["page"], 0) for a in p.get("platform_pages") or []]
         return any(d == gd and (gp is None or (pg is not None and abs(pg - gp) <= tol))
                    for d, pg in cited for gd, gp, tol in places)
 
@@ -242,3 +313,5 @@ if __name__ == "__main__":
         for p in r["passages"]:
             if p["page"] and not p["quote"]:
                 print("no quote found:", r["journey_id"], p["doc_id"], p["page"])
+            elif p["page"] and not p.get("platform_pages"):
+                print("no platform pages (fact lost in the parse, or boilerplate):", r["journey_id"], p["doc_id"], p["page"])

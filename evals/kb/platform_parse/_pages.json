@@ -1,0 +1,215 @@
+{
+ "accident-benefit-rider--brochure": {
+  "pageCount": 11
+ },
+ "accident-benefit-rider--cis": {
+  "pageCount": 5
+ },
+ "accident-benefit-rider--policy_document": {
+  "pageCount": 17
+ },
+ "accident-benefit-rider-linked--brochure": {
+  "pageCount": 13
+ },
+ "accident-benefit-rider-linked--cis": {
+  "pageCount": 5
+ },
+ "accident-benefit-rider-linked--policy_document": {
+  "pageCount": 14
+ },
+ "change-of-nomination-form": {
+  "pageCount": 3
+ },
+ "criti-care-13-legacy--policy_document": {
+  "pageCount": 39
+ },
+ "eshield-insta--brochure": {
+  "pageCount": 13
+ },
+ "eshield-insta--cis": {
+  "pageCount": 4
+ },
+ "eshield-insta--policy_document": {
+  "pageCount": 40
+ },
+ "eshield-insta--sales_guide": {
+  "pageCount": 5
+ },
+ "ewealth-plus--brochure": {
+  "pageCount": 24
+ },
+ "ewealth-plus--cis": {
+  "pageCount": 5
+ },
+ "ewealth-plus--policy_document": {
+  "pageCount": 57
+ },
+ "ewealth-plus--sales_guide": {
+  "pageCount": 6
+ },
+ "free-look-cancellation-form": {
+  "pageCount": 3
+ },
+ "grievance-redressal-procedure": {
+  "pageCount": 6
+ },
+ "irdai-mc-operations-allied-2024": {
+  "pageCount": 43
+ },
+ "irdai-mc-policyholders-interests-2024": {
+  "pageCount": 86
+ },
+ "new-smart-samriddhi--brochure": {
+  "pageCount": 11
+ },
+ "new-smart-samriddhi--cis": {
+  "pageCount": 4
+ },
+ "new-smart-samriddhi--policy_document": {
+  "pageCount": 41
+ },
+ "new-smart-samriddhi--sales_guide": {
+  "pageCount": 5
+ },
+ "policyholder-handbook-en": {
+  "pageCount": 15
+ },
+ "policyholder-handbook-hi": {
+  "pageCount": 20
+ },
+ "retire-smart-plus--brochure": {
+  "pageCount": 22
+ },
+ "retire-smart-plus--cis": {
+  "pageCount": 4
+ },
+ "retire-smart-plus--policy_document": {
+  "pageCount": 58
+ },
+ "retire-smart-plus--sales_guide": {
+  "pageCount": 4
+ },
+ "saral-jeevan-bima--brochure": {
+  "pageCount": 9
+ },
+ "saral-jeevan-bima--policy_document": {
+  "pageCount": 28
+ },
+ "saral-jeevan-bima--sales_guide": {
+  "pageCount": 3
+ },
+ "saral-pension--brochure": {
+  "pageCount": 12
+ },
+ "saral-pension--policy_document": {
+  "pageCount": 23
+ },
+ "saral-pension--sales_guide": {
+  "pageCount": 3
+ },
+ "smart-annuity-plus--brochure": {
+  "pageCount": 15
+ },
+ "smart-annuity-plus--cis": {
+  "pageCount": 4
+ },
+ "smart-annuity-plus--policy_document": {
+  "pageCount": 29
+ },
+ "smart-annuity-plus--sales_guide": {
+  "pageCount": 6
+ },
+ "smart-fortune-builder--brochure": {
+  "pageCount": 28
+ },
+ "smart-fortune-builder--cis": {
+  "pageCount": 4
+ },
+ "smart-fortune-builder--policy_document": {
+  "pageCount": 59
+ },
+ "smart-fortune-builder--sales_guide": {
+  "pageCount": 8
+ },
+ "smart-platina-plus--brochure": {
+  "pageCount": 16
+ },
+ "smart-platina-plus--cis": {
+  "pageCount": 4
+ },
+ "smart-platina-plus--policy_document": {
+  "pageCount": 76
+ },
+ "smart-platina-plus--sales_guide": {
+  "pageCount": 6
+ },
+ "smart-platina-young-achiever--brochure": {
+  "pageCount": 15
+ },
+ "smart-platina-young-achiever--cis": {
+  "pageCount": 5
+ },
+ "smart-platina-young-achiever--policy_document": {
+  "pageCount": 44
+ },
+ "smart-platina-young-achiever--sales_guide": {
+  "pageCount": 5
+ },
+ "smart-scholar-plus--brochure": {
+  "pageCount": 25
+ },
+ "smart-scholar-plus--cis": {
+  "pageCount": 5
+ },
+ "smart-scholar-plus--policy_document": {
+  "pageCount": 65
+ },
+ "smart-scholar-plus--sales_guide": {
+  "pageCount": 4
+ },
+ "smart-shield-plus--brochure": {
+  "pageCount": 19
+ },
+ "smart-shield-plus--cis": {
+  "pageCount": 5
+ },
+ "smart-shield-plus--policy_document": {
+  "pageCount": 28
+ },
+ "smart-shield-plus--sales_guide": {
+  "pageCount": 4
+ },
+ "smart-shield-premier--brochure": {
+  "pageCount": 13
+ },
+ "smart-shield-premier--cis": {
+  "pageCount": 4
+ },
+ "smart-shield-premier--policy_document": {
+  "pageCount": 37
+ },
+ "smart-shield-premier--sales_guide": {
+  "pageCount": 5
+ },
+ "ulip-newsletter-2026-06": {
+  "pageCount": 45
+ },
+ "waiver-of-premium-rider--brochure": {
+  "pageCount": 14
+ },
+ "waiver-of-premium-rider--cis": {
+  "pageCount": 6
+ },
+ "waiver-of-premium-rider--policy_document": {
+  "pageCount": 19
+ },
+ "waiver-of-premium-rider-linked--brochure": {
+  "pageCount": 14
+ },
+ "waiver-of-premium-rider-linked--cis": {
+  "pageCount": 6
+ },
+ "waiver-of-premium-rider-linked--policy_document": {
+  "pageCount": 24
+ }
+}

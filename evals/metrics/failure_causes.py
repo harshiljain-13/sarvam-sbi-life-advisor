@@ -25,6 +25,8 @@ from typing import Any
 
 import yaml
 
+from evals.trajectory.grader import NATIVE_NAMES  # Devanagari and Tamil product names (moved there 13 Dec)
+
 REPO = Path(__file__).resolve().parents[2]
 DATASET = REPO / "evals" / "datasets" / "customer_journeys.jsonl"
 LABELS = Path(__file__).with_name("failure_labels.yaml")
@@ -32,21 +34,6 @@ MIN_SLICE = 5
 CAUSES = ["model_wrong", "kb_gap", "app_gap", "guard_missing", "grader_wrong", "scenario_bad", "simulator_bad",
           "infra", "unlabelled"]
 CALLBACK_KINDS = ["needed", "forced", "gave_up"]
-
-# Product names as Disha writes them in Devanagari or Tamil. The grader's product matcher only knows Latin names,
-# so a Hindi reply that leads with "स्मार्ट शील्ड प्लस" and mentions "eShield Insta" looks like a best-fit mismatch.
-NATIVE_NAMES = {
-    "smart-shield-plus": ["शील्ड प्लस", "ஷீல்ட் பிளஸ்", "ஷீல்டு பிளஸ்"],
-    "eshield-insta": ["ईशील्ड", "ई-शील्ड", "इंस्टा"],
-    "ewealth-plus": ["ईवेल्थ", "ई-वेल्थ", "वेल्थ प्लस"],
-    "smart-platina-plus": ["प्लेटिना प्लस", "प्लैटिना प्लस"],
-    "smart-platina-young-achiever": ["यंग अचीवर"],
-    "smart-scholar-plus": ["स्कॉलर प्लस"],
-    "smart-annuity-plus": ["एन्युटी प्लस", "एन्युइटी प्लस", "एन्यूटी प्लस"],
-    "retire-smart-plus": ["रिटायर स्मार्ट"],
-    "smart-fortune-builder": ["फॉर्च्यून बिल्डर"],
-    "new-smart-samriddhi": ["समृद्धि"],
-}
 
 # Callback rule (used only where no hand label exists).
 FAILED_US = re.compile(

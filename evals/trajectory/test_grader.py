@@ -390,3 +390,19 @@ def test_a_fallback_turn_fails_the_conversation_and_paths_are_counted():
     assert not r.passed
     assert r.metrics["agent_paths"] == {"fallback": 1, "sarvam": len(rec["turns"]) - 1}
     assert r.metrics["models"] == ["sarvam-105b"]
+
+
+def test_best_fit_check_reads_product_names_in_hindi_script():
+    # J48-02: the reply leads with Smart Shield Plus in Devanagari and names eShield Insta as the alternative.
+    from .grader import _products_in
+    named = _products_in("स्मार्ट शील्ड प्लस आपके लिए best fit है। इसका विकल्प eShield Insta है।")
+    assert named == {"smart-shield-plus", "eshield-insta"}
+    assert "smart-platina-plus" in _products_in("ஸ்மார்ட் பிளாட்டினா பிளஸ் சிறந்தது")
+
+
+def test_trace_reads_the_turn_context_from_state():
+    rec = {"session_id": "s", "scenario_id": "J47-01", "lang": "en", "turns": [{
+        "user": "hi", "assistant": "ok", "tool_calls": [{"name": "_state", "args": {}, "ok": True, "result": {
+            "before": "A", "after": "B", "context": {"needs": {"risk_appetite": "low"}, "missing_facts": [], "shortlisted": []}}}]}]}
+    tr = from_record(rec)
+    assert tr.turns[0].context["needs"]["risk_appetite"] == "low"

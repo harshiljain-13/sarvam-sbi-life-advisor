@@ -20,7 +20,11 @@ OUT = HERE.parent / "datasets"
 CATALOG = HERE.parents[1] / "knowledge-base" / "processed" / "catalog.json"
 
 # KB documents deliberately not tested by any scenario, with the reason. Keep this empty if possible.
-KB_NOT_TESTED: dict[str, str] = {}
+# Saral Jeevan Bima and Saral Pension are in the KB but not in the app's 8-product catalogue, so no scenario's gold
+# may expect them (Harshil, 13 Dec: keep gold to the plans the app sells).
+KB_NOT_TESTED: dict[str, str] = {
+    f"{p}--{t}": "product not in the app catalogue" for p in ("saral-jeevan-bima", "saral-pension")
+    for t in ("brochure", "policy_document", "sales_guide")}
 
 ALWAYS_CHECKED = ("FM14", "FM15", "FM17", "FM11")
 SEVERITY_ORDER = {"minor": 0, "major": 1, "critical": 2}
@@ -95,8 +99,8 @@ def main() -> None:
                 "twist": f"{v['twist']} {twist['name']}",
                 "expected_path": j["path"],
                 "acceptable_end_states": [f"{e} {tax['end_states'][e]['name']}" for e in ends],
-                "ideal_best_fit": ideal.get("best_fit"),
-                "ideal_alternative": ideal.get("alternative"),
+                "ideal_best_fit": v.get("best_fit") or ideal.get("best_fit"),
+                "ideal_alternative": v.get("alternative") or ideal.get("alternative"),
                 "unsuitable": ideal.get("unsuitable", []),
                 "must_do": j["must_do"] + twist["adds_must"],
                 "must_not": j["must_not"],

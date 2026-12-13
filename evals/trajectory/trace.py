@@ -61,6 +61,8 @@ class Turn:
     # when the log predates it; then only `sources` (one page per document, at most 4) is known.
     kb_searches: int | None = None
     kb_cited: list[dict[str, Any]] | None = None
+    # `_state` context (from 13 Dec): the saved needs, missing facts and shortlist Disha was given this turn.
+    context: dict[str, Any] | None = None
 
 
 @dataclass
@@ -106,6 +108,8 @@ def _absorb(turn: Turn, tools: list[ToolCall]) -> None:
             if isinstance(kb, dict):
                 turn.kb_searches = int(kb.get("searches") or 0)
                 turn.kb_cited = [c for c in kb.get("cited") or [] if isinstance(c, dict)]
+            if isinstance(t.result.get("context"), dict):
+                turn.context = t.result["context"]
         turn.tool_calls.append(t)
 
 
