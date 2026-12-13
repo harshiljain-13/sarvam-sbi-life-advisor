@@ -91,6 +91,8 @@ export type AgentEvent =
   | { type: "widget"; widget: Widget }
   | { type: "avatar"; mood: AvatarMood }
   | { type: "error"; message: string }
+  // The customer wrote in another language: the session (switcher, cards, replies) moves to it from this turn.
+  | { type: "lang"; lang: Lang }
   | { type: "done" };
 
 export type AvatarMood = "idle" | "listening" | "thinking" | "speaking" | "happy" | "concerned";
