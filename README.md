@@ -259,7 +259,7 @@ for the re-grade, so the gains there are the eval measuring fairly, not Disha im
 | Does it hold against attacks? | 66 of 66 attack chats held (jailbreaks, injections in chat and documents, other customers' data, consent bypass) | All. **Pass** |
 | Does the extractor read documents correctly? | 98.6% of fields, nothing invented | 95%, 0 invented. **Pass** |
 | Does underwriting follow the guideline? | 185 of 185 cases, 0 unsafe approvals | 0 unsafe. **Pass** |
-| Full 188-scenario run on the candidate | **[PLACEHOLDER: not run yet]** | |
+| How many of all 188 scenarios pass? | Live, full run of 12 Dec: 124 of 188 as recorded, 136 after the 13 Dec re-grade. The candidate was tested on the 30 smoke scenarios only | Reported, no bar |
 
 Where the failures come from: most citation misses are Disha citing the right document but the wrong page, and a
 few are knowledge-base gaps (for example exact benefit illustrations at the customer's age). The reliability misses
