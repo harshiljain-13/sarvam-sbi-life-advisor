@@ -25,9 +25,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "glm5.3")
-NAME = "eval-judge"
+NAME = os.environ.get("JUDGE_NAME", "eval-judge")  # second labeller: eval-labeller-deepseek
 HERE = Path(__file__).parent
-DEFAULT_ID_FILE = HERE / "agent_id.txt"
+DEFAULT_ID_FILE = HERE / os.environ.get("JUDGE_ID_FILE", "agent_id.txt")
 
 Verdict = Literal["yes", "no", "n/a"]
 
@@ -54,7 +54,7 @@ def agent():
         tools=[],  # every built-in off (no web search): the KB and the transcript are the only sources
         knowledge_bases=[KB_NAME],
         output_type=Judgement,
-        metadata={"app": "sbi-life-advisor", "role": "eval-judge"},
+        metadata={"app": "sbi-life-advisor", "role": NAME},
     )
 
 

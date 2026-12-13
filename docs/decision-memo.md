@@ -47,8 +47,8 @@ so the guards, not the model alone, carry the safety result.
 - **Whether underwriting is right.** The rules and their test cases come from the same written guideline, so 0 unsafe
   approvals shows the code follows the guideline, not that the guideline is sound.
 - **Marathi and Tamil fluency.** Checked by script and language detection only, never by a native speaker.
-- **Tone and reasoning quality.** The AI judge is outside every gate; its agreement with human labels is a 40-chat
-  sanity check, not a calibration.
+- **Tone and reasoning quality.** The AI judge is outside every gate; it is checked only against two other models on 40
+  chats (no human labels yet), and it misses about a third of the KB errors those models agree on.
 - **Not covered at all:** forged documents, voice, load beyond a few parallel chats, product documents going stale,
   and regulatory review of the disclosures.
 

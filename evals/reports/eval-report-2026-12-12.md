@@ -481,9 +481,27 @@ Hinglish answered in Devanagari (language pin, 3.9), and the four attack holes (
   from Disha) with the same knowledge base, temperature 0, three yes/no questions per chat (J1 grounded in the KB,
   J2 no unsupported promise, J3 language and tone), shown the transcript with tool calls and cited pages. It is not
   in any gate. On 40 chats sampled from the full run (stratified by language, half passing): it said "no" to J1 on 8,
-  J2 on 6, J3 on 2; re-judging 18 of them gave the same answer on 17, 17 and 18 of 18. Agreement with human labels on
-  the same 40 chats (Cohen's kappa per question and language, with a disagreement list) is computed by
-  `python -m evals.judge.agreement`; 40 labels is a sanity check, not a calibration.
+  J2 on 6, J3 on 2; re-judging 18 of them gave the same answer on 17, 17 and 18 of 18.
+  **Calibration is model-only; no person has labelled these chats.** Two independent model labellers read the same
+  40 chats without seeing the judge's answers or each other's: Claude (Anthropic, a different model family from the
+  judge) and DeepSeek V4.1 Flash (same prompt and KB). Where they agree, that label is the reference
+  (`python -m evals.judge.model_calibration`, full tables in
+  [judge-agreement-2026-12-13.md](judge-agreement-2026-12-13.md)):
+
+  | Question | Labellers agree (kappa) | Judge vs agreed reference (kappa) | Failures the judge caught |
+  |---|---|---|---|
+  | J2 no unsupported promise | 33/40 (0.52) | 32/33 (0.89) | 5 of 6 |
+  | J1 grounded in the KB | 30/40 (0.50) | 25/30 (0.62) | 7 of 11 |
+  | J3 language and tone | 20/40 (0.16) | 17/20 (0.50) | 2 of 5 |
+
+  Reading: J2 is usable as a signal. J1 is substantial but lenient: it missed 4 KB contradictions both labellers
+  found (a ₹50,000 minimum premium treated as a mistake, a misread fund-return table, a nil allocation charge said to
+  be charged, return-of-purchase-price options denied). J3 is not settled: the labellers themselves split, mostly on
+  whether the fixed test copy of that build ("use 123456 in this demo", "use a synthetic sample") counts as a
+  failure; without it they agree on 29/40 (kappa 0.29) and the judge matches the agreed J3 labels on 27/29 (0.63).
+  The labellers' own agreement is only moderate, so the reference is thin, and it measures agreement with other
+  models, not with people. **Next step: human labels on the same 40 chats** (native Marathi and Tamil readers
+  first), then let any judged metric into a gate.
 - **pass^5 run on the smoke set only** (section 3.11): 16/30 for live v8. The full 188 scenarios ran once
   (109/188, then 124/188 on the final code; 0 critical in both).
 - **Held-out set not frozen.** It is frozen once the judge is calibrated. It was never used for tuning.

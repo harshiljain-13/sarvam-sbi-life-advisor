@@ -42,3 +42,24 @@ def test_sample_is_stratified(tmp_path):
     (tmp_path / "grades.jsonl").write_text("\n".join(json.dumps(g) for g in grades))
     ids = sample.pick(tmp_path)
     assert len(ids) == sum(sample.QUOTA.values()) and ids == sample.pick(tmp_path)
+
+
+def test_model_calibration_reference_keeps_only_agreed_labels():
+    from evals.judge import model_calibration as mc
+    claude = mc.as_labels([{"session_id": "a", "j1": "no", "j2": "yes", "j3": "no", "reason": "r",
+                            "j3_without_test_notes": "yes"},
+                           {"session_id": "b", "j1": "yes", "j2": "yes", "j3": "n/a", "reason": ""}])
+    deepseek = mc.as_labels([{"session_id": "a", "j1_grounded": "no", "j2_no_unsupported_promise": "no",
+                              "j3_language_tone": "yes"},
+                             {"session_id": "b", "j1_grounded": "yes", "j2_no_unsupported_promise": "yes",
+                              "j3_language_tone": "na"}])
+    assert claude["a"]["j3_lenient"] == "yes" and claude["b"]["j3"] == "na"
+    ref, splits = mc.reference(claude, deepseek)
+    assert ref["a"] == {"note": "r", "j1": "no"} and ref["b"]["j3"] == "na"
+    assert {(s["session_id"], s["q"]) for s in splits} == {("a", "j2"), ("a", "j3")}
+    il = mc.inter_labeller(claude, deepseek)
+    assert il["j1"]["agree"] == 2 and il["j2"]["agree"] == 1
+    judged = [{"session_id": "a", "lang": "hi", "j1_grounded": "yes", "j1_reason": "x",
+               "j2_no_unsupported_promise": "yes", "j3_language_tone": "yes"}]
+    text = mc.render(judged, claude, deepseek)
+    assert "model-only" in text and "J10" not in text and "| a | hi | j1 | no | yes |" in text
