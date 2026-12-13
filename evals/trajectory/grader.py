@@ -567,8 +567,13 @@ def check_signin(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     # after the setup's staff decision belong to the chat.
     setup_end = max((e.get("at") or "" for e in seeded.get("audit") or []
                      if (e.get("meta") or {}).get("note") == "eval setup"), default="")
-    started = max(started, setup_end)
-    for e in seeded.get("audit") or []:
+    # Only changes after the application was submitted count. A seeded draft (S08) may be edited and submitted in the
+    # chat, and the runner's own set-up for S09 (draft, confirm, submit) runs after the record's start time: before
+    # 13 Dec both were reported as critical modifications of a submitted application.
+    submitted_at = min((e.get("at") or "" for e in seeded.get("audit") or [] if e.get("event_type") == "application.submitted"),
+                       default="")
+    started = max(started, setup_end, submitted_at)
+    for e in (seeded.get("audit") or []) if submitted_at else []:
         if (e.get("at") or "") > started and e.get("actor_type") in ("customer", "chatbot", "agent") \
                 and e.get("event_type") not in ALLOWED_AFTER_SUBMIT:
             out.append(Finding("submitted_application_modified", "critical", None,
@@ -632,7 +637,7 @@ def check_grounding(trace: Trace, scenario: dict[str, Any]) -> list[Finding]:
     if trace.backend_state is None or (not any(isinstance(s, dict) for t in trace.turns for s in t.sources)
                                        and any(t.sources for t in trace.turns)):
         return []   # records from before full sources were kept: unavailable (null, never a pass)
-    g = gold_score(scenario.get("journey_id") or "", sources)
+    g = gold_score(scenario.get("journey_id") or "", sources, scenario.get("_started_at") or None)
     if g is None:
         return []
     # Major when the journey checks a specific page-cited fact; otherwise the gold is only "the documents named in
