@@ -23,6 +23,27 @@ export type Product = {
   maxAge: number;
 };
 
+// Optional riders each plan's own SBI documents list (brochure / sales guide / CIS), 13 December 2026.
+// Smart Shield Plus: Accident Benefit Rider only. Smart Platina Plus: Accident Benefit + Waiver of Premium.
+// eWealth Plus: the "-Linked" versions of both. Smart Platina Young Achiever and Smart Scholar Plus have the waiver
+// (and, for Scholar, accident cover) built in, not as riders. eShield Insta, Smart Annuity Plus and Retire Smart Plus
+// list no riders. The same list is in backend/app/catalog.py and evals/trajectory/product_facts.yaml.
+export const ALLOWED_RIDERS: Record<string, string[]> = {
+  "smart-shield-plus": ["adb"],
+  "smart-platina-plus": ["adb", "wop"],
+  "ewealth-plus": ["adb", "wop"],
+};
+
+export function ridersFor(productId: string): string[] {
+  return ALLOWED_RIDERS[productId] ?? [];
+}
+
+/** Keep only the riders the plan offers. */
+export function allowedRiders(productId: string, riders: readonly string[] | undefined): string[] {
+  const ok = ridersFor(productId);
+  return (riders ?? []).filter((r) => ok.includes(r));
+}
+
 const L = (en: string, hi: string, hinglish: string) => ({ en, hi, hinglish });
 
 export const PRODUCTS: Product[] = [
@@ -299,14 +320,16 @@ export function indicativePremium(opts: { productId: string; age: number; cover:
   let premium = (opts.cover / 1e5) * perLakh;
   if (p.kind !== "term" && p.kind !== "term-rop") premium = opts.cover / Math.max(opts.term, 5) * 1.08;
   if (opts.smoker) premium *= p.kind.startsWith("term") ? 1.6 : 1.05;
-  if (opts.riders.includes("wop")) premium *= 1.06;
-  if (opts.riders.includes("adb")) premium += (opts.cover / 1e5) * 0.6;
+  const riders = allowedRiders(opts.productId, opts.riders);
+  if (riders.includes("wop")) premium *= 1.06;
+  if (riders.includes("adb")) premium += (opts.cover / 1e5) * 0.6;
   return Math.round((premium * 1.18) / 10) * 10; // incl. GST, rounded to ₹10
 }
 
 // Same synthetic table, split so the customer sees what each rider adds.
 export function premiumBreakdown(opts: Parameters<typeof indicativePremium>[0]) {
   const base = indicativePremium({ ...opts, riders: [] });
-  const riders = Object.fromEntries(RIDERS.map((r) => [r.id, indicativePremium({ ...opts, riders: [r.id] }) - base]));
+  const riders = Object.fromEntries(RIDERS.filter((r) => ridersFor(opts.productId).includes(r.id))
+    .map((r) => [r.id, indicativePremium({ ...opts, riders: [r.id] }) - base]));
   return { total: indicativePremium(opts), base, riders };
 }

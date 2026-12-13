@@ -450,6 +450,17 @@ scenarios that flipped to fail involves a new guard: two ended in callbacks, two
 guard fired in the 30 chats, so the run shows the change broke nothing; it does not show the guards working live,
 which the unit tests cover.
 
+### 3.14 Riders only where SBI offers them (13 December)
+
+The labellers found Disha offering Waiver of Premium on Smart Shield Plus, whose brochure lists only the Accident
+Benefit Rider. The app itself offered both riders on every plan, so the error started in the catalogue. Now each plan
+carries the riders its SBI documents list (Smart Shield Plus: Accident Benefit; Smart Platina Plus and eWealth Plus:
+both; eShield Insta, Smart Annuity Plus, Retire Smart Plus: none; Young Achiever and Scholar Plus have the waiver built
+in). The cover picker, the quote tool, the draft, the review card, the PDF and the backend keep only those riders;
+Disha's context block and tool results name them; and a guard replaces a sentence offering a rider the plan lacks.
+The grader checks the same list (`riders` in `product_facts.yaml`): it flags 20 such replies in past runs (17 on
+Smart Shield Plus, 3 on eShield Insta). Code only; no model run.
+
 ## 4. Did the suite catch a broken agent?
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was

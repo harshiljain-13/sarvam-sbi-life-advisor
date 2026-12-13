@@ -106,7 +106,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         <input type="range" className="slider mt-3 w-full" min={widget.minTerm} max={widget.maxTerm} value={term} disabled={!active} style={{ ["--fill" as string]: `${fillT}%` }} onChange={(e) => setTerm(Number(e.target.value))} />
       </label>
 
-      <p className="mt-5 text-sm text-ink-muted">{t(lang, "riders")}</p>
+      {widget.riders.length > 0 && <p className="mt-5 text-sm text-ink-muted">{t(lang, "riders")}</p>}
       <div className="mt-2 space-y-2">
         {widget.riders.map((r) => {
           const on = riders.includes(r.id);

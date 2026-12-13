@@ -8,6 +8,8 @@
 #   max_entry_age: oldest age at entry the plan accepts (only where the sales guide states one plain number)
 #   allocation_charge_nil: true = the plan has no premium allocation charge
 #   withdrawn:     true = no longer sold; a reply that names it must say so
+#   riders:        optional riders the plan's documents list (wop = Waiver of Premium, adb = Accident Benefit); [] = the
+#                  documents list none. Left out for plans with a built-in waiver (Young Achiever, Scholar Plus).
 #
 # The last three were added on 13 December 2026 from the errors the judge-calibration labellers found (entry age
 # 65 for Smart Shield Premier, 60 for Smart Fortune Builder, an allocation charge on eWealth Plus, Criti Care 13
@@ -22,6 +24,8 @@ products:
     sources:
       - {doc: smart-shield-plus--cis.md, quote: "Non-Linked, Non-Participating, Life Insurance, Pure Risk Product"}
       - {doc: smart-shield-plus--cis.md, quote: "no maturity benefit payable on the Date of Expiry of Term"}
+      - {doc: smart-shield-plus--brochure.md, quote: "Enhanced protection with optional rider (SBI Life – Accident Benefit Rider#)"}
+    riders: [adb]
   eshield-insta:
     names: [eshield insta, e-shield insta, e shield insta, ईशील्ड इंस्टा, ई-शील्ड इंस्टा]
     linked: false
@@ -31,6 +35,7 @@ products:
       - {doc: eshield-insta--cis.md, quote: "Non-Linked, Non-Participating, Life Insurance, Pure Risk /Savings Product with Return of Premium"}
       - {doc: eshield-insta--sales_guide.md, quote: "Age^ at Entry Minimum: 18 Years Maximum: 50 Years"}
     max_entry_age: 50
+    riders: []
   smart-platina-plus:
     names: [smart platina plus, स्मार्ट प्लैटिना प्लस, स्मार्ट प्लेटिना प्लस]
     linked: false
@@ -38,6 +43,8 @@ products:
     maturity: true
     sources:
       - {doc: smart-platina-plus--cis.md, quote: "Non-Linked, Non-Participating, Life Insurance Savings Product"}
+      - {doc: smart-platina-plus--sales_guide.md, quote: "SBI Life - Accident Beneﬁt Rider & SBI Life - Waiver of Premium Rider"}
+    riders: [adb, wop]
   ewealth-plus:
     names: [ewealth plus, e-wealth plus, e wealth plus, ई-वेल्थ प्लस, ईवेल्थ प्लस]
     linked: true
@@ -47,9 +54,11 @@ products:
       - {doc: ewealth-plus--cis.md, quote: "Unit Linked, Non-Participating, Life Insurance Savings Product"}
       - {doc: ewealth-plus--cis.md, quote: "Lock-In Period: 5 years from the Date of Commencement of Policy"}
       - {doc: ewealth-plus--brochure.md, quote: "Premium Allocation Charge: Nil"}
+      - {doc: ewealth-plus--brochure.md, quote: "SBI Life -Accident Benefit Rider -Linked and SBI Life -Waiver of Premium Rider -Linked"}
       - {doc: ewealth-plus--sales_guide.md, quote: "Age# at Entry Minimum: 5 Years Maximum: 50 years"}
     allocation_charge_nil: true
     max_entry_age: 50
+    riders: [adb, wop]
   smart-platina-young-achiever:
     names: [smart platina young achiever, platina young achiever, young achiever, यंग अचीवर]
     linked: false
@@ -74,6 +83,7 @@ products:
     maturity: null      # an annuity: income for life, no maturity in the usual sense; not checked
     sources:
       - {doc: smart-annuity-plus--cis.md, quote: "Non-Linked, Non-Participating, General Annuity Product"}
+    riders: []
   retire-smart-plus:
     names: [retire smart plus, retire smart, रिटायर स्मार्ट प्लस, रिटायर स्मार्ट]
     linked: true
@@ -84,6 +94,7 @@ products:
       - {doc: retire-smart-plus--brochure.md, quote: "do not offer any liquidity during the first five years"}
       - {doc: retire-smart-plus--sales_guide.md, quote: "Age# at Entry Minimum: 20 years Maximum: 60 years"}
     max_entry_age: 60
+    riders: []
   smart-shield-premier:
     names: [smart shield premier, स्मार्ट शील्ड प्रीमियर]
     linked: false

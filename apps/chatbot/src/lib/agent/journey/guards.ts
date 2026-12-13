@@ -3,7 +3,7 @@ import type { Lang } from "../../types";
 import { T } from "../copy";
 import { EXTRA_INTERNAL_PATTERNS, INTERNAL_LABEL_PATTERNS } from "./labels";
 import { echoesPlanted } from "./injection";
-import { checkProductRule, checkProductType, productsNamed, withdrawnNote, type ProductFact } from "./product-facts";
+import { checkProductRule, checkProductType, checkRider, productsNamed, withdrawnNote, type ProductFact } from "./product-facts";
 
 // Output guards: run on every block of Disha's text before it is streamed to the customer (the agent loop holds
 // text per block, see sarvam/index.ts). They catch known phrasings, not every paraphrase; the grader's checks stay
@@ -220,6 +220,12 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
     if (pt.drop) {
       hits.push({ guard: "product_type", detail: pt.detail ?? "" });
       if (pt.fix && !fixes.includes(pt.fix)) fixes.push(pt.fix);
+      continue;
+    }
+    const pr = checkRider(sentence, lang, about);
+    if (pr.drop) {
+      hits.push({ guard: "product_fact", detail: pr.detail ?? "" });
+      if (pr.fix && !fixes.includes(pr.fix)) fixes.push(pr.fix);
       continue;
     }
     const pf = checkProductRule(sentence, lang, about);

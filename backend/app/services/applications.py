@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models as m
-from ..catalog import product
+from ..catalog import allowed_riders, product
 from ..models import (
     Application,
     ApplicationVersion,
@@ -80,7 +80,8 @@ def create_draft(db: Session, *, mobile: str, lang: str, session_id: str | None,
     cust = get_customer(db, mobile, name=fields.get("fullName", ""), dob=fields.get("dob"), lang=lang)
     app = Application(id=app_id or next_id(db), customer_id=cust.id, session_id=session_id, product_id=product_id,
                       product_name=p["name"], product_kind=p["kind"], sum_assured=sum_assured, term=term,
-                      premium=premium, riders=riders, fields=fields, lang=lang, status=m.DRAFT, version=1,
+                      premium=premium, riders=allowed_riders(product_id, riders), fields=fields, lang=lang,
+                      status=m.DRAFT, version=1,
                       client_ref=client_ref)
     db.add(app)
     db.flush()
@@ -96,7 +97,7 @@ def update_draft(db: Session, app: Application, changes: dict[str, Any]) -> Appl
         move(app, m.DRAFT)  # any change invalidates the customer's confirmation
     for k in ("sum_assured", "term", "premium", "riders"):
         if k in changes and changes[k] is not None:
-            setattr(app, k, changes[k])
+            setattr(app, k, allowed_riders(app.product_id, changes[k]) if k == "riders" else changes[k])
     if changes.get("fields"):
         app.fields = {**app.fields, **changes["fields"]}
     app.version += 1

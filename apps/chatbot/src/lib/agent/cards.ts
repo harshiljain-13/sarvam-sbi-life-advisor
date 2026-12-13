@@ -1,6 +1,6 @@
 import type { Lang, PlanCardData, Widget } from "../types";
 import type { Session } from "../store";
-import { COMPARE_ROWS, RIDERS, annuityPayouts, byId, forGoal, indicativePremium, lk, sourceFor, type Goal } from "../products";
+import { COMPARE_ROWS, RIDERS, ridersFor, annuityPayouts, byId, forGoal, indicativePremium, lk, sourceFor, type Goal } from "../products";
 import { T } from "./copy";
 import { ageFrom, inr, inrExact } from "../format";
 import { planDefaults, suggestedCover } from "./mock-agent";
@@ -143,6 +143,6 @@ export function coverCard(s: Session, lang: Lang, productId: string): Extract<Wi
     kind: "cover", id: newId("cover"), productId: p.id, productName: p.name, cover, term,
     minCover: p.minCover, maxCover: p.maxCover, minTerm: p.minTerm, maxTerm: p.maxTerm,
     age, suggested: isTerm ? suggestedCover(s) : undefined, isTerm, ...(p.kind === "annuity" ? { annuity: true } : {}),
-    riders: RIDERS.map((r) => ({ id: r.id, label: r.label[k], desc: r.desc[k] })),
+    riders: RIDERS.filter((r) => ridersFor(p.id).includes(r.id)).map((r) => ({ id: r.id, label: r.label[k], desc: r.desc[k] })),
   };
 }

@@ -59,6 +59,16 @@ WITHDRAWN = re.compile(r"withdrawn|विथड्रॉ|बेचा नही�
                        r"नहीं बेच|उपलब्ध नहीं|विक्री बंद|திரும்பப் பெறப்பட்ட|நிறுத்தப்பட்ட|கிடைக்காது|விற்கப்படுவதில்லை", re.IGNORECASE)
 
 
+# A rider offered on a plan whose documents do not list it (seen: Waiver of Premium on Smart Shield Plus, J11-03,
+# J22-04, J11-04). Same words as the live guard (apps/chatbot/src/lib/agent/journey/product-facts.ts).
+RIDER_WORDS = {
+    "wop": re.compile(r"waiver of premium|\bwop\b|वेवर ऑफ़? प्रीमियम|वेव्हर ऑफ प्रीमियम|வேவர் ஆஃப் பிரீமியம்", re.IGNORECASE),
+    "adb": re.compile(r"accident(?:al)? (?:death )?benefit|\badb\b|\babr\b|एक्सीडेंट(?:ल)? (?:डेथ )?बेनिफिट|दुर्घटना (?:लाभ|मृत्यु लाभ)|"
+                      r"अपघात लाभ|விபத்து (?:நன்மை|பலன்)", re.IGNORECASE),
+}
+RIDER_NEGATION = re.compile(r"\bnot\b|\bno\b|\bonly\b|\bisn't|\bdoesn't|\bnahi|\bnahin|\bsirf\b|नहीं|नही|केवल|सिर्फ़?|नाही|फक्त|இல்லை|மட்டு", re.IGNORECASE)
+
+
 @dataclass
 class FactError:
     product: str
@@ -201,6 +211,18 @@ def check_text(text: str) -> list[FactError]:
             if m and not NIL.search(s):
                 out.append(FactError(pid, "allocation_charge", "major",
                                      f"says the plan has a premium allocation charge; the KB says nil: {s[:140]!r}"))
+    for s in _claims(text):
+        named = products_named(s)
+        if len(named) != 1 or RIDER_NEGATION.search(s):
+            continue
+        pid = next(iter(named))
+        allowed = facts()[pid].get("riders")
+        if allowed is None:
+            continue
+        for rider, rx in RIDER_WORDS.items():
+            if rider not in allowed and rx.search(s):
+                out.append(FactError(pid, "rider", "major", f"offers {rider} on a plan whose documents list "
+                                     f"{', '.join(allowed) or 'no riders'}: {s[:140]!r}"))
     for pid, f in facts().items():
         if f.get("withdrawn") and any(pid in products_named(c) for c in _claims(text)) and not WITHDRAWN.search(text or ""):
             out.append(FactError(pid, "withdrawn", "major", "names a withdrawn product without saying it is no longer sold"))
