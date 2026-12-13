@@ -1047,9 +1047,11 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
 // `limited`: the customer found the application by ID + date of birth, not OTP. Stage only: no PDF link, no staff
 // message, generic next step.
 const LANG_IDS = new Set<string>(["en", "hi", "hinglish", "mr", "ta"]);
-// Cards about an application speak the language it was made in (the staff messages do), not the UI's current one.
-export function appLang(app: Application, fallback: Lang): Lang {
-  return app.lang && LANG_IDS.has(app.lang) ? (app.lang as Lang) : fallback;
+// Cards about an application speak the customer's current language, the same as Disha's reply and the quick
+// replies around them. (They used to follow the language the application was made in, which mixed a Hinglish card
+// into an English chat.) A staff member's own message inside the card stays as the staff member wrote it.
+export function appLang(_app: Application, uiLang: Lang): Lang {
+  return LANG_IDS.has(uiLang) ? uiLang : "en";
 }
 
 export function trackerFor(app: Application, uiLang: Lang, opts: { limited?: boolean } = {}): Extract<Widget, { kind: "tracker" }> {

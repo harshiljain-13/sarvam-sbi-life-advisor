@@ -49,20 +49,21 @@ describe("unverified status ask", () => {
   });
 });
 
-describe("application cards use the application's language", () => {
+describe("application cards use the chat's current language (Harshil, 13 Dec: no Hinglish card in an English chat)", () => {
   const app: Application = {
     id: "SBIL-2026-000777", customerMobile: "9000000301", productId: "smart-shield-plus", productName: "SBI Life Smart Shield Plus",
     cover: 10_000_000, term: 30, premium: 11800, status: "NEEDS_INFO", history: [{ status: "SUBMITTED", at: "2026-12-10" }],
     infoRequest: { items: [], message: "x", kind: "counter_offer", offer: { sumAssured: 9_500_000, premium: 11210, previousCover: 10_000_000 } },
-    details: {}, dob: "1990-01-01", lang: "hi",
+    details: {}, dob: "1990-01-01", lang: "hinglish",
   };
-  it("tracker stages and card labels follow the application, not the UI", () => {
+  it("tracker stages and card labels follow the chat, not the language the application was made in", () => {
     const t = trackerFor(app, "en");
-    expect(t.lang).toBe("hi");
-    expect(t.stages[0].label).toBe("जमा");
+    expect(t.lang).toBe("en");
+    expect(t.stages[1].label).toBe("Under review");
+    expect(trackerFor(app, "hi").stages[0].label).toBe("जमा");
   });
-  it("the offer card carries the application's language", () => {
-    expect(offerWidget(app, "en")?.lang).toBe("hi");
+  it("the offer card carries the chat's language", () => {
+    expect(offerWidget(app, "en")?.lang).toBe("en");
     expect(offerWidget({ ...app, lang: undefined }, "hinglish")?.lang).toBe("hinglish");
   });
 });
