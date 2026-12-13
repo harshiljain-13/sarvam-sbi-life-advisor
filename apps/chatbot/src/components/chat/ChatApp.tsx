@@ -37,7 +37,7 @@ export function ChatApp({ variant = "page", onClose, initialTopic }: Props) {
     if (!sid || !initialTopic || sentTopic.current) return;
     sentTopic.current = true;
     const map: Record<string, string> = { protection: "s1", child: "s2", retirement: "s3", status: "s4", savings: "s1" };
-    send({ text: initialTopic === "savings" ? (lang === "hi" ? "बचत और निवेश प्लान" : "Savings aur investment plans") : t(lang, map[initialTopic] ?? "s1"), data: { starter: initialTopic } });
+    send({ text: initialTopic === "savings" ? t(lang, "savingsStarter") : t(lang, map[initialTopic] ?? "s1"), data: { starter: initialTopic } });
   }, [sid, initialTopic, send, lang]);
 
   const answer = (turn: UserTurn, label: string) => send(turn, { answerLabel: label || undefined });

@@ -46,7 +46,7 @@ export function PlanCarousel({ widget, lang, active, onAnswer }: WidgetProps<"pl
               ))}
             </ul>
             <p className="flex items-center gap-1 text-[11px] text-ink-muted">
-              <BookOpen size={12} /> {p.source.product} · {p.source.doc}
+              <BookOpen size={12} /> {p.source.product} · {p.source.doc === "Brochure" ? t(lang, "docBrochure") : p.source.doc}
             </p>
             <div className="mt-auto grid grid-cols-2 gap-2">
               <button

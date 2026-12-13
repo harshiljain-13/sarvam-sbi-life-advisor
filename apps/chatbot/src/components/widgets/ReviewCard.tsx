@@ -20,7 +20,7 @@ export function ReviewCard({ widget, lang, sid, active, onAnswer }: WidgetProps<
     const r = await fetch("/api/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid, draftVersion: widget.draftVersion }) });
     setBusy(false);
     if (!r.ok) {
-      setErr("Details changed. Please review again.");
+      setErr(t(lang, "reviewChanged"));
       return;
     }
     const { token } = (await r.json()) as { token: string };

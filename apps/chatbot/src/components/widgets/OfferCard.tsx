@@ -28,12 +28,12 @@ export function OfferCard({ widget, lang: uiLang, active, onAnswer }: WidgetProp
       <dl className="mt-3 rounded-xl bg-indigo-50/60 p-3">
         <div className="flex items-baseline justify-between text-sm">
           <dt className="text-ink-muted">{t(lang, "offerApplied")}</dt>
-          <dd className="tabular text-ink-muted line-through">{inr(widget.previousCover)}</dd>
+          <dd className="tabular text-ink-muted line-through">{inr(widget.previousCover, lang)}</dd>
         </div>
         <ArrowDown size={14} className="mx-auto my-1 text-ink-muted" aria-hidden />
         <div className="flex items-baseline justify-between">
           <dt className="text-sm text-ink">{t(lang, "offerNew")}</dt>
-          <dd className="tabular text-lg font-bold text-indigo">{inr(widget.offeredCover)}</dd>
+          <dd className="tabular text-lg font-bold text-indigo">{inr(widget.offeredCover, lang)}</dd>
         </div>
         <div className="mt-1 flex items-baseline justify-between text-sm">
           <dt className="text-ink-muted">{t(lang, "offerPremium")}</dt>
