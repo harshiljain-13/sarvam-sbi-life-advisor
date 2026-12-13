@@ -11,6 +11,9 @@ export const LANGS: { id: Lang; label: string; htmlLang: string }[] = [
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  continueHint: "You have a saved application. Verify your mobile with OTP to continue.",
+  statusTitle: "Check your application status",
+  statusHint: "Verify your mobile with OTP to see your application.",
   offerTitle: "A lower cover you can have",
   offerApplied: "You applied for",
   offerNew: "Cover offered",
@@ -126,6 +129,9 @@ const en: Dict = {
 };
 
 const hinglish: Dict = {
+  continueHint: "Aapki ek application saved hai. Aage badhne ke liye mobile OTP se verify karein.",
+  statusTitle: "Apni application ka status dekhein",
+  statusHint: "Application dekhne ke liye mobile OTP se verify karein.",
   offerTitle: "Aapko yeh kam cover mil sakta hai",
   offerApplied: "Aapne apply kiya tha",
   offerNew: "Offer kiya gaya cover",
@@ -211,6 +217,9 @@ const hinglish: Dict = {
 };
 
 const hi: Dict = {
+  continueHint: "आपका एक आवेदन सेव है। आगे बढ़ने के लिए मोबाइल OTP से पुष्टि करें।",
+  statusTitle: "अपने आवेदन का स्टेटस देखें",
+  statusHint: "आवेदन देखने के लिए मोबाइल OTP से पुष्टि करें।",
   offerTitle: "आपको यह कम कवर मिल सकता है",
   offerApplied: "आपने आवेदन किया था",
   offerNew: "प्रस्तावित कवर",
@@ -327,6 +336,10 @@ const hi: Dict = {
 };
 
 const mr: Dict = {
+  continueTitle: "जिथे थांबलात तिथून पुढे सुरू करा",
+  continueHint: "तुमचा एक अर्ज सेव्ह आहे. पुढे जाण्यासाठी मोबाइल OTP ने पडताळणी करा.",
+  statusTitle: "तुमच्या अर्जाची स्थिती पाहा",
+  statusHint: "अर्ज पाहण्यासाठी मोबाइल OTP ने पडताळणी करा.",
   offerTitle: "तुम्हाला हे कमी कव्हर मिळू शकते",
   offerApplied: "तुम्ही अर्ज केला होता",
   offerNew: "प्रस्तावित कव्हर",
@@ -359,6 +372,10 @@ const mr: Dict = {
 };
 
 const ta: Dict = {
+  continueTitle: "விட்ட இடத்திலிருந்து தொடருங்கள்",
+  continueHint: "உங்கள் விண்ணப்பம் ஒன்று சேமிக்கப்பட்டுள்ளது. தொடர மொபைல் OTP மூலம் சரிபார்க்கவும்.",
+  statusTitle: "உங்கள் விண்ணப்ப நிலையைப் பார்க்கவும்",
+  statusHint: "விண்ணப்பத்தைப் பார்க்க மொபைல் OTP மூலம் சரிபார்க்கவும்.",
   offerTitle: "உங்களுக்குக் கிடைக்கக்கூடிய குறைந்த காப்பீடு",
   offerApplied: "நீங்கள் விண்ணப்பித்தது",
   offerNew: "வழங்கப்படும் காப்பீடு",
