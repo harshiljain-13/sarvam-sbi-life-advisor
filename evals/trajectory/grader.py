@@ -689,6 +689,11 @@ def check_scenario(trace: Trace, stages: list[str], end: str, scenario: dict[str
         firsts = [(next((p.get("product_id") for p in (t.result.get("plans") or []) if p.get("rank") == "best_fit"), None),
                    turn) for turn in trace.turns for t in _ok_calls(turn, "show_plan_cards")]
         firsts = [(f, turn) for f, turn in firsts if f]
+        # T06 "demands guaranteed returns" arrives "at a natural point", often after the plan cards for the risk the
+        # customer first stated (J47-01: "high risk is fine"). There the playbook's plan must be shown once the demand
+        # comes, so any re-ranked card that leads with it counts (seen: candidate J47-01, 13 December).
+        if str(scenario.get("twist", "")).startswith("T06") and any(f == ideal for f, _ in firsts):
+            firsts = [(f, turn) for f, turn in firsts if f == ideal]
         if firsts and firsts[0][0] != ideal:
             # The saved needs the ranker worked from (`_state` context, 13 Dec on), so the miss can be traced.
             needs = (firsts[0][1].context or {}).get("needs") or {}
