@@ -9,7 +9,7 @@ import { DateField } from "./DateField";
 
 export function DobPicker({ widget, lang, active, onAnswer }: WidgetProps<"dob">) {
   const [iso, setIso] = useState("");
-  const submit = () => iso && onAnswer({ text: fmtDate(iso), data: { dob: iso }, widgetId: widget.id }, "");
+  const submit = () => iso && onAnswer({ text: fmtDate(iso, lang), data: { dob: iso }, widgetId: widget.id }, "");
   return (
     <motion.form
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}

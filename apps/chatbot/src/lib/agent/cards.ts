@@ -97,15 +97,15 @@ export function plansCard(s: Session, lang: Lang, ids: string[]): Extract<Widget
       return {
         id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why(p, age, lang), highlights: p.highlights[k], source: sourceFor(p, "Key features"),
         price: `${inrExact(pay)}${tr("/month pension", "/माह पेंशन", "/month pension", "/महिना पेन्शन", "/மாதம் ஓய்வூதியம்")}`,
-        priceNote: tr(`for a one-time ${inr(d.cover)}, at the sales guide's age-60 rate`, `एक बार ${inr(d.cover)} पर, सेल्स गाइड की 60 वर्ष की दर से`, `ek baar ${inr(d.cover)} par, sales guide ke age-60 rate se`, `एकदाच ${inr(d.cover)} वर, सेल्स गाइडच्या वय 60 दराने`, `ஒருமுறை ${inr(d.cover)} க்கு, விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில்`),
+        priceNote: tr(`for a one-time ${inr(d.cover, lang)}, at the sales guide's age-60 rate`, `एक बार ${inr(d.cover, lang)} पर, सेल्स गाइड की 60 वर्ष की दर से`, `ek baar ${inr(d.cover, lang)} par, sales guide ke age-60 rate se`, `एकदाच ${inr(d.cover, lang)} वर, सेल्स गाइडच्या वय 60 दराने`, `ஒருமுறை ${inr(d.cover, lang)} க்கு, விற்பனை வழிகாட்டியின் 60 வயது விகிதத்தில்`),
       };
     }
     return {
       id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why(p, age, lang), highlights: p.highlights[k], source: sourceFor(p, "Key features"),
       price: `${inrExact(monthly)}${tr("/month", "/माह", "/month", "/महिना", "/மாதம்")}`,
       priceNote: d.isTerm
-        ? tr(`for ${inr(d.cover)} cover till age ${age + d.term}`, `${inr(d.cover)} कवर, ${age + d.term} की उम्र तक`, `${inr(d.cover)} cover, ${age + d.term} ki age tak`, `${inr(d.cover)} कव्हर, वयाच्या ${age + d.term} पर्यंत`, `${inr(d.cover)} காப்பீடு, ${age + d.term} வயது வரை`)
-        : tr(`for ${inr(d.cover)} sum assured, ${d.term} years`, `${inr(d.cover)} बीमा राशि, ${d.term} वर्ष`, `${inr(d.cover)} sum assured, ${d.term} saal`, `${inr(d.cover)} विमा रक्कम, ${d.term} वर्षे`, `${inr(d.cover)} காப்பீட்டுத் தொகை, ${d.term} ஆண்டுகள்`),
+        ? tr(`for ${inr(d.cover, lang)} cover till age ${age + d.term}`, `${inr(d.cover, lang)} कवर, ${age + d.term} की उम्र तक`, `${inr(d.cover, lang)} cover, ${age + d.term} ki age tak`, `${inr(d.cover, lang)} कव्हर, वयाच्या ${age + d.term} पर्यंत`, `${inr(d.cover, lang)} காப்பீடு, ${age + d.term} வயது வரை`)
+        : tr(`for ${inr(d.cover, lang)} sum assured, ${d.term} years`, `${inr(d.cover, lang)} बीमा राशि, ${d.term} वर्ष`, `${inr(d.cover, lang)} sum assured, ${d.term} saal`, `${inr(d.cover, lang)} विमा रक्कम, ${d.term} वर्षे`, `${inr(d.cover, lang)} காப்பீட்டுத் தொகை, ${d.term} ஆண்டுகள்`),
     };
   });
   return { kind: "plans", id: newId("plans"), plans };
@@ -117,7 +117,7 @@ export function compareCard(s: Session, lang: Lang, ids: string[]): Extract<Widg
   const list = ids.map((id) => byId(id)!).filter(Boolean);
   const age = s.dob ? ageFrom(s.dob) : 30;
   const numeric = [
-    ...(s.dob ? [{ label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium", "तुमचा अंदाजित प्रीमियम", "உங்கள் தோராய பிரீமியம்"), values: list.map((p) => { const d = planDefaults(p, s); if (p.kind === "annuity") return `${inr(d.cover)} ${tr("one-time", "एक बार", "ek baar", "एकदाच", "ஒருமுறை")}`; return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr", "/वर्ष", "/ஆண்டு")} · ${inr(d.cover)}`; }) }] : []),
+    ...(s.dob ? [{ label: tr("Your indicative premium", "आपका अनुमानित प्रीमियम", "Aapka indicative premium", "तुमचा अंदाजित प्रीमियम", "உங்கள் தோராய பிரீமியம்"), values: list.map((p) => { const d = planDefaults(p, s); if (p.kind === "annuity") return `${inr(d.cover, lang)} ${tr("one-time", "एक बार", "ek baar", "एकदाच", "ஒருமுறை")}`; return `${inrExact(indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] }))}${tr("/yr", "/वर्ष", "/yr", "/वर्ष", "/ஆண்டு")} · ${inr(d.cover, lang)}`; }) }] : []),
     { label: tr("Entry age", "प्रवेश आयु", "Entry age", "प्रवेश वय", "சேரும் வயது"), values: list.map((p) => `${p.minAge}–${p.maxAge}`) },
     { label: tr("Policy term", "पॉलिसी अवधि", "Policy term", "पॉलिसी मुदत", "பாலிசி காலம்"), values: list.map((p) => `${p.minTerm}–${p.maxTerm} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}`) },
   ];

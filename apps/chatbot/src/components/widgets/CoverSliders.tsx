@@ -82,8 +82,8 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
       </div>
 
       <label className="mt-5 block">
-        <div className="flex justify-between text-sm"><span className="text-ink-muted">{annuity ? t(lang, "purchasePrice") : t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover)}</span></div>
-        <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} aria-valuetext={inr(cover)} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
+        <div className="flex justify-between text-sm"><span className="text-ink-muted">{annuity ? t(lang, "purchasePrice") : t(lang, "cover")}</span><span className="tabular font-bold text-ink">{inr(cover, lang)}</span></div>
+        <input type="range" className="slider mt-3 w-full" min={0} max={steps.length - 1} value={ci} aria-valuetext={inr(cover, lang)} disabled={!active} style={{ ["--fill" as string]: `${fillC}%` }} onChange={(e) => setCi(Number(e.target.value))} />
         {band && (
           <div aria-hidden className="relative mx-[11px] mt-1.5 h-1">
             <span className="absolute h-1 rounded-full bg-good/60" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%` }} />
@@ -91,7 +91,7 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         )}
         {widget.suggested && (
           <span className={cn("mt-1 block text-[11px]", inBand ? "text-good" : "text-ink-muted")}>
-            {inBand ? "✓ " : ""}{t(lang, "suggestedRange")}: {inr(widget.suggested[0])} – {inr(widget.suggested[1])}
+            {inBand ? "✓ " : ""}{t(lang, "suggestedRange")}: {inr(widget.suggested[0], lang)} – {inr(widget.suggested[1], lang)}
           </span>
         )}
       </label>
@@ -137,10 +137,10 @@ export function CoverSliders({ widget, lang, sid, active, onAnswer }: WidgetProp
         onClick={() => {
           const span = tillAge != null && widget.isTerm ? `${t(lang, "coverTill")} ${tillAge}` : `${term} ${t(lang, "years")}`;
           if (annuity) {
-            onAnswer({ text: `${t(lang, "purchasePrice")} ${inr(cover)}${payout ? ` · ${inrExact(payout)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders: [] }, widgetId: widget.id }, "");
+            onAnswer({ text: `${t(lang, "purchasePrice")} ${inr(cover, lang)}${payout ? ` · ${inrExact(payout)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders: [] }, widgetId: widget.id }, "");
             return;
           }
-          onAnswer({ text: `${inr(cover)} · ${span}${premium ? ` · ${inrExact(premium)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders }, widgetId: widget.id }, "");
+          onAnswer({ text: `${inr(cover, lang)} · ${span}${premium ? ` · ${inrExact(premium)}${t(lang, "perYear")}` : ""}`, data: { cover, term, riders }, widgetId: widget.id }, "");
         }}
         className="mt-5 w-full rounded-xl bg-indigo py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-600 disabled:opacity-50"
       >

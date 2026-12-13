@@ -25,7 +25,7 @@ export function ExtractedCheck({ widget, lang, active, onAnswer }: WidgetProps<"
                   <input autoFocus value={vals[f.key]} onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))} onBlur={() => setEditing(null)}
                     className="mt-0.5 w-full rounded-lg border border-sky px-2 py-1 text-sm outline-none" />
                 ) : (
-                  <p className="truncate text-sm font-semibold text-ink">{fmtField(f.key, vals[f.key])}</p>
+                  <p className="truncate text-sm font-semibold text-ink">{fmtField(f.key, vals[f.key], lang)}</p>
                 )}
               </div>
               <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", f.confidence > 0.9 ? "bg-good/10 text-good" : "bg-warn/15 text-[#9a6f00]")}>{Math.round(f.confidence * 100)}%</span>
