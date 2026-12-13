@@ -33,8 +33,8 @@ function check(f: FormField, raw: string, lang: Lang): string {
   if (["number", "money", "height"].includes(f.type)) {
     const n = Number(v);
     if (Number.isNaN(n)) return bad;
-    if (f.min != null && n < f.min) return f.error || t(lang, "errMin").replace("{n}", f.type === "money" ? inr(f.min) : String(f.min));
-    if (f.max != null && n > f.max) return f.error || t(lang, "errMax").replace("{n}", f.type === "money" ? inr(f.max) : String(f.max));
+    if (f.min != null && n < f.min) return f.error || t(lang, "errMin").replace("{n}", f.type === "money" ? inr(f.min, lang) : String(f.min));
+    if (f.max != null && n > f.max) return f.error || t(lang, "errMax").replace("{n}", f.type === "money" ? inr(f.max, lang) : String(f.max));
   }
   return "";
 }
@@ -125,7 +125,7 @@ export function FormStep({ widget, lang, active, onAnswer }: WidgetProps<"form">
   const summary = () => {
     const parts = shown.filter((f) => f.echo && vals[f.key]).map((f) => {
       const v = vals[f.key];
-      return f.echo === "mask" ? `${f.label} ••••${v.slice(-4)}` : f.type === "money" ? inr(Number(v)) : v;
+      return f.echo === "mask" ? `${f.label} ••••${v.slice(-4)}` : f.type === "money" ? inr(Number(v), lang) : v;
     });
     return parts.length ? parts.join(" · ") : `✓ ${widget.title}`;
   };
@@ -208,7 +208,7 @@ export function FormStep({ widget, lang, active, onAnswer }: WidgetProps<"form">
                   className="w-full bg-transparent tabular outline-none" />
               </div>
             );
-            if (v && Number(v) >= 1e5) below = <span className="text-ink-muted">{inr(Number(v))}{f.hint ? ` · ${f.hint}` : ""}</span>;
+            if (v && Number(v) >= 1e5) below = <span className="text-ink-muted">{inr(Number(v), lang)}{f.hint ? ` · ${f.hint}` : ""}</span>;
           } else {
             const isPin = f.type === "pincode";
             const numeric = f.type === "number" || f.type === "tel" || isPin;

@@ -1,11 +1,16 @@
-export function inr(n: number): string {
+// Lakh and crore in the card's language. Hindi, Hinglish and English keep "lakh"/"crore", which customers
+// already read that way; Marathi and Tamil get their own words.
+const UNITS: Partial<Record<string, [string, string]>> = { mr: ["लाख", "कोटी"], ta: ["லட்சம்", "கோடி"] };
+
+export function inr(n: number, lang?: string): string {
+  const [lakh, crore] = (lang && UNITS[lang]) || ["lakh", "crore"];
   if (n >= 1e7) {
     const v = n / 1e7;
-    return `₹${trim(v)} crore`;
+    return `₹${trim(v)} ${crore}`;
   }
   if (n >= 1e5) {
     const v = n / 1e5;
-    return `₹${trim(v)} lakh`;
+    return `₹${trim(v)} ${lakh}`;
   }
   return `₹${n.toLocaleString("en-IN")}`;
 }
@@ -31,12 +36,16 @@ export function ageFrom(dobIso: string, today = new Date()): number {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_BY_LANG: Partial<Record<string, string[]>> = {
+  mr: ["जाने", "फेब्रु", "मार्च", "एप्रि", "मे", "जून", "जुलै", "ऑग", "सप्टें", "ऑक्टो", "नोव्हें", "डिसें"],
+  ta: ["ஜன", "பிப்", "மார்", "ஏப்", "மே", "ஜூன்", "ஜூலை", "ஆக", "செப்", "அக்", "நவ", "டிச"],
+};
 
 // "2026-12-08" (or a full ISO timestamp) → "8 Dec 2026". Deterministic so server and client agree.
-export function fmtDate(iso: string): string {
+export function fmtDate(iso: string, lang?: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+  return `${d} ${((lang && MONTHS_BY_LANG[lang]) || MONTHS)[m - 1]} ${y}`;
 }
 
 // Hide day and month of a date of birth in transcripts: "••/••/1988".
@@ -51,11 +60,11 @@ export function groupIN(digits: string): string {
 
 // How an extracted field reads on the confirm card: rupees for amounts, "7 Apr 1990" for dates, "Nov 2026" for
 // pay periods. Display only; the raw value is what gets saved and compared.
-export function fmtField(key: string, value: string): string {
+export function fmtField(key: string, value: string, lang?: string): string {
   const v = (value ?? "").trim();
   if (key === "annualIncome" && /^\d+$/.test(v)) return inrExact(Number(v));
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtDate(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtDate(v, lang);
   const ym = /^(\d{4})-(\d{2})$/.exec(v);
-  if (ym && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) return `${MONTHS[Number(ym[2]) - 1]} ${ym[1]}`;
+  if (ym && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) return `${((lang && MONTHS_BY_LANG[lang]) || MONTHS)[Number(ym[2]) - 1]} ${ym[1]}`;
   return v;
 }

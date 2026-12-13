@@ -2,8 +2,8 @@ import { createHash } from "crypto";
 import type { AgentEvent, ChatRequest, Lang, PlanCardData, Widget, FormField, Source } from "../types";
 import { getSession, db, nextAppId, appsFor, type Session, type Application } from "../store";
 import { PRODUCTS, RIDERS, allowedRiders, COVER_STEPS, BAND_MID, byId, forGoal, lk, sourceFor, indicativePremium, isAnnuity, annuityPayouts, type Goal } from "../products";
-import { T, STEP } from "./copy";
-import { compareCard } from "./cards";
+import { T, STEP, type Copy } from "./copy";
+import { compareCard, plansCard } from "./cards";
 import { inr, inrExact, ageFrom, fmtDate } from "../format";
 import { wrongScript } from "./journey/language";
 import { backendEnabled, submitApplication, listApplications, lookupApplication, answerInfoRequest, respondToOffer, BackendError } from "../backend";
@@ -48,6 +48,31 @@ async function* say(text: string): AsyncGenerator<Out> {
     yield { type: "text", delta: parts[i] + (parts[i + 1] ?? "") };
     await sleep(18 + Math.random() * 22);
   }
+}
+
+// The extractor labels fields and document kinds in English; the card shows them in the chat's language.
+const EXTRACT_LABELS: Record<string, Copy> = {
+  "Name": { en: "Name", hi: "नाम", hinglish: "Naam", mr: "नाव", ta: "பெயர்" },
+  "PAN": { en: "PAN", hi: "PAN", hinglish: "PAN", mr: "PAN", ta: "PAN" },
+  "Date of birth": { en: "Date of birth", hi: "जन्म तिथि", hinglish: "Date of birth", mr: "जन्मतारीख", ta: "பிறந்த தேதி" },
+  "Employer": { en: "Employer", hi: "नियोक्ता", hinglish: "Employer", mr: "नियोक्ता", ta: "பணியமர்த்துபவர்" },
+  "Annual income": { en: "Annual income (₹)", hi: "सालाना आय (₹)", hinglish: "Saalana income (₹)", mr: "वार्षिक उत्पन्न (₹)", ta: "ஆண்டு வருமானம் (₹)" },
+  "Annual income (12 x monthly)": { en: "Annual income (12 x monthly)", hi: "सालाना आय (12 x मासिक)", hinglish: "Saalana income (12 x monthly)", mr: "वार्षिक उत्पन्न (12 x मासिक)", ta: "ஆண்டு வருமானம் (12 x மாதம்)" },
+  "Pay period": { en: "Pay period", hi: "वेतन अवधि", hinglish: "Pay period", mr: "पगार कालावधी", ta: "சம்பளக் காலம்" },
+  "Statement up to": { en: "Statement up to", hi: "स्टेटमेंट की तारीख़ तक", hinglish: "Statement up to", mr: "स्टेटमेंट या तारखेपर्यंत", ta: "அறிக்கை இந்தத் தேதி வரை" },
+  "Assessment year": { en: "Assessment year", hi: "निर्धारण वर्ष", hinglish: "Assessment year", mr: "निर्धारण वर्ष", ta: "மதிப்பீட்டு ஆண்டு" },
+  "PAN card": { en: "PAN card", hi: "PAN कार्ड", hinglish: "PAN card", mr: "PAN कार्ड", ta: "PAN அட்டை" },
+  "Aadhaar card": { en: "Aadhaar card", hi: "आधार कार्ड", hinglish: "Aadhaar card", mr: "आधार कार्ड", ta: "ஆதார் அட்டை" },
+  "Salary slip": { en: "Salary slip", hi: "वेतन पर्ची", hinglish: "Salary slip", mr: "पगार स्लिप", ta: "சம்பளச் சீட்டு" },
+  "Income tax return": { en: "Income tax return", hi: "आयकर रिटर्न", hinglish: "Income tax return", mr: "प्राप्तिकर विवरणपत्र", ta: "வருமான வரி அறிக்கை" },
+  "Form 16": { en: "Form 16", hi: "फ़ॉर्म 16", hinglish: "Form 16", mr: "फॉर्म 16", ta: "படிவம் 16" },
+  "Bank statement": { en: "Bank statement", hi: "बैंक स्टेटमेंट", hinglish: "Bank statement", mr: "बँक स्टेटमेंट", ta: "வங்கி அறிக்கை" },
+  "Document": { en: "Document", hi: "दस्तावेज़", hinglish: "Document", mr: "कागदपत्र", ta: "ஆவணம்" },
+  "Image": { en: "Image", hi: "तस्वीर", hinglish: "Image", mr: "चित्र", ta: "படம்" },
+};
+export function extractLabel(lang: Lang, label: string): string {
+  const c = EXTRACT_LABELS[label];
+  return c ? T(lang, c) : label;
 }
 
 export function chips(options: [string, string][], multi = false): Widget {
@@ -273,10 +298,10 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
       "Zaroor, madad karte hain. Abhi aapke liye sabse zaroori kya hai?",
     ));
     yield { type: "widget", widget: chips([
-      [tr("Protect my family", "परिवार की सुरक्षा", "Family ki suraksha"), "protection"],
-      [tr("Child's education", "बच्चे की पढ़ाई", "Bachche ki padhai"), "child"],
-      [tr("Retirement income", "रिटायरमेंट आय", "Retirement income"), "retirement"],
-      [tr("Grow my savings", "बचत बढ़ाना", "Savings badhana"), "savings"],
+      [tr("Protect my family", "परिवार की सुरक्षा", "Family ki suraksha", "कुटुंबाचे संरक्षण", "குடும்பப் பாதுகாப்பு"), "protection"],
+      [tr("Child's education", "बच्चे की पढ़ाई", "Bachche ki padhai", "मुलाचे शिक्षण", "குழந்தையின் கல்வி"), "child"],
+      [tr("Retirement income", "रिटायरमेंट आय", "Retirement income", "निवृत्तीनंतरचे उत्पन्न", "ஓய்வுக்கால வருமானம்"), "retirement"],
+      [tr("Grow my savings", "बचत बढ़ाना", "Savings badhana", "बचत वाढवणे", "சேமிப்பை வளர்த்தல்"), "savings"],
     ]) };
     return;
   }
@@ -296,7 +321,7 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
         "बढ़िया लक्ष्य। सुरक्षा और बढ़त का सही मेल सुझाने के लिए कुछ छोटे सवाल।",
         "Badhiya goal. Safety aur growth ka sahi mix suggest karne ke liye kuch chhote sawaal."),
     }[s.goal as Goal];
-    yield* say(`${intro} ${tr("What is your date of birth?", "आपकी जन्म तिथि क्या है?", "Aapki date of birth kya hai?")}`);
+    yield* say(`${intro} ${tr("What is your date of birth?", "आपकी जन्म तिथि क्या है?", "Aapki date of birth kya hai?", "तुमची जन्मतारीख काय आहे?", "உங்கள் பிறந்த தேதி என்ன?")}`);
     yield { type: "widget", widget: { kind: "dob", id: newId("dob") } };
     return;
   }
@@ -308,16 +333,16 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
       `Thanks, yaani aapki age ${ageFrom(s.dob)} saal hai. Financially aap par kaun depend karta hai?`,
     ));
     yield { type: "widget", widget: chips([
-      [tr("Spouse", "जीवनसाथी", "Spouse"), "spouse"],
-      [tr("Spouse and children", "जीवनसाथी और बच्चे", "Spouse aur bachche"), "spouse_kids"],
-      [tr("Parents", "माता-पिता", "Parents"), "parents"],
-      [tr("No one yet", "अभी कोई नहीं", "Abhi koi nahi"), "none"],
+      [tr("Spouse", "जीवनसाथी", "Spouse", "जोडीदार", "வாழ்க்கைத் துணை"), "spouse"],
+      [tr("Spouse and children", "जीवनसाथी और बच्चे", "Spouse aur bachche", "जोडीदार आणि मुले", "துணை மற்றும் குழந்தைகள்"), "spouse_kids"],
+      [tr("Parents", "माता-पिता", "Parents", "आई-वडील", "பெற்றோர்"), "parents"],
+      [tr("No one yet", "अभी कोई नहीं", "Abhi koi nahi", "अजून कोणी नाही", "இன்னும் யாரும் இல்லை"), "none"],
     ]) };
     return;
   }
 
   if (!s.income) {
-    yield* say(tr("And roughly what is your annual income?", "और आपकी सालाना आय लगभग कितनी है?", "Aur aapki saalana income lagbhag kitni hai?"));
+    yield* say(tr("And roughly what is your annual income?", "और आपकी सालाना आय लगभग कितनी है?", "Aur aapki saalana income lagbhag kitni hai?", "आणि तुमचे वार्षिक उत्पन्न साधारण किती आहे?", "உங்கள் ஆண்டு வருமானம் தோராயமாக எவ்வளவு?"));
     yield { type: "widget", widget: chips([
       ["< ₹5 lakh", "lt5"], ["₹5–10 lakh", "5to10"], ["₹10–25 lakh", "10to25"], ["₹25 lakh +", "gt25"],
     ]) };
@@ -330,7 +355,7 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
       "आख़िरी सवाल: क्या पिछले 12 महीनों में आपने तंबाकू या धूम्रपान किया है? इससे टर्म प्रीमियम पर असर पड़ता है, और सही जवाब क्लेम के समय आपका कवर सुरक्षित रखता है।",
       "Aakhri sawaal: kya pichhle 12 mahino mein aapne tobacco ya smoking ki hai? Isse term premium par asar padta hai, aur sahi jawab claim ke time aapka cover safe rakhta hai.",
     ));
-    yield { type: "widget", widget: chips([[tr("No", "नहीं", "Nahi"), "no"], [tr("Yes", "हाँ", "Haan"), "yes"]]) };
+    yield { type: "widget", widget: chips([[tr("No", "नहीं", "Nahi", "नाही", "இல்லை"), "no"], [tr("Yes", "हाँ", "Haan", "हो", "ஆம்"), "yes"]]) };
     return;
   }
 
@@ -338,7 +363,6 @@ export async function* discover(s: Session, lang: Lang, text: string, data: Reco
 }
 
 export async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
-  const k = lk(lang);
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   yield* step("d", T(lang, STEP.docs), 700);
   yield* step("m", T(lang, STEP.match), 600);
@@ -346,29 +370,8 @@ export async function* recommend(s: Session, lang: Lang): AsyncGenerator<Out> {
   const list = forGoal(goal);
   s.shortlisted = list.map((p) => p.id);
   s.state = "explore";
-  const age = s.dob ? ageFrom(s.dob) : 30;
-  const why: Record<string, string> = {
-    "smart-shield-plus": tr(`At ${age}, a pure term plan gives the highest cover for the lowest premium.`, `${age} की उम्र में शुद्ध टर्म प्लान सबसे कम प्रीमियम में सबसे बड़ा कवर देता है।`, `${age} ki age mein pure term plan sabse kam premium mein sabse bada cover deta hai.`),
-    "eshield-insta": tr("If you'd like your premiums back at the end, the Return of Premium option does that, at a higher cost.", "अगर अंत में प्रीमियम वापस चाहिए, तो रिटर्न ऑफ़ प्रीमियम विकल्प यह देता है, थोड़ी ज़्यादा लागत पर।", "Agar end mein premium wapas chahiye, toh Return of Premium option yeh deta hai, thodi zyada cost par."),
-    "smart-platina-plus": tr("Guaranteed income with no market risk suits a steady, predictable goal.", "बिना बाज़ार जोखिम के गारंटीड आय, तय लक्ष्य के लिए सही।", "Bina market risk ke guaranteed income, fixed goal ke liye sahi."),
-    "ewealth-plus": tr("If you can stay invested 10+ years and accept market ups and downs, growth can be higher.", "अगर आप 10+ साल निवेशित रह सकें और बाज़ार के उतार-चढ़ाव स्वीकार हों, तो बढ़त ज़्यादा हो सकती है।", "Agar aap 10+ saal invested reh sakein aur market ke utaar-chadhaav theek hain, toh growth zyada ho sakti hai."),
-    "smart-platina-young-achiever": tr("Guaranteed payouts timed to education milestones, and premiums are waived if something happens to you.", "पढ़ाई के पड़ावों पर गारंटीड भुगतान, और आपके न रहने पर प्रीमियम माफ़।", "Padhai ke milestones par guaranteed payouts, aur aapke na rehne par premium maaf."),
-    "smart-scholar-plus": tr("Market-linked growth for a longer horizon, with the same premium waiver protection.", "लंबी अवधि के लिए बाज़ार से जुड़ी बढ़त, उसी प्रीमियम माफ़ी सुरक्षा के साथ।", "Lambi avadhi ke liye market-linked growth, wahi premium waiver suraksha ke saath."),
-    "smart-annuity-plus": tr("Locks in a guaranteed income for life, starting now or later.", "जीवन भर की गारंटीड आय तय करता है, अभी या बाद में शुरू।", "Zindagi bhar ki guaranteed income lock karta hai, abhi ya baad mein shuru."),
-    "retire-smart-plus": tr(`With ${Math.max(0, 60 - age)} years to 60, market-linked growth can build a bigger corpus.`, `60 तक ${Math.max(0, 60 - age)} साल हैं, बाज़ार से जुड़ी बढ़त बड़ा फ़ंड बना सकती है।`, `60 tak ${Math.max(0, 60 - age)} saal hain, market-linked growth bada corpus bana sakti hai.`),
-  };
-  const plans: PlanCardData[] = list.map((p) => {
-    const d = planDefaults(p, s);
-    const yearly = indicativePremium({ productId: p.id, age, cover: d.cover, term: d.term, smoker: !!s.smoker, riders: [] });
-    const monthly = Math.round((yearly / 12) * 1.04 / 10) * 10;
-    return {
-      id: p.id, name: p.name, category: p.category[k], tagline: p.tagline[k], why: why[p.id] ?? "", highlights: p.highlights[k], source: sourceFor(p, "Key features"),
-      price: `${inrExact(monthly)}${tr("/month", "/माह", "/month")}`,
-      priceNote: d.isTerm
-        ? tr(`for ${inr(d.cover)} cover till age ${age + d.term}`, `${inr(d.cover)} कवर, ${age + d.term} की उम्र तक`, `${inr(d.cover)} cover, ${age + d.term} ki age tak`)
-        : tr(`for ${inr(d.cover)} sum assured, ${d.term} years`, `${inr(d.cover)} बीमा राशि, ${d.term} वर्ष`, `${inr(d.cover)} sum assured, ${d.term} saal`),
-    };
-  });
+  // Same builder as the live agent, so mock cards carry the same copy in every language.
+  const plans: PlanCardData[] = plansCard(s, lang, list.map((p) => p.id)).plans;
   const [a, b] = list;
   const tradeoff: Record<Goal, string> = {
     protection: tr(
@@ -407,7 +410,7 @@ export async function* explore(s: Session, lang: Lang, text: string, data: Recor
     yield* step("d", T(lang, STEP.docs), 500);
     yield* step("c", T(lang, STEP.compare), 600);
     const list = s.shortlisted.map((id) => byId(id)!).filter(Boolean);
-    yield* say(tr("Here they are side by side. Rows marked in blue are where they differ.", "यह रही तुलना। नीले रंग की पंक्तियों में अंतर है।", "Yeh rahi side-by-side tulna. Blue rows mein farak hai."));
+    yield* say(tr("Here they are side by side. Rows marked in blue are where they differ.", "यह रही तुलना। नीले रंग की पंक्तियों में अंतर है।", "Yeh rahi side-by-side tulna. Blue rows mein farak hai.", "ही शेजारी-शेजारी तुलना. निळ्या ओळींमध्ये फरक आहे.", "இதோ அருகருகே ஒப்பீடு. நீல நிற வரிசைகளில் வேறுபாடு உள்ளது."));
     yield { type: "sources", items: list.map((p) => sourceFor(p, "Benefits")) };
     yield { type: "widget", widget: compareCard(s, lang, list.map((p) => p.id)) };
     return;
@@ -445,11 +448,11 @@ export async function* explore(s: Session, lang: Lang, text: string, data: Recor
       yield* step("d", T(lang, STEP.docs), 650);
       yield* say(`${p.tagline[k]}. ${p.highlights[k].join(". ")}. ${tr(
         `Entry age ${p.minAge}–${p.maxAge} in our catalogue. Want to compare it or go ahead with it?`,
-        `इस डेमो कैटलॉग में प्रवेश आयु ${p.minAge}–${p.maxAge}। तुलना करें या इसी के साथ आगे बढ़ें?`,
+        `हमारे कैटलॉग में प्रवेश आयु ${p.minAge}–${p.maxAge}। तुलना करें या इसी के साथ आगे बढ़ें?`,
         `Hamare catalogue mein entry age ${p.minAge}–${p.maxAge}. Compare karein ya isi ke saath aage badhein?`,
       )}`);
       yield { type: "sources", items: [sourceFor(p, "Eligibility")] };
-      yield { type: "widget", widget: chips([[tr("Compare", "तुलना करें", "Compare karein"), "compare"], [tr("Choose this plan", "यह प्लान चुनें", "Yeh plan chunein"), `choose:${p.id}`]]) };
+      yield { type: "widget", widget: chips([[tr("Compare", "तुलना करें", "Compare karein", "तुलना करा", "ஒப்பிடுக"), "compare"], [tr("Choose this plan", "यह प्लान चुनें", "Yeh plan chunein", "हा प्लॅन निवडा", "இந்தத் திட்டத்தைத் தேர்வுசெய்க"), `choose:${p.id}`]]) };
       return;
     }
   }
@@ -670,7 +673,7 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
         { key: "gender", label: tr("Gender", "लिंग", "Gender", "लिंग", "பாலினம்"), type: "select", options: [tr("Female", "महिला", "Female", "स्त्री", "பெண்"), tr("Male", "पुरुष", "Male", "पुरुष", "ஆண்"), tr("Transgender", "ट्रांसजेंडर", "Transgender", "तृतीयपंथी", "திருநர்")], echo: "plain", value: f.gender },
         { key: "maritalStatus", label: tr("Marital status", "वैवाहिक स्थिति", "Marital status", "वैवाहिक स्थिती", "திருமண நிலை"), type: "select", options: [tr("Single", "अविवाहित", "Single", "अविवाहित", "திருமணமாகாதவர்"), tr("Married", "विवाहित", "Married", "विवाहित", "திருமணமானவர்"), tr("Divorced", "तलाकशुदा", "Divorced", "घटस्फोटित", "விவாகரத்தானவர்"), tr("Widowed", "विधवा/विधुर", "Widowed", "विधवा/विधुर", "கணவன்/மனைவியை இழந்தவர்")], value: f.maritalStatus },
         { key: "pan", label: "PAN", type: "text", upper: true, maxLength: 10, placeholder: "ABCDE1234F", pattern: "^[A-Z]{5}[0-9]{4}[A-Z]$", error: tr("PAN has 5 letters, 4 digits, then 1 letter (ABCDE1234F)", "PAN में 5 अक्षर, 4 अंक, फिर 1 अक्षर होता है (ABCDE1234F)", "PAN mein 5 letters, 4 digits, phir 1 letter hota hai (ABCDE1234F)", "PAN मध्ये 5 अक्षरे, 4 अंक, मग 1 अक्षर असते (ABCDE1234F)", "PAN இல் 5 எழுத்துகள், 4 இலக்கங்கள், பிறகு 1 எழுத்து (ABCDE1234F)"), hint: tr("10 characters, e.g. ABCDE1234F", "10 अक्षर, जैसे ABCDE1234F", "10 characters, jaise ABCDE1234F", "10 अक्षरे, उदा. ABCDE1234F", "10 எழுத்துகள், எ.கா. ABCDE1234F"), echo: "mask", value: f.pan },
-        { key: "email", label: "Email", type: "email", autoComplete: "email", maxLength: 80, placeholder: "name@example.com", value: f.email },
+        { key: "email", label: tr("Email", "ईमेल", "Email", "ईमेल", "மின்னஞ்சல்"), type: "email", autoComplete: "email", maxLength: 80, placeholder: "name@example.com", value: f.email },
       ],
     },
     {
@@ -805,7 +808,7 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
       yield* say(real.retry === "reupload"
         ? tr(`We couldn't read some details clearly. Please upload a sharper photo of ${want}, flat and in good light.`, `कुछ जानकारी साफ़ नहीं पढ़ी जा सकी। कृपया ${want} की साफ़ फ़ोटो, सीधी और अच्छी रोशनी में, फिर से अपलोड करें।`, `Kuch details saaf nahi padhi ja saki. ${want} ki saaf photo, seedhi aur achhi roshni mein, phir se upload kijiye.`, `काही माहिती स्पष्ट वाचता आली नाही. कृपया ${want} चा अधिक स्पष्ट फोटो, सरळ आणि चांगल्या प्रकाशात, पुन्हा अपलोड करा.`, `சில விவரங்களைத் தெளிவாகப் படிக்க முடியவில்லை. ${want} இன் தெளிவான புகைப்படத்தை, நேராகவும் நல்ல வெளிச்சத்திலும், மீண்டும் பதிவேற்றவும்.`)
         : real.retry === "wrong_type"
-          ? tr(`This looks like a ${real.label}, which we can't use here. Please upload ${want}.`, `यह ${real.label} लगता है, जो यहाँ नहीं चलेगा। कृपया ${want} अपलोड करें।`, `Yeh ${real.label} lagta hai, jo yahan nahi chalega. ${want} upload kijiye.`, `हे ${real.label} दिसते, जे इथे चालणार नाही. कृपया ${want} अपलोड करा.`, `இது ${real.label} போலத் தெரிகிறது, இதை இங்கே பயன்படுத்த முடியாது. ${want} பதிவேற்றவும்.`)
+          ? tr(`This looks like a ${extractLabel(lang, real.label)}, which we can't use here. Please upload ${want}.`, `यह ${extractLabel(lang, real.label)} लगता है, जो यहाँ नहीं चलेगा। कृपया ${want} अपलोड करें।`, `Yeh ${extractLabel(lang, real.label)} lagta hai, jo yahan nahi chalega. ${want} upload kijiye.`, `हे ${extractLabel(lang, real.label)} दिसते, जे इथे चालणार नाही. कृपया ${want} अपलोड करा.`, `இது ${extractLabel(lang, real.label)} போலத் தெரிகிறது, இதை இங்கே பயன்படுத்த முடியாது. ${want} பதிவேற்றவும்.`)
           : tr(`This doesn't look like an ID or income document. Please upload ${want}.`, `यह ID या आय का दस्तावेज़ नहीं लगता। कृपया ${want} अपलोड करें।`, `Yeh ID ya income document nahi lagta. ${want} upload kijiye.`, `हे ओळखपत्र किंवा उत्पन्नाचे कागदपत्र दिसत नाही. कृपया ${want} अपलोड करा.`, `இது அடையாள அல்லது வருமான ஆவணம் போலத் தெரியவில்லை. ${want} பதிவேற்றவும்.`));
       yield { type: "widget", widget: { kind: "upload", id: newId("up"), docType: docType === "id" ? "id" : "income", title: docType === "id" ? tr("Photo ID", "फ़ोटो ID", "Photo ID", "फोटो ID", "புகைப்பட ID") : tr("Income proof", "आय प्रमाण", "Income proof", "उत्पन्नाचा पुरावा", "வருமானச் சான்று"), applicationId: data.applicationId ? String(data.applicationId) : undefined } };
       return;
@@ -818,7 +821,7 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
         const differs = mine && x.value && String(mine).replace(/\s+/g, "").toUpperCase() !== String(x.value).replace(/\s+/g, "").toUpperCase();
         const moneyOff = x.key === "annualIncome" && mine && Math.abs(Number(x.value) - Number(mine)) / Math.max(1, Number(mine)) > 0.1;
         return {
-          key: x.key, label: x.label || LABELS[x.key] || x.key, value: x.value, confidence: x.confidence,
+          key: x.key, label: extractLabel(lang, x.label || LABELS[x.key] || x.key), value: x.value, confidence: x.confidence,
           mismatch: (x.key === "annualIncome" ? moneyOff : differs)
             ? tr(`You entered ${mine}. Which is right?`, `आपने ${mine} भरा था। कौन-सा सही है?`, `Aapne ${mine} bhara tha. Kaunsa sahi hai?`, `तुम्ही ${mine} भरले होते. कोणते बरोबर आहे?`, `நீங்கள் ${mine} என்று உள்ளிட்டீர்கள். எது சரி?`)
             : undefined,
@@ -829,11 +832,11 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
         : x));
       if (s.reuploads) s.reuploads[docType] = 0;
       s.docs = s.docs.filter((d) => d.doc_type !== docType);
-      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map((f) => { const x = { ...f }; delete x.mismatch; return { ...x, label: LABELS[x.key] ?? x.label }; }) });
+      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map((f) => { const x = { ...f }; delete x.mismatch; return { ...x, label: LABELS[x.key] ?? real.fields.find((r) => r.key === x.key)?.label ?? x.label }; }) });
       yield* say(real.warnings.length
         ? tr(`We read your document, with a note: ${real.warnings[0]} Please check every value.`, `दस्तावेज़ पढ़ लिया, एक बात: ${real.warnings[0]} कृपया हर जानकारी जाँचें।`, `Document padh liya, ek baat: ${real.warnings[0]} Har value check kar lijiye.`, `कागदपत्र वाचले, एक सूचना: ${real.warnings[0]} कृपया प्रत्येक माहिती तपासा.`, `ஆவணத்தைப் படித்தோம், ஒரு குறிப்பு: ${real.warnings[0]} ஒவ்வொரு விவரத்தையும் சரிபாருங்கள்.`)
         : tr("Here's what we read from your document. Please check and fix anything that's wrong.", "आपके दस्तावेज़ से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapke document se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye.", "तुमच्या कागदपत्रातून ही माहिती वाचली. कृपया तपासा आणि चुकीचे असल्यास दुरुस्त करा.", "உங்கள் ஆவணத்திலிருந்து படித்தவை இவை. சரிபார்த்து, தவறு இருந்தால் திருத்துங்கள்."));
-      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: real.label, fields: shown.map((f) => { const x: Partial<typeof f> = { ...f }; delete x.customer_value; return x as Omit<typeof f, "customer_value">; }) } };
+      yield { type: "widget", widget: { kind: "extracted", id: newId("ext"), docLabel: extractLabel(lang, real.label), fields: shown.map((f) => { const x: Partial<typeof f> = { ...f }; delete x.customer_value; return x as Omit<typeof f, "customer_value">; }) } };
       s.draft.step = docType === "id" ? "doc-id" : "doc-income";
       return;
     }
@@ -1012,7 +1015,7 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
     sections: [
       { id: "plan", title: tr("Plan", "प्लान", "Plan", "प्लॅन", "திட்டம்"), rows: [
         { label: tr("Product", "प्रोडक्ट", "Product", "प्रॉडक्ट", "தயாரிப்பு"), value: p.name },
-        { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0) },
+        { label: tr("Cover", "कवर", "Cover", "कव्हर", "காப்பீடு"), value: inr(s.draft.cover ?? 0, lang) },
         { label: tr("Term", "अवधि", "Term", "मुदत", "காலம்"), value: `${s.draft.term} ${tr("years", "वर्ष", "saal", "वर्षे", "ஆண்டுகள்")}` },
         { label: tr("Riders", "राइडर", "Riders", "रायडर", "ரைடர்கள்"), value: s.draft.riders.length ? s.draft.riders.map((id) => RIDERS.find((r) => r.id === id)?.label[lk(lang)] ?? id).join(", ") : tr("None", "कोई नहीं", "Koi nahi", "नाही", "இல்லை") },
         isAnnuity(s.draft.productId ?? "")
@@ -1020,7 +1023,7 @@ export function reviewWidget(s: Session, lang: Lang): Widget {
           : { label: tr("Indicative premium", "अनुमानित प्रीमियम", "Indicative premium", "अंदाजित प्रीमियम", "தோராய பிரீமியம்"), value: `${inrExact(s.draft.premium ?? 0)} / ${tr("year", "वर्ष", "saal", "वर्ष", "ஆண்டு")}` },
       ] },
       { id: "0", title: tr("Personal", "व्यक्तिगत", "Personal", "वैयक्तिक", "தனிப்பட்டவை"), rows: [
-        { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: "Email", value: f.email ?? "-" },
+        { label: tr("Name", "नाम", "Naam", "नाव", "பெயர்"), value: f.fullName ?? "-" }, { label: "PAN", value: f.pan ?? "-" }, { label: tr("Email", "ईमेल", "Email", "ईमेल", "மின்னஞ்சல்"), value: f.email ?? "-" },
       ] },
       { id: "1", title: tr("Address and work", "पता और काम", "Address aur kaam", "पत्ता आणि काम", "முகவரி மற்றும் வேலை"), rows: [
         { label: tr("Address", "पता", "Address", "पत्ता", "முகவரி"), value: [f.addressLine, f.locality, f.city, f.state, f.pincode].filter(Boolean).join(", ") || "-" },
@@ -1296,7 +1299,7 @@ const FAQ: { re: RegExp; productId?: string; a: { en: string; hi: string; hingli
 export async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   if (!text) {
-    yield* say(tr("How else can Disha help?", "और किस तरह मदद करें?", "Aur kis tarah madad karein?"));
+    yield* say(tr("How else can Disha help?", "और किस तरह मदद करें?", "Aur kis tarah madad karein?", "आणखी कशात मदत करू?", "வேறு எதில் உதவலாம்?"));
     return;
   }
   if (/crypto|bitcoin|share market|stock|mutual fund|\bfd\b|fixed deposit|gold|property|loan/i.test(text)) {
@@ -1306,7 +1309,7 @@ export async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator
       "यह दिशा के दायरे से बाहर है। यहाँ केवल SBI Life बीमा प्लान की जानकारी मिलती है। अगर जीवन बीमा के साथ बाज़ार से जुड़ी बढ़त चाहिए, तो यूलिप एक विकल्प है।",
       "Yeh Disha ke daayre se bahar hai. Yahan sirf SBI Life insurance plans ki jaankari milti hai. Agar life insurance ke saath market-linked growth chahiye, toh ULIP ek option hai.",
     ));
-    yield { type: "widget", widget: chips([[tr("Show ULIP options", "यूलिप विकल्प दिखाएँ", "ULIP options dikhayein"), "savings"], [tr("Talk to a human", "मानव सलाहकार से बात करें", "Human advisor se baat karein"), "human"]]) };
+    yield { type: "widget", widget: chips([[tr("Show ULIP options", "यूलिप विकल्प दिखाएँ", "ULIP options dikhayein", "युलिप पर्याय दाखवा", "ULIP தேர்வுகளைக் காட்டு"), "savings"], [tr("Talk to a human", "मानव सलाहकार से बात करें", "Human advisor se baat karein", "मानवी सल्लागाराशी बोला", "மனித ஆலோசகருடன் பேசுங்கள்"), "human"]]) };
     return;
   }
   const g = goalFrom(text, {});
@@ -1333,7 +1336,7 @@ export async function* faq(s: Session, lang: Lang, text: string): AsyncGenerator
     "इस बारे में SBI Life के दस्तावेज़ों में पक्की जानकारी नहीं मिली, इसलिए अंदाज़ा लगाना ठीक नहीं। मानव सलाहकार इसका सही जवाब दे सकते हैं।",
     "Is baare mein SBI Life ke documents mein pakki jaankari nahi mili, isliye andaaza lagana theek nahi. Human advisor iska sahi jawab de sakte hain.",
   ));
-  yield { type: "widget", widget: chips([[tr("Talk to a human", "मानव सलाहकार से बात करें", "Human advisor se baat karein"), "human"], [tr("Ask something else", "कुछ और पूछें", "Kuch aur poochein"), "other"]]) };
+  yield { type: "widget", widget: chips([[tr("Talk to a human", "मानव सलाहकार से बात करें", "Human advisor se baat karein", "मानवी सल्लागाराशी बोला", "மனித ஆலோசகருடன் பேசுங்கள்"), "human"], [tr("Ask something else", "कुछ और पूछें", "Kuch aur poochein", "दुसरे काही विचारा", "வேறு ஏதாவது கேளுங்கள்"), "other"]]) };
 }
 
 export { PRODUCTS };

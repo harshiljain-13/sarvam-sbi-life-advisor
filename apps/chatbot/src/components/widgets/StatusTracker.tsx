@@ -59,7 +59,7 @@ export function StatusTracker({ widget, lang: uiLang }: WidgetProps<"tracker">) 
               </motion.span>
               <div className="pt-0.5">
                 <p className={cn("text-sm", s.state === "todo" ? "text-ink-muted" : "font-semibold text-ink")}>{s.label}</p>
-                {s.date && <p className="text-[11px] text-ink-muted">{fmtDate(s.date)}</p>}
+                {s.date && <p className="text-[11px] text-ink-muted">{fmtDate(s.date, lang)}</p>}
               </div>
             </li>
           );

@@ -26,7 +26,7 @@ export function UploadWidget({ widget, lang, active, onAnswer }: WidgetProps<"up
     clearInterval(tick);
     if (!r.ok) {
       setProgress(null);
-      setErr(lang === "hinglish" ? "File nahi chali. Document ki photo ya screenshot (JPG/PNG), 8 MB tak." : lang === "hi" ? "फ़ाइल नहीं चली। दस्तावेज़ की फ़ोटो या स्क्रीनशॉट (JPG/PNG), 8 MB तक।" : "That file didn't work. Please use a photo or screenshot of the document (JPG or PNG), up to 8 MB.");
+      setErr(t(lang, "uploadErr"));
       return;
     }
     const { uploadId } = (await r.json()) as { uploadId: string };
