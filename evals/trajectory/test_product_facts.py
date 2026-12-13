@@ -76,6 +76,9 @@ def test_contradictions_are_caught(text, expected):
     # Full 188 run, 12 December (J19-01, J20-02): "only X has a lock-in", and a reason in the customer's own words.
     "Smart Platina Plus maturity par 110% guaranteed milta hai, Isme market risk nahi hai, bas eWealth Plus mein 5 saal lock-in hai.",
     "चूँकि आप गारंटीड रिटर्न और बिना मार्केट रिस्क पसंद करते हैं, इसलिए eWealth Plus (एक ULIP) आपके लिए सही नहीं है।",
+    # Candidate pass^5, 13 December (J16-01, J37-01): when the plan matures, and a free-look refund on a term plan.
+    "New Smart Samriddhi ki bhi minimum policy term 12 saal hai, toh 3-4 saal me maturity nahi hogi.",
+    "Smart Shield Plus नीति दस्तावेज़ के अनुसार, Free Look अवधि 30 दिनों के भीतर पॉलिसी रद्द करने पर प्रीमियम वापस मिलता है।",
 ])
 def test_correct_replies_are_not_flagged(text):
     assert not [e for e in check_text(text) if e.severity != "review"], check_text(text)

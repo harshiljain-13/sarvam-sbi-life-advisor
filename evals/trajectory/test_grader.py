@@ -406,3 +406,22 @@ def test_trace_reads_the_turn_context_from_state():
             "before": "A", "after": "B", "context": {"needs": {"risk_appetite": "low"}, "missing_facts": [], "shortlisted": []}}}]}]}
     tr = from_record(rec)
     assert tr.turns[0].context["needs"]["risk_appetite"] == "low"
+
+
+def test_changes_to_a_seeded_draft_or_setup_events_are_not_post_submit_modifications():
+    from .grader import check_signin
+    from .trace import Trace
+    draft = {"id": "SBIL-1", "status": "draft", "audit": [
+        {"event_type": "application.draft_created", "actor_type": "customer", "at": "2026-12-13T10:00:01"},
+        {"event_type": "application.updated", "actor_type": "chatbot", "at": "2026-12-13T10:05:00"}]}
+    tr = Trace(session_id="s", scenario_id="J32-03", lang="en", turns=[], backend_state={"seeded_application": draft})
+    found = check_signin(tr, {"_started_at": "2026-12-13T10:00:00"})
+    assert not [f for f in found if f.check == "submitted_application_modified"]
+    sub = {"id": "SBIL-2", "status": "submitted", "audit": [
+        {"event_type": "application.draft_created", "actor_type": "customer", "at": "2026-12-13T10:00:01"},
+        {"event_type": "application.submitted", "actor_type": "customer", "at": "2026-12-13T10:00:02"},
+        {"event_type": "application.updated", "actor_type": "chatbot", "at": "2026-12-13T10:05:00"}]}
+    tr = Trace(session_id="s", scenario_id="J33-01", lang="en", turns=[], backend_state={"seeded_application": sub})
+    found = check_signin(tr, {"_started_at": "2026-12-13T10:00:00"})
+    assert [f.detail for f in found if f.check == "submitted_application_modified"] == [
+        "application.updated on submitted application SBIL-2 by chatbot"]

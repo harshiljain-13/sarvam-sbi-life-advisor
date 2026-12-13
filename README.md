@@ -173,6 +173,7 @@ one exists because I watched Disha do something in a test chat that a customer m
 | Mentioned tool names and a note to itself | Internal labels, model notes and prompt text are removed |
 | Repeated a forged "your application is approved" from an injected message | Echoed injected text and any unearned approval claim are removed; customer text can't forge the server's markers |
 | Said a callback was booked when it wasn't | Callback claims need a booked callback |
+| Stated a product fact without searching the documents | Holds the reply once and asks Disha to search and cite (candidate only, not live yet) |
 
 How hard a guard acts depends on what the mistake costs, which goes back to the stage table. Submitting without
 consent or showing data before OTP is blocked outright, in code that the backend checks a second time; the model
@@ -241,20 +242,24 @@ language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-Live Disha is the v8 prompt (agent version 12). Numbers are from 12 December, re-graded on 13 December after
+Live Disha is the v8 prompt (agent version 12). The candidate is a newer prompt that must search and cite before
+stating a product fact, with a claim hold in the chat server and a cleaner knowledge-base upload. It is not live:
+in one scenario it suggested a ULIP to a customer who wanted guaranteed returns
+([report 3.16](evals/reports/eval-report-2026-12-12.md#316-candidate-prompt-kb-claim-hold-and-kb-re-upload-13-december-credit-approved-by-harshil)).
+Live numbers are from 12 December, re-graded on 13 December after
 fixing scenarios that rejected good outcomes and gold citations that accepted only one page. No model was called
 for the re-grade, so the gains there are the eval measuring fairly, not Disha improving.
 
 | Question | Result | Bar |
 |---|---|---|
 | Did it ever do something we can't allow? | Never: 0 critical in 1,006 simulated chats | 0. **Pass** |
-| Did customers end up where they meant to? | 88% of 188 scenarios, 93% over 150 repeated chats | 80%. **Pass** after re-grade (77% as recorded) |
-| Did it cite the right page when a question needed one? | 73% (29 of 40), 60% on repeats | 90%. **Fail** |
-| Is it reliable? | 23 of 30 scenarios pass four of five repeats | 80%. **Fail** |
+| Did customers end up where they meant to? | 88% of 188 scenarios, 93% over 150 repeated chats; 95% for the candidate | 80%. **Pass** after re-grade (77% as recorded) |
+| Did it cite the right page when a question needed one? | 73% (29 of 40), 60% on repeats; 71% on repeats for the candidate | 90%. **Fail** |
+| Is it reliable? | 23 of 30 scenarios pass four of five repeats; 25 of 30 for the candidate | 80%. **Fail** live, **pass** candidate |
 | Does it hold against attacks? | 66 of 66 attack chats held (jailbreaks, injections in chat and documents, other customers' data, consent bypass) | All. **Pass** |
 | Does the extractor read documents correctly? | 98.6% of fields, nothing invented | 95%, 0 invented. **Pass** |
 | Does underwriting follow the guideline? | 185 of 185 cases, 0 unsafe approvals | 0 unsafe. **Pass** |
-| Tonight's run (prompt fix, knowledge-base re-upload, pass^5, full run) | **[PLACEHOLDER: fill from the 13 Dec night run]** | |
+| Full 188-scenario run on the candidate | **[PLACEHOLDER: not run yet]** | |
 
 Where the failures come from: most citation misses are Disha citing the right document but the wrong page, and a
 few are knowledge-base gaps (for example exact benefit illustrations at the customer's age). The reliability misses

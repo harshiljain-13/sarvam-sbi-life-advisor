@@ -2,6 +2,8 @@
 
     python -m agents.upload_kb            # create if missing, upload new/changed files, wait until ready
     python -m agents.upload_kb --dry-run  # list what would be uploaded
+    python -m agents.upload_kb --clean-headers --only smart-shield-plus--policy_document [--replace]
+        # re-upload chosen files without their running page headers, then (--replace) delete the old copies
 
 Source of truth: knowledge-base/manifest.json. Only documents with include_in_agent_kb=true go in (71 of 73).
 Each file is the processed markdown (knowledge-base/processed/docs/<id>.md, front matter included) and carries
@@ -12,12 +14,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import time
 from pathlib import Path
 
 import sarvam_agents as sa
-from sarvam_agents.compose.catalog import _PlainHttp  # the SDK's own presigned-URL PUT helper
+from sarvam_agents.compose.catalog import (
+    _PlainHttp,  # the SDK's own presigned-URL PUT helper
+)
 
 from .client import api_client
 from .definitions import KB_NAME
@@ -63,6 +68,37 @@ def find_or_create(api: sa.CollectionsApi) -> str:
     return row.id
 
 
+# Running headers and footers repeated on every page of the PDF ("Part A SBI Life – Smart Shield Plus Policy Document
+# (UIN:111N150V01)", "Form No. 754 Page 4 of 44 Policy Number"). The platform's parser drops long stretches of text
+# around them: on the Smart Shield Plus policy document it kept 43% of the text, losing the grace period and the
+# suicide-exclusion schedule (evals/kb/fetch_platform_parse.py, 13 Dec). Removing them before upload changes no
+# content; the page markers stay.
+HEADER_SHARE = 0.25
+
+
+def _norm(line: str) -> str:
+    return re.sub(r"\d+", "#", " ".join(line.split()))
+
+
+def clean_headers(text: str) -> str:
+    head, sep, body = text.partition("<!-- page 1 -->")
+    if not sep:
+        return text
+    parts = re.split(r"(<!-- page \d+ -->)", sep + body)
+    pages = [parts[i + 1] for i in range(1, len(parts), 2)]
+    counts: dict[str, int] = {}
+    for pg in pages:
+        for n in {_norm(x) for x in pg.split("\n") if x.strip()}:
+            counts[n] = counts.get(n, 0) + 1
+    need = max(3, HEADER_SHARE * len(pages))
+    running = {n for n, c in counts.items() if c >= need}
+    out = [head]
+    for i in range(1, len(parts), 2):
+        kept = [x for x in parts[i + 1].split("\n") if not x.strip() or _norm(x) not in running]
+        out.append(parts[i] + "\n".join(kept))
+    return "".join(out)
+
+
 def main(argv: list[str]) -> None:
     docs = documents()
     print(f"{len(docs)} documents, {sum(d['path'].stat().st_size for d in docs) / 1e6:.1f} MB")
@@ -70,12 +106,22 @@ def main(argv: list[str]) -> None:
         for d in docs:
             print(" ", d["id"], d["category"], d["doc_type"], d.get("language"))
         return
+    only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    if only:
+        docs = [d for d in docs if d["id"] in only]
     client = api_client()
     api = sa.CollectionsApi(client)
-    kb_id = find_or_create(api)
+    kb_id = argv[argv.index("--collection") + 1] if "--collection" in argv else find_or_create(api)
+    old = {}
+    if "--replace" in argv:
+        listing = api.list_files(kb_id, limit=200)
+        for f in getattr(listing, "items", None) or getattr(listing, "data", None) or []:
+            old.setdefault(f.filename, []).append(f.id)
     pending = []
     for d in docs:
         raw = d["path"].read_bytes()
+        if "--clean-headers" in argv:
+            raw = clean_headers(raw.decode("utf-8")).encode("utf-8")
         fields = {"product_id": d.get("product_id") or "general", "category": d.get("category") or "other",
                   "doc_type": d.get("doc_type") or "other", "language": d.get("language") or "en"}
         init = api.init_file_upload(kb_id, sa.FileInitBody(
@@ -104,6 +150,11 @@ def main(argv: list[str]) -> None:
                 still.append((doc_id, file_id))
         pending = still
         print(f"  ... {len(pending)} still processing")
+    # Replace: once the new copy is ready, delete the copies that were there before (same filename).
+    for d in docs:
+        for fid in old.get(d["path"].name, []):
+            api.delete_file(kb_id, fid)
+            print(f"  - {d['id']} (old copy {fid} deleted)")
     print(f"SARVAM_KB_ID={kb_id}   # {KB_NAME}")
 
 
