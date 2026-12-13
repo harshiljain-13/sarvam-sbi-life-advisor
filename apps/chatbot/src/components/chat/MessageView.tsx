@@ -6,6 +6,7 @@ import type { ChatMessage } from "./useChat";
 import type { Lang, UserTurn } from "@/lib/types";
 import { ThinkingSteps } from "./ThinkingSteps";
 import { SourceChips } from "./SourceChips";
+import { RichText } from "./RichText";
 import { WidgetView } from "../widgets";
 import { DishaAvatar } from "../avatar/DishaAvatar";
 import { t } from "@/lib/i18n";
@@ -40,12 +41,11 @@ export function MessageView({ m, lang, sid, isLast, answered, onAnswer, onRetry 
           </div>
         )}
         {m.text && (
-          <div className="max-w-[92%] rounded-[20px] rounded-tl-md bg-white px-4 py-3 text-[15px] leading-relaxed text-ink shadow-[0_1px_2px_rgb(26_26_46/0.05)] whitespace-pre-wrap">
-            {m.text}
-            {m.streaming && <motion.span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-sky" animate={{ opacity: [1, 0] }} transition={{ duration: 0.6, repeat: Infinity }} />}
+          <div className="max-w-[92%] rounded-[20px] rounded-tl-md bg-white px-4 py-3 text-[15px] leading-relaxed text-ink shadow-[0_1px_2px_rgb(26_26_46/0.05)]">
+            <RichText text={m.text} tail={m.streaming ? <motion.span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 bg-sky" animate={{ opacity: [1, 0] }} transition={{ duration: 0.6, repeat: Infinity }} /> : null} />
           </div>
         )}
-        <SourceChips sources={m.sources} />
+        <SourceChips sources={m.sources} lang={lang} />
         {/* An answered widget disappears: the user's own bubble already shows what they picked. */}
         {m.widgets.filter((w) => !answered[w.id]).map((w) => (
           <div key={w.id} className="mt-3">

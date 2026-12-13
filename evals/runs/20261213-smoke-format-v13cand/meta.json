@@ -1,0 +1,37 @@
+{
+  "run_id": "20261213-smoke-format-v13cand",
+  "set": "smoke",
+  "repeat": 1,
+  "scenarios": 30,
+  "dataset": "customer_journeys.jsonl",
+  "dataset_hash": "62ec7a3cd06386ab",
+  "sim_model": "deepseekv4.1-flash",
+  "agents": {
+    "disha-advisor": 12,
+    "doc-extractor": 4
+  },
+  "max_turns": 28,
+  "started_at": "2026-12-13T21:04:13.895010+00:00",
+  "git_sha": "cb96a5d-dirty",
+  "chat_url": "http://localhost:3000",
+  "agent_paths": {
+    "sarvam": 323,
+    "deterministic": 208
+  },
+  "disha_models": [
+    "sarvam-105b (fallback deepseekv4.1-flash-1017)"
+  ],
+  "fallback_turns": 0,
+  "ended_at": "2026-12-13T21:30:26.649894+00:00",
+  "usage": {
+    "disha_input": 34724073,
+    "disha_cached": 31863520,
+    "disha_output": 722112,
+    "sim_input": 11550996,
+    "sim_output": 95409
+  },
+  "end_reasons": {
+    "max_turns": 2,
+    "customer_left": 28
+  }
+}

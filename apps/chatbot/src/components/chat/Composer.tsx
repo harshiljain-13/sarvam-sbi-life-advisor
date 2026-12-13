@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
-import { ArrowUp, Mic, Paperclip } from "lucide-react";
+import { ArrowUp, Paperclip } from "lucide-react";
 import type { Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/format";
@@ -47,10 +47,6 @@ export function Composer({ lang, busy, onSend, onTyping }: { lang: Lang; busy: b
           }}
           className="max-h-36 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] leading-6 outline-none placeholder:text-ink-muted/70"
         />
-        <button type="button" disabled aria-label={t(lang, "voiceSoon")} onMouseEnter={() => setTip(t(lang, "voiceSoon"))} onMouseLeave={() => setTip("")}
-          className="grid h-10 w-10 shrink-0 cursor-not-allowed place-items-center rounded-full text-ink-muted/50">
-          <Mic size={19} />
-        </button>
         <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={submit} disabled={!v.trim() || busy} aria-label={t(lang, "send")}
           animate={{ scale: v.trim() ? 1 : 0.92 }}
           className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition-colors", v.trim() && !busy ? "brand-gradient shadow-md" : "bg-indigo-100")}>

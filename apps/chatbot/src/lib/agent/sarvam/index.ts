@@ -45,12 +45,82 @@ const DOC_LABEL: Record<string, string> = {
 
 type Cite = { cite_id: string; label?: string; page?: number; anchor?: string };
 
-function sourceFrom(c: Cite): Source {
+// The knowledge-base tools return passages with a [cite:<id>] marker at the end of each one. Keep the text before
+// each marker (raw: cleanPassage and pageOf read it) so a source chip can show the passage it stands for (the citations event carries only file and page).
+export function passagesFrom(output: unknown, into: Map<string, string>): void {
+  const walk = (v: unknown): void => {
+    if (typeof v === "string" && /^\s*[[{]/.test(v)) {
+      // Some tools return their result as a JSON string: read the passages inside it, not the JSON text.
+      try {
+        walk(JSON.parse(v));
+        return;
+      } catch {
+        /* not JSON: a plain passage that happens to start with a bracket */
+      }
+    }
+    if (typeof v === "string") {
+      const re = /\[cite:\s*([a-z0-9]+)\s*\]/gi;
+      let from = 0;
+      for (let m = re.exec(v); m; m = re.exec(v)) {
+        const raw = v.slice(from, m.index);
+        if (cleanPassage(raw) && !into.has(m[1])) into.set(m[1], raw);
+        from = m.index + m[0].length;
+      }
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(output);
+}
+
+// Passage text for a customer: no markdown furniture, page comments, front matter or dot leaders.
+export function cleanPassage(raw: string): string {
+  const t = raw
+    .replace(/\\n/g, "\n")
+    .replace(/(^|\n)---\n[\s\S]*?\n---(?=\n|$)/g, "\n")
+    .replace(/^(?:id|title|insurer|product_id|product_name|category|plan_type|doc_type|priority|include_in_agent_kb|description|topics|source_url|uin|other_uins|language|pages|retrieved_on|type|summary|fields)\s*:.*$/gm, "")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/\.{4,}/g, " ")
+    .replace(/^#+\s*/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/<<\s*>>/g, "")
+    .replace(/[ \t]*\n[ \t]*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (t.length < 20) return "";
+  return t.length > 700 ? `${t.slice(0, 700).replace(/\s+\S*$/, "")} …` : t;
+}
+
+// The PDF page a passage comes from, from the page comments the KB files carry ("<!-- page 16 -->"). Sarvam's own
+// page number counts pages of its parse, which can differ from the brochure's.
+export function pageOf(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const m = /<!--\s*page\s+(\d+)\s*-->/i.exec(raw);
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  // Text before the first page comment belongs to the page before it.
+  return raw.slice(0, m.index).replace(/\s+/g, "").length > 120 && n > 1 ? n - 1 : n;
+}
+
+// Plans the app does not offer (IRDAI standard products kept in the KB for reference only). A chip for one of them
+// on a general answer reads as a recommendation, so it shows only when the customer named the plan.
+const NOT_OFFERED: Record<string, RegExp> = {
+  "saral-jeevan-bima": /saral\s*jeevan|सरल\s*जीवन/i,
+  "saral-pension": /saral\s*pension|सरल\s*पेंशन/i,
+};
+export function chipAllowed(label: string | undefined, customerText: string): boolean {
+  const pid = (label ?? "").replace(/\.md$/, "").split("--")[0];
+  const named = NOT_OFFERED[pid];
+  return !named || named.test(customerText);
+}
+
+export function sourceFrom(c: Cite, raw?: string): Source {
   const base = (c.label ?? "").replace(/\.md$/, "");
   const [pid, dt] = base.split("--");
   const p = pid ? byId(pid) : undefined;
   const product = p?.name ?? (pid ? pid.split("-").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : "SBI Life");
-  return { id: c.cite_id, product, doc: DOC_LABEL[dt ?? ""] ?? (dt ?? "Document").replace(/_/g, " "), page: c.page ? String(c.page) : undefined, quote: "" };
+  const page = pageOf(raw) ?? c.page;
+  return { id: c.cite_id, product, doc: DOC_LABEL[dt ?? ""] ?? (dt ?? "Document").replace(/_/g, " "), page: page ? String(page) : undefined, quote: raw ? cleanPassage(raw) : "" };
 }
 
 // Every passage offered and cited this turn, page by page and without the customer-facing cut (one source per
@@ -81,8 +151,9 @@ class CiteFilter {
   push(delta: string): string {
     let s = this.hold + delta;
     this.hold = "";
-    s = s.replace(/\s?\[cite:([a-z0-9]+)\]/gi, (_m, id: string) => {
-      this.used.add(id);
+    // One marker per id, but the model sometimes packs several into one ("[cite:a, cite:b]" or "[cite:a,b]").
+    s = s.replace(/\s?\[cite:\s*([a-z0-9]+(?:\s*[,;]\s*(?:cite:)?\s*[a-z0-9]+)*)\s*\]/gi, (_m, ids: string) => {
+      for (const id of ids.split(/[,;]/)) this.used.add(id.replace(/cite:/i, "").trim());
       return CITED; // guardText treats a sentence carrying this mark as grounded in the knowledge base, then drops it
     });
     const open = s.lastIndexOf("[");
@@ -351,6 +422,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
 
   const cites = new CiteFilter();
   const citeMeta = new Map<string, Cite>();
+  const passages = new Map<string, string>();
   let wroteText = false;
   let anySpoken = false;
   const spoken: string[] = [];
@@ -414,6 +486,7 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
           // A knowledge-base search result: its figures (brochure examples, limits) are grounded, not invented.
           const nums: Set<number> = new Set<number>(s.knownAmounts ?? []);
           collectNumbers((ev as { output?: unknown }).output, nums);
+          passagesFrom((ev as { output?: unknown }).output, passages);
           s.knownAmounts = [...nums].slice(-600);
           break;
         }
@@ -534,14 +607,22 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   const used = [...cites.used].map((id) => citeMeta.get(id)).filter(Boolean) as Cite[];
   if (kbSearches || citeMeta.size) s.turnKb = kbLog(kbSearches, [...citeMeta.values()], used);
   if (used.length) {
-    const seen = new Set<string>();
-    const items = used.map(sourceFrom).filter((x) => {
+    const asked = userText(req, s);
+    const items: Source[] = [];
+    for (const c of used) {
+      if (!chipAllowed(c.label, asked)) continue;
+      const x = sourceFrom(c, passages.get(c.cite_id));
       const k = `${x.product}|${x.doc}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    }).slice(0, 4);
-    yield { type: "sources", items };
+      const same = items.find((y) => `${y.product}|${y.doc}` === k);
+      // One chip per document: a second passage from it joins the first (shown together in the source panel).
+      if (same) {
+        if (x.quote && !same.quote.includes(x.quote) && same.quote.length < 1200) same.quote = same.quote ? `${same.quote}\n\n${x.quote}` : x.quote;
+        if (!same.page && x.page) same.page = x.page;
+        continue;
+      }
+      if (items.length < 4) items.push(x);
+    }
+    if (items.length) yield { type: "sources", items };
   }
   yield { type: "avatar", mood: "idle" };
   yield { type: "done" };
