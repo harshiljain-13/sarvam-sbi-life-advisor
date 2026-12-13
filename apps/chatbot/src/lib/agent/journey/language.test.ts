@@ -29,3 +29,25 @@ describe("reply-language pin", () => {
     expect(rewriteNote("en")).toContain("held back");
   });
 });
+
+describe("the session follows the customer's language", () => {
+  it("tells the five languages apart from a full message", async () => {
+    const { detectLanguage } = await import("./language");
+    expect(detectLanguage("Hello, I am new to insurance, why should I buy one?")).toBe("en");
+    expect(detectLanguage("Mujhe term plan lena hai, kitna cover chahiye?")).toBe("hinglish");
+    expect(detectLanguage("मुझे टर्म प्लान लेना है, कितना कवर चाहिए?")).toBe("hi");
+    expect(detectLanguage("मला टर्म प्लान घ्यायचा आहे, किती कव्हर पाहिजे?")).toBe("mr");
+    expect(detectLanguage("எனக்கு டர்ம் பிளான் வேண்டும், எவ்வளவு கவர் தேவை?")).toBe("ta");
+  });
+  it("does not decide on short or neutral messages", async () => {
+    const { detectLanguage } = await import("./language");
+    for (const s of ["ok", "Smart Shield Plus", "9876500001", "yes please", "eShield Insta ROP", "हाँ"]) expect(detectLanguage(s)).toBeNull();
+  });
+  it("switches only on typed messages that are clearly in another language", async () => {
+    const { followCustomer } = await import("./language");
+    expect(followCustomer("hi", "What is the free look period for Smart Shield Plus?", true)).toBe("en");
+    expect(followCustomer("en", "Term plan lene se pehle kya dekhna chahiye?", true)).toBe("hinglish");
+    expect(followCustomer("en", "Term plan lene se pehle kya dekhna chahiye?", false)).toBe("en");
+    expect(followCustomer("hinglish", "ok", true)).toBe("hinglish");
+  });
+});
