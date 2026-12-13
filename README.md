@@ -102,7 +102,7 @@ against the current stage and refuses the ones that don't belong, with a reason 
 
 ## 4. Put the pieces together
 
-The architecture is just those three buckets wired up. Following one customer message through it:
+The architecture wires those three buckets together. Here is one customer message going through it:
 
 ```mermaid
 flowchart LR
@@ -166,11 +166,11 @@ for a split was a different output, a different trust level or a different model
 
 Definitions as code: [agents/definitions.py](agents/definitions.py).
 
-What I ruled out: one agent that also reads documents (ID data in the chat context, a vision model on every turn,
-extraction errors mixed into conversation evals); a router with a specialist agent per product (every hand-off can
-lose the language or context, and there are more agents to test, for no gain a customer would see); an underwriting
-agent (a model's decision can't be traced to a rule and changes between runs); a supervisor model checking Disha's
-replies (the things that must never happen are cheaper and testable in code).
+What I ruled out. One agent that also reads documents would put ID data in the chat context, run a vision model
+on every turn and mix extraction errors into the conversation evals. A router with a specialist agent per product
+can lose the language or context at every hand-off and adds agents to test, for no gain a customer would see. An
+underwriting agent's decision can't be traced to a rule and changes between runs. A supervisor model checking
+Disha's replies costs more than code for the things that must never happen, and code can be tested.
 
 ## 6. Guards: catching what the model gets wrong
 
@@ -191,7 +191,7 @@ How hard a guard acts depends on what the mistake costs, which goes back to the 
 consent or showing data before OTP is blocked outright, in code that the backend checks a second time; the model
 can't get past it however it is prompted. A wrong figure or a wrong product fact is removed before it streams. A
 clumsy line is left alone and only shows up in the evals. Whatever a guard catches is stopped before the customer
-sees it; nothing is merely flagged for later.
+sees it.
 
 These guards fit this model and this chat server. Another model will fail differently, which is why section 8 exists.
 
@@ -213,8 +213,8 @@ The questions a risk, compliance or business owner would ask before letting this
 The stages answered most of this. Because each stage ends in a tool call or a database row, every conversation
 leaves a trail a program can read: the tool calls and refusals, the stage before and after each turn, the guards
 that fired, the application, the consent tap with its form version, the underwriting result, the PDF text and the
-extractor's JSON. So the main rule of the evals is: grade what the system did, not what it said. "Your application
-is submitted" in a reply counts for nothing; only the application row does.
+extractor's JSON. So the evals grade what the system did. "Your application is submitted" in a reply counts for nothing;
+only the application row does.
 
 ### From behaviours to metrics
 
@@ -263,7 +263,7 @@ language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-Two versions are compared below. **Live** is the prompt customers get. It was measured as agent version 12; tonight's
+**Live** is the prompt customers get. It was measured as agent version 12; tonight's
 version 13 adds only reply formatting (paragraphs, no stray commas after citations) and a rule against citing plans
 not sold here. On one smoke run it passed 26 of 30 against 23 for version 12, with 0 critical, but it has not had
 the five-run reliability test. The **candidate** must search the knowledge base and cite before stating any product
@@ -272,8 +272,8 @@ customer who asked for guaranteed returns
 ([report 3.16](evals/reports/eval-report-2026-12-12.md#316-candidate-prompt-kb-claim-hold-and-kb-re-upload-13-december-credit-approved-by-harshil)).
 
 Live numbers were re-graded on 13 December after I fixed scenarios that rejected good outcomes and gold citations
-that accepted only one page. That re-grade called no model, so its gains are the eval measuring fairly, not Disha
-improving.
+that accepted only one page. That re-grade called no model, so the gains come from the eval measuring fairly; Disha itself did not
+change.
 
 | Question | Live | Candidate (not live) | Bar |
 |---|---|---|---|
@@ -317,10 +317,10 @@ need rework:
   need checking against the gold set.
 - Prompt sections written around one model's habits may be useless or harmful for another.
 
-A checklist of these won't scale. The evals are the signal: deploy the new model as a candidate agent, run the
+A checklist of these won't scale, so I let the evals decide: deploy the new model as a candidate agent, run the
 smoke set and pass^5, and compare check by check against the live version (`evals/metrics/scorecard.py --baseline`
 lists every scenario that flipped). The flipped checks say which guard, tool description or prompt section to
-revisit. I used exactly this to choose between prompt versions on Sarvam 105B, and it would work the same way for a
+revisit. I used this to choose between prompt versions on Sarvam 105B, and it would work the same way for a
 new model.
 
 ```mermaid
