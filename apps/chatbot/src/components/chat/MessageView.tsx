@@ -10,6 +10,7 @@ import { RichText } from "./RichText";
 import { WidgetView } from "../widgets";
 import { DishaAvatar } from "../avatar/DishaAvatar";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/format";
 
 type Props = {
   m: ChatMessage;
@@ -47,9 +48,12 @@ export function MessageView({ m, lang, sid, isLast, answered, onAnswer, onRetry 
         )}
         <SourceChips sources={m.sources} lang={lang} />
         {/* An answered widget disappears: the user's own bubble already shows what they picked. */}
-        {m.widgets.filter((w) => !answered[w.id]).map((w) => (
-          <div key={w.id} className="mt-3">
-            <WidgetView widget={w} lang={lang} sid={sid} active={isLast && !m.streaming} onAnswer={onAnswer} />
+        {/* Cards come after the reply: while the turn streams they wait, so quick replies never show above the text.
+            Quick replies from an earlier turn vanish once a newer message is on screen; other earlier cards stay
+            visible but greyed and untappable (the status tracker keeps its PDF link). */}
+        {!m.streaming && m.widgets.filter((w) => !answered[w.id] && (isLast || w.kind !== "chips")).map((w) => (
+          <div key={w.id} className={cn("mt-3", !isLast && w.kind !== "tracker" && "pointer-events-none select-none opacity-55 grayscale-[30%]")} aria-disabled={!isLast || undefined}>
+            <WidgetView widget={w} lang={lang} sid={sid} active={isLast} onAnswer={onAnswer} />
           </div>
         ))}
         {m.error && (

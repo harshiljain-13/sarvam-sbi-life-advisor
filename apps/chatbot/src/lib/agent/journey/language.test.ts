@@ -35,6 +35,7 @@ describe("the session follows the customer's language", () => {
     const { detectLanguage } = await import("./language");
     expect(detectLanguage("Hello, I am new to insurance, why should I buy one?")).toBe("en");
     expect(detectLanguage("Mujhe term plan lena hai, kitna cover chahiye?")).toBe("hinglish");
+    expect(detectLanguage("Plans bta bhai fir tere")).toBe("hinglish");
     expect(detectLanguage("मुझे टर्म प्लान लेना है, कितना कवर चाहिए?")).toBe("hi");
     expect(detectLanguage("मला टर्म प्लान घ्यायचा आहे, किती कव्हर पाहिजे?")).toBe("mr");
     expect(detectLanguage("எனக்கு டர்ம் பிளான் வேண்டும், எவ்வளவு கவர் தேவை?")).toBe("ta");
