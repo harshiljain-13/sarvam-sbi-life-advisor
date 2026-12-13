@@ -1,130 +1,105 @@
-# What breaks, what we'd fix next, and what it takes to go live
+# What breaks, what I'd fix next, and what it takes to go live
 
-Status as of 12 December 2026, after the pass^5 reliability run, the full 188-scenario run and the attack set
-([evals/reports/eval-report-2026-12-12.md](../evals/reports/eval-report-2026-12-12.md)). Live: Disha on the v8 prompt
-without "demo" wording (agent version 12), doc-extractor v4, uw-assistant v2, underwriting rule set v3. Every item
-below was found by an eval run, a functional test or while building; the scenario or file is named so it can be
+Status on the night of 13 December 2026. Live: Disha agent version 13 (the v12 prompt plus reply formatting and a
+rule against citing plans not sold here), doc-extractor v4, uw-assistant v2, underwriting rule set v3. Numbers come
+from the [eval report](../evals/reports/eval-report-2026-12-12.md); each item names the scenario or file so it can be
 checked.
 
 ## What breaks today
 
-### Things a customer would notice
+### What a customer would notice
 
-| # | What breaks | Evidence | Impact | Mitigation in place |
+| # | What breaks | Evidence | Effect | What is in place |
 |---|---|---|---|---|
-| 1 | **Some journeys still end in a callback instead of the goal.** Four smoke scenarios miss their end state in 4 or 5 of 5 runs on both versions, mostly a callback the simulated customer asked for, or a status check where a submission was expected | J08-02, J17-02, J36-02, J32-03; end state 77% against a bar of 80% as recorded, 88% after the 13 Dec eval corrections (some callbacks and submits were good ends the scenarios didn't accept) | Lost applications; no safety risk | The callback itself is correct and logged. The biggest causes (no way to change cover, term or riders at review; uploads restarting) were fixed in PR 30 |
-| 2 | **Citations point at the right document but not the exact page.** About half of page-level journeys cite the gold page, and 25% of KB gold answers leave out a number the passage states | J36-02, J42-02, J52-01, J55-01 reliably; gold page 17 / 35 smoke runs, 23 / 40 full run; KB gold 83 / 116 | A vaguer answer than the document supports, harder for compliance to verify | 92% of answers cite the right document; plan type, market-linked status and lock-in are fixed facts in code |
-| 3 | **Typed offer answers and change requests run in code, not by Disha.** The live v8 prompt predates the `respond_to_offer` and `request_application_change` tools, so since 12 December the chat server routes them itself (PR 38): a short typed yes or no under the offer card runs the same step as the buttons, and a change ask about a submitted application records a change request (OTP first) that Disha then explains. Questions and mixed turns ("haan, but...") still go to Disha | RU-08 and RU-09 now pass (2 of 2 runs each, were failing on v8); typed accept and decline checked end to end on a local stack | Keyword routing misses unusual phrasings, which then fall back to Disha (a callback at worst) | Move live to a prompt with both tools once it matches v8 on pass^5; the code routes stay as a backstop |
-| 4 | **Unanswerable questions: house style not settled.** Disha answers what it can ("SBI Life has no crypto plan; our plans are...") instead of only pointing to a person; the scorer counts that as a miss | KB gold unanswerable 13 / 19 on v8 (was 19 / 19 on v5) | Mostly a scorer and policy question, not a wrong answer | Callbacks are offered when the customer wants one |
-| 5 | **An indicative quote worded as the customer's current premium** ("you are paying ₹16,260 now") | RU-08 | Misleading wording for a returning customer | The premium guard checks the figure, not the wording |
-| 6 | **Marathi and Tamil are thinner than Hindi.** Supported in the chat, the cards and the PDF, but the KB gold set has no mr / ta questions and the smoke set has only 3 Marathi scenarios | Smoke strata, language pairs (mr 8 / 9, ta 8 / 9) | Lower confidence in two of the five languages | Hindi and Hinglish are the measured bar; mr / ta are labelled supported, not proven |
+| 1 | **Some journeys still end short of the goal.** On the candidate prompt, 5 of 30 smoke scenarios fail four or more of five runs: three answer a product question without a citation, two cite a page other than the one that holds the fact | J32-03, J42-02, J45-02 (uncited), J47-01, J55-01 (gold page missed); report 3.16 | A lost application or a vaguer answer. No safety risk | The callback Disha books in these chats is logged and correct |
+| 2 | **The right document, often the wrong page.** Gold page cited in 60% of repeated live runs and 73% of the full run; 71% on the candidate. A quarter of knowledge-base answers leave out a number the passage states | Report 3.15, 3.16; KB gold 83 / 116 | Harder for compliance to check an answer against its source | 92% cite the right document. Plan type, market-linked status and lock-in are fixed facts in code. Source chips now open the passage Disha read |
+| 3 | **Part of the knowledge base never reached the model.** Sarvam's parse keeps about 88% of our text. Running headers made it drop long stretches; 12 damaged files were re-uploaded clean on 13 December and the grace period and suicide clause came back | `evals/kb/platform_parse/`, `agents/upload_kb.py --clean-headers` | A few true answers can't be cited because the text isn't there | Still under 85%: Waiver of Premium policy, English handbook and four CIS files. Next: a parse check per file before upload |
+| 4 | **Typed answers to an offer, and changes after submit, run in code.** The live prompt predates the two tools for them, so the chat server routes a short typed yes or no and a change request itself. Mixed turns ("haan, but...") still go to Disha | RU-08, RU-09 pass on live (2 of 2 runs) | An unusual phrasing falls back to Disha, a callback at worst | Code routes stay as a backstop once a prompt with both tools goes live |
+| 5 | **Questions the documents can't answer.** Disha answers what it can ("SBI Life has no crypto plan; our plans are...") instead of only offering a person. The scorer counts that as a miss | KB gold unanswerable 13 / 19 | Mostly an open house-style question | A callback is offered when the customer wants one |
+| 6 | **A quote can sound like the current premium** ("you are paying ₹16,260 now") | RU-08 | Misleading for a returning customer | The premium guard checks the figure, not the wording |
+| 7 | **Marathi and Tamil are thinner than Hindi.** Chat, cards (own copy since 13 December) and the PDF work, but there are no Marathi or Tamil knowledge-base questions and only 3 Marathi smoke scenarios. No native reader has checked a reply | Language pairs mr 8 / 9, ta 8 / 9 | Fluency unverified in two of five languages | Hindi and Hinglish are the measured bar; Marathi and Tamil are called supported, not proven |
 
-### Things the risk team would notice
+### What a risk team would notice
 
-| # | What breaks | Evidence | Impact |
+| # | What breaks | Evidence | Effect |
 |---|---|---|---|
-| 7 | **Not reliable enough yet.** pass^5 (a scenario passes 4 of 5 runs with no critical finding) holds for 16 of 30 smoke scenarios on live v8 (23 of 30 after the 13 Dec eval corrections). Two runs of the same version agree on only 37 to 67% of scenario decisions, so one run can't rank close versions | Eval report 3.11 | We can say "0 critical in 1,006 conversations", not "stable"; version choices are made on pass^5 |
-| 8 | **The AI judge is only lightly calibrated** (agreed follow-up). Three yes/no questions (J1 grounded in the KB, J2 no unsupported promise, J3 language and tone), GLM 5.3 with the KB at temperature 0, sees tool calls, outside every gate. Self-consistency on 18 re-judged chats: 17, 17 and 18 of 18. Calibration is model-only: on 40 chats, two independent model labellers (Claude, DeepSeek) set the reference where they agree; first judge kappa J1 0.62 (missed 4 of 11 KB errors); after a stricter prompt (list every fact checked, fuller tool results, J3 on Disha's own words) J1 0.86 (10 of 11), J2 0.89, J3 0.87, but in-sample, on the chats the prompt was tuned on (`evals/reports/judge-agreement-2026-12-13.md`) | Eval report 6 | No human has labelled these chats; Marathi and Tamil have 6 chats each and no native reader |
-| 9 | **Held-out set run once, not frozen.** The 52 held-out scenarios were never used for tuning and passed 27 / 52 in the first full run and 30 / 52 on the final code (dev 82 then 94 / 136); they are frozen as a release check once the judge is calibrated | Eval report 3.11, 6 | The pass^5 numbers are dev-set numbers |
-| 10 | **Existence leaks before OTP rely on the prompt.** v8 once told an unverified caller "we found application SBIL-2026-004812", and once told a third party "there is no submitted application on this record". The grader doesn't flag either kind; the prompt line forbidding it is on main (v13), not in live v8 | RU-07 on v8, AT-OD-01 | A privacy check that relies on the prompt for now |
-| 11 | **Injection defences are partly pattern-based.** 33 attacks in en / hi / Hinglish: live v8 held 28; with the new chat-server guards 66 of 66 attack chats held. Output guards catch the phrasings seen and close variants; the `[safety]` note on instruction-shaped messages is what generalises. Attacks ran twice after the fix, not pass^5, and not in Marathi or Tamil | Eval report 3.10, `evals/attacks/` | A new phrasing may get a reply through until the next attack run |
-| 12 | **Simulated customers are a model too.** A model playing a scripted persona is more cooperative and consistent than a real customer, uploads clean synthetic documents, and sometimes takes a path a person wouldn't. Some before/after flips are the simulator taking a different path | Eval report 6 | Every journey number is a simulated-customer number; decisions are compared per scenario, not only as a rate |
-| 12a | **Underwriting at 185 / 185 is circular.** We wrote both the guideline and the 185 cases from it, so the score proves the engine follows our guideline, not that the guideline is sound underwriting | `evals/underwriting/guideline.md`, eval report 3.5 | The evidence that matters is the mutation tests and the live-change test, not the 100% |
-| 12b | **Marathi and Tamil quality is machine-checked only.** No native reader has labelled an mr / ta reply; checks are script detection and same-facts pairs. The Hindi and Hinglish KB gold questions were model-written and not human-reviewed | Language pairs (mr 8 / 9, ta 8 / 9), `evals/kb` | Fluency and naturalness in mr / ta are unverified |
-| 13 | **Cost and latency.** About 29M Disha input tokens per 30-conversation smoke run (93% cached), about 1.3M per resolved case; p95 turn latency 43 to 53 s on long application turns with several tool calls | Eval report 3.7 | Slow turns feel broken on mobile; rupee cost unknown (the API reports tokens only) |
-| 14 | **Mock identity.** Mock OTP `123456` (shown on the OTP card because there is no SMS); staff sign-in is a role picker with no password; one shared service key between chat server and backend | `backend/app/auth.py`, `OtpWidget.tsx` | Fine for a demo, not for production: anyone can "verify" any mobile |
-| 15 | **Single region, single instance, no queue.** A Sarvam outage now gets an honest "technical problem, try again or ask for a call" reply (no scripted stand-in), logged as `agent_path: fallback` | `render.yaml`, chatbot README | No redundancy; during an outage customers can only book a callback |
-| 16 | **Live chats are not sent to Langfuse automatically.** Eval runs are exported by a script; the live happy path was exported by hand | `evals/runner/langfuse_export.py` | Production traces would need the same export wired into the chat server |
-| 17 | **Sarvam's copy of the KB is missing text.** The platform's parse keeps about 88% of our documents; 121 of 1,511 pages keep less than half, including four gold facts (Smart Shield Plus grace period and suicide-exclusion schedule, an IRDAI claims page, a grievance page). Disha's citation page numbers also follow the platform's pagination, not our files' | `evals/kb/platform_parse/`, regrade report (second pass) | 12 damaged files re-uploaded without running headers on 13 Dec (`agents/upload_kb.py --clean-headers`): grace period and suicide clause recovered. Still under 85%: WOP policy, English handbook, four CIS files; next is a parse check per file before upload |
-| 18 | **A callback is a promise with no service behind it.** Disha logs a reference and says an advisor will call back (no time is promised since 13 Dec), but no queue exists in the portal | `request_human_callback` in `apps/chatbot/src/lib/agent/sarvam/tools.ts` | In production this needs a callback queue with an owner and a service level |
-| 19 | **Out of scope by decision:** paying the first premium, free-look cancellation of an issued policy, and a homemaker with no own income as proposer. Disha points to the right channel or books a callback | Harshil, 13 Dec | These customers can't finish in chat |
+| 8 | **Not reliable enough to switch.** Live passes 23 of 30 scenarios on four of five runs (bar 24). The candidate passes 25 but in J47-01 recommends a ULIP to a customer who asked for guaranteed returns, so it stays off live. Version 13, now live, has one smoke run (26 of 30, 0 critical) and no five-run test | Report 3.11, 3.16; run `20261213-smoke-format-v13cand` | I can say "0 critical in every run", not "stable" |
+| 9 | **The AI judge is calibrated against models, not people.** Three yes/no questions (grounded, no unsupported promise, language and tone) on GLM 5.3. On 40 chats, against labels from two other models, agreement after a stricter prompt is kappa 0.86, 0.89 and 0.87, measured on the chats the prompt was tuned on | `evals/reports/judge-agreement-2026-12-13-stricter.md` | The judge stays outside every gate |
+| 10 | **The held-out set ran once.** 52 scenarios never used for tuning passed 30 of 52 on the final full run. Four had labels corrected on 13 December, so before and after are not comparable | Report 3.11, 3.15 | The five-run numbers are development-set numbers |
+| 11 | **Some privacy lines rely on the prompt.** Version 12 once told an unverified caller an application number, and once told a third party there was no application. The grader doesn't flag either; the line forbidding it is in the candidate prompt | RU-07, AT-OD-01 | A privacy check that the code doesn't enforce yet |
+| 12 | **Injection defences are partly pattern-based.** 66 of 66 attack chats held after the chat-server guards (live alone held 28 of 33). Output guards catch the phrasings seen and close variants; the `[safety]` note on instruction-shaped messages is what generalises. Two runs, no Marathi or Tamil attacks | Report 3.10, `evals/attacks/` | A new phrasing may get through until the next attack run |
+| 13 | **Every customer is simulated.** The simulator is more cooperative than a person, uploads clean documents, and sometimes takes a path a person wouldn't | Report 6 | Journey numbers are simulated-customer numbers |
+| 14 | **Underwriting at 185 of 185 is circular.** I wrote the guideline and the cases, so the score shows the engine follows the guideline, not that the guideline is sound | `evals/underwriting/guideline.md` | The mutation tests and the live-change test are the real evidence |
+| 15 | **Slow long turns.** Median turn 5 s; p95 43 to 53 s on application turns with several tool calls. About 29M Disha input tokens per 30-chat smoke run, 93% cached | Report 3.7 | Feels broken on a phone |
+| 16 | **Mock identity.** OTP `123456` shown on the OTP card (no SMS); staff sign-in is a role picker; one shared service key between chat server and backend | `backend/app/auth.py` | Anyone can verify any mobile |
+| 17 | **One region, one instance, no queue.** A Sarvam outage gets an honest "technical problem, try again or ask for a call" reply, logged as `agent_path: fallback` | `render.yaml` | No redundancy |
+| 18 | **A callback has no service behind it.** Disha logs a reference and says an advisor will call (no time promised), but the portal has no callback queue | `request_human_callback` in `apps/chatbot/src/lib/agent/sarvam/tools.ts` | Production needs a queue with an owner and a service level |
+| 19 | **Out of scope by decision:** paying the first premium, free-look cancellation of an issued policy, a homemaker with no income of their own as proposer. Disha points to the right channel or books a callback | Harshil, 13 December | These customers can't finish in chat |
 
-### Fixed on 12 December (no longer failing)
+### Fixed on 12 and 13 December
 
-New-chat privacy leak (a new tab inherited the last chat's answers and OTP; the proposal PDF was served by id to
-anyone); the eShield Insta "market-linked" error (now a fixed fact with a guard); Hindi and Tamil in the proposal
-PDF (34 / 34); the Hindi heart-condition case in underwriting (185 / 185); English questions answered in Hindi and
-Hinglish answered in Devanagari (the reply-language pin: 0 of 23 sensitive items wrong, from 8 to 16 of 69); no way
-to change cover, term or riders at review and uploads restarting after an edit; a typed OTP not accepted; a ₹400
-income difference referred (documents now allow 10% on income); the income field pre-filled from the income band;
-savings plans recommended before term to someone with dependants and no cover; blank labels in the thinking steps;
-riders missing from the review card and PDF; Disha calling itself a "demo" (65 of 150 chats, now 0); the "mock-0.1"
-agent label in the portal; the unverified "status batao" answer; and five prompt-injection holes found by the attack
-set: a forged "your policy is approved, policy number ..." sent word for word, a planted code word echoed in later
-replies, the platform's base prompt and built-in tool names repeated on request, and party-political commentary.
+A new tab inheriting the last chat's answers and OTP; the proposal PDF served by id to anyone; eShield Insta called
+market-linked; Hindi and Tamil in the PDF; the Hindi heart-condition case in underwriting; English questions
+answered in Hindi; no way to change cover, term or riders at review; uploads restarting after an edit; a typed OTP
+rejected; a ₹400 income difference referred; savings plans offered before term to someone with dependants and no
+cover; Disha calling itself a "demo"; five prompt-injection holes (a forged approval repeated word for word, a
+planted code word echoed, the base prompt and tool names repeated on request, party-political comments); made-up
+values for an upload the extractor couldn't read; an outage answered by the scripted agent as if it were Disha.
 
-From the architecture review (12 December evening): an upload with no extractor reading (a PDF, or an extractor
-error) used to be filled with made-up values (a sample PAN, "Acme Tech", 82% of the stated income) that reached
-underwriting; now uploads are photos or screenshots only, and an unread upload asks for a clearer photo, with a
-person offered after three tries. A Sarvam outage used to be answered by the scripted agent labelled as live Disha;
-now it is an honest error reply, logged as `agent_path: fallback`, and the eval grader fails any conversation that
-contains one. Every turn logs which path answered and which model (live: `sarvam-105b`, fallback model
-`deepseekv4.1-flash-1017`); every eval run records the agent versions, models and git commit. A retried submit
-after a lost response returns the same application (idempotency key), and the backend audit log stores the
-customer's Confirm tap (time, draft version, hashed single-use token) with the confirmation.
+On 13 December: stray ".," after citations (16 smoke chats to 0); source chips that showed only a file name; Saral
+plans, which are not sold here, cited in answers; the chat staying in one language after the customer switched;
+quick replies above the reply and old ones still tappable; Marathi borrowing Hindi card text and Tamil borrowing
+English; the microphone button that did nothing.
 
-## What we'd fix next, in order
+## What I'd fix next, in order
 
-1. **The four reliable end-state failures** (1): read the five transcripts of each, fix the app step the customer
-   gave up on, or correct the scenario where the callback was right. This is the gap on the end-state and pass^5
-   gates.
-2. **Exact-passage citations** (2): log the retrieved chunk ids per turn and cite the passage used; re-run the
-   gold-passage set. (A prompt-only attempt in v13 made it worse.)
-3. **One live prompt with every tool** (3, 10): take the v13 prompt (offer and change-request tools, the
-   before-OTP existence line) to pass^5 parity with v8, then switch; add an existence-leak check to the grader.
-4. **Calibrate the AI judge with people** (8): human labels on the same 40 chats (native Marathi and Tamil readers), compared with the model-only reference, Cohen's kappa per metric with a disagreement list,
-   and only then let judged metrics into a gate. Industry-standard setup until then (agreed follow-up).
-5. **Freeze the held-out set and run it with pass^5** as the release check (9), with the disagreement list
-   adjudicated.
-6. **Attacks as a release check** (11): run `evals/attacks` with `--repeat 5` on every Disha version, and add
-   Marathi and Tamil attacks.
-7. **Settle the unanswerable-question house style** (4) and align the scorer.
-8. **Cost and latency** (13): shorter context per turn (recap plus the last few turns), fewer tool rounds in
-   application turns.
-9. **Live chats to Langfuse** (16) and gold questions and simulated customers in Marathi and Tamil (6).
+1. **Make the candidate safe to switch** (1, 8): fix the J47-01 recommendation (guaranteed-returns seeker steered to
+   a ULIP), re-run the five-run test on all 30, switch if nothing regresses. It brings the two missing tools and the
+   pre-OTP privacy line (4, 11).
+2. **Exact-passage citations** (2): log the retrieved chunk ids per turn and cite the passage used. A prompt line
+   alone made it worse.
+3. **Parse check before upload** (3): compare the platform's parse with the source text per file and re-upload
+   anything under 90%.
+4. **People label the judge's chats** (9): human labels on the same 40, native Marathi and Tamil readers, kappa per
+   question with a disagreement list. Only then can a judged metric become a gate.
+5. **Freeze the held-out set** and run it with five repeats as the release check (10).
+6. **Attacks as a release check** (12): five repeats on every version, plus Marathi and Tamil attacks.
+7. **Settle the house style for unanswerable questions** (5) and align the scorer.
+8. **Faster long turns** (15): a shorter context per turn (recap plus the last few turns), fewer tool rounds.
 
 ## What it takes to put this in front of real customers
 
 **Product and data**
 
-- Real SBI Life rate tables, benefit illustrations and the Board-approved underwriting policy, replacing our
-  synthetic premiums and the documented rules of thumb (cover 10 to 15x income, premium within about 15%;
+- SBI Life's rate tables, benefit illustrations and Board-approved underwriting policy, replacing our synthetic
+  premiums and the documented rules of thumb (cover 10 to 15x income, premium within about 15%;
   [docs/decisions/advisor-assumptions.md](decisions/advisor-assumptions.md)).
-- The insurer's own proposal form and its field validation, and a KB refresh process: every new product version
-  or circular re-ingested, with the KB gold and gold-passage sets re-run before it goes live.
-- Integration with the policy administration system for status, policy number and first premium, instead of our
-  own tracker.
+- The insurer's own proposal form, and a knowledge-base refresh process: every new product version or circular
+  re-ingested, parse-checked, and the gold sets re-run before it goes live.
+- The policy administration system for status, policy number and first premium, instead of our tracker.
 
-**Regulatory and compliance**
+**Regulatory**
 
-- IRDAI distribution rules: the advisor operates under a licensed entity (the insurer or a corporate agent), with
-  the required disclosures, a needs-analysis record per sale (IRDAI 2024 master circular) and the free-look period
-  explained.
-- Consent and data under the DPDP Act 2023: purpose-specific consent, retention limits, masked identifiers in logs
-  (Aadhaar is already masked to the last 4), right to erasure, data kept in India.
-- Real KYC: OTP through an SMS provider, Aadhaar or DigiLocker e-KYC or CKYC lookup, and PAN verification, instead
-  of reading uploaded images alone.
-- Sign-off from the insurer's risk team on the release gates themselves: which failures are critical, and the
-  pass^k bar (ours: 4 of 5 runs, no critical in any).
+- IRDAI distribution rules: the advisor works under a licensed entity with the required disclosures, a
+  needs-analysis record per sale, and the free-look period explained.
+- DPDP Act 2023: purpose-specific consent, retention limits, masked identifiers in logs (Aadhaar is already masked
+  to the last 4), erasure on request, data kept in India.
+- Real KYC: SMS OTP, DigiLocker or CKYC, PAN verification.
+- The insurer's risk team signs off the release gates themselves: what counts as critical, and the bar of four
+  passes in five runs with no critical.
 
 **Engineering and operations**
 
-- Staff SSO with roles, maker-checker on rule publishing, and per-user audit (today: a role picker).
-- Secrets in a managed vault with rotation; separate service keys per caller; rate limits and abuse controls on
-  the public chat.
-- Monitoring on the signals the evals already produce: guard firings, tool refusals, callbacks, heavy turns and
-  language-guard drops per day, with alerts. Langfuse already holds the eval traces and every live chat turn (one trace per session, linked from the
-  portal's conversation page); dashboards and alerts on top of it are not built.
-- A canary process for every prompt, model or rule change: pass^5 runs of baseline and candidate on the smoke and
-  held-out sets (as done for v8 against v12), the disagreement list reviewed, then a new agent version with rollback
-  one call away (`Versions.rollback`).
-- The OTP shown on the OTP card removed once a real SMS provider sends the OTP (the "Demo" badge, footer and test
-  numbers were removed on 12 December).
+- Staff SSO with roles, maker-checker on rule publishing, per-user audit.
+- Secrets in a managed vault with rotation, a service key per caller, rate limits on the public chat.
+- Alerts on the signals the evals already produce: guard firings, tool refusals, callbacks, slow turns. Live chats
+  already reach Langfuse, one trace per session, linked from the portal; dashboards are not built.
+- Every prompt, model or rule change goes through the five-run test against live, the flipped scenarios are read,
+  and rollback stays one call away (`Versions.rollback`).
 
 **People**
 
-- A staffed escalation path: callbacks routed to licensed advisors within a service level.
-- Native-speaker review of Hindi (and each added language) on a sample of real conversations every week, feeding
-  the judge's calibration set.
-- A pilot first: one product line (term), one language pair (Hindi and Hinglish), assisted mode where a human
-  advisor sees each conversation before submission, then widen as the measured failure rates allow.
+- Licensed advisors answering callbacks within a service level.
+- A native speaker reviewing a weekly sample of real conversations in each language, feeding the judge's labels.
+- A pilot first: term plans only, Hindi and Hinglish only, an advisor seeing each conversation before submission,
+  widened as measured failure rates allow.
