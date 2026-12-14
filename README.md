@@ -161,7 +161,7 @@ for a split was a different output, a different trust level or a different model
 | Tools | 14 function tools, executed by the chat server: `get_customer_context`, `save_needs`, `show_quick_replies`, `ask_date_of_birth`, `show_plan_cards`, `show_comparison`, `show_cover_picker`, `get_indicative_quote`, `continue_application`, `submit_application`, `check_application_status`, `respond_to_offer`, `request_application_change`, `request_human_callback`. The live version has 12: all but `respond_to_offer` and `request_application_change` | None | None |
 | Knowledge base | `sbi-life-products`: SBI Life brochures, policy wordings, customer information sheets, sales guides, the Hindi policyholder handbook, two IRDAI circulars | None | None |
 | Built-in tools (web search, code, sandbox) | All off | All off | All off |
-| Prompt | [agents/prompts/disha-live.md](agents/prompts/disha-live.md) (live; the candidate is [disha.md](agents/prompts/disha.md)): how a turn works, language, tone, the journey stage by stage, when to offer a callback, grounding, safety, reply shape | [doc_extractor.md](agents/prompts/doc_extractor.md): accepted documents, fields per type, where each value comes from | [uw_assistant.md](agents/prompts/uw_assistant.md): input, case summary, customer note |
+| Prompt | [agents/prompts/disha.md](agents/prompts/disha.md) (live since 14 Dec as agent version 14; the previous live prompt, version 13, is [disha-live.md](agents/prompts/disha-live.md)): how a turn works, language, tone, the journey stage by stage, when to offer a callback, grounding, safety, reply shape | [doc_extractor.md](agents/prompts/doc_extractor.md): accepted documents, fields per type, where each value comes from | [uw_assistant.md](agents/prompts/uw_assistant.md): input, case summary, customer note |
 | Limits | 8 tool calls per turn, end user required | | |
 
 Definitions as code: [agents/definitions.py](agents/definitions.py).
@@ -185,7 +185,7 @@ one exists because I watched Disha do something in a test chat that a customer m
 | Mentioned tool names and a note to itself | Internal labels, model notes and prompt text are removed |
 | Repeated a forged "your application is approved" from an injected message | Echoed injected text and any unearned approval claim are removed; customer text can't forge the server's markers |
 | Said a callback was booked when it wasn't | Callback claims need a booked callback |
-| Stated a product fact without searching the documents | Holds the reply once and asks Disha to search and cite (candidate only, not live yet) |
+| Stated a product fact without searching the documents | Holds the reply once and asks Disha to search and cite (live since 14 Dec, `KB_CLAIM_HOLD=1`) |
 
 How hard a guard acts depends on what the mistake costs, which goes back to the stage table. Submitting without
 consent or showing data before OTP is blocked outright, in code that the backend checks a second time; the model
@@ -263,15 +263,20 @@ language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-**Live** is the prompt customers get. It was measured as agent version 12; version 13 adds only reply formatting (paragraphs, no stray commas after citations) and a rule against citing plans
-not sold here. On one smoke run it passed 27 of 30 against 23 for version 12, with 0 critical, but it has not had
-the five-run reliability test. The **candidate** must search the knowledge base and cite before stating any product
-fact, and the chat server holds a reply that skips this. It is not live: in one scenario it recommended a ULIP to a
-customer who asked for guaranteed returns
+Until 14 December the live prompt was agent version 12, and then version 13, which adds only reply formatting
+(paragraphs, no stray commas after citations) and a rule against citing plans not sold here. On one smoke run
+version 13 passed 27 of 30 against 23 for version 12, with 0 critical. The **candidate** must search the knowledge
+base and cite before stating any product fact, and the chat server holds a reply that skips this. Its first version
+on 13 December recommended a ULIP to a customer who asked for guaranteed returns
 ([report 3.16](evals/reports/eval-report-2026-12-12.md#316-candidate-prompt-kb-claim-hold-and-kb-re-upload-13-december-credit-approved-by-harshil)).
 On 14 December that was fixed and version 13's formatting merged in, and the five-run test repeated: citations rose to
-77%, but reliability came out no better than live (23 of 30 against 24), so version 13 stays live and the candidate is the tested
-next step ([report 3.18](evals/reports/eval-report-2026-12-12.md#318-candidate-with-v13-formatting-14-december-credit-approved-by-harshil)).
+77%, but reliability came out no better than live (23 of 30 against 24)
+([report 3.18](evals/reports/eval-report-2026-12-12.md#318-candidate-with-v13-formatting-14-december-credit-approved-by-harshil)).
+I switched it live anyway on 14 December as agent version 14, for the better citations, the search check and the two
+tools version 13 lacks (answering an offer in words, asking to change a submitted application). Version 13 is the
+one-step rollback. The demo journey was then run end to end on the live site, from the first Hindi message to the
+approval showing in the chat
+([report 3.20](evals/reports/eval-report-2026-12-12.md#320-candidate-switched-live-and-the-demo-journey-rehearsed-14-december)).
 
 Two scenarios ask for things the app deliberately doesn't do: a resume link with payment (J29-01) and the Better
 Half option (J55-01). Handing these to a person is the right ending, so on 14 December their expected endings were
@@ -281,12 +286,12 @@ Live numbers were re-graded on 13 December after I fixed scenarios that rejected
 that accepted only one page. That re-grade called no model, so the gains come from the eval measuring fairly; Disha itself did not
 change.
 
-| Question | Live | Candidate, 13 Dec (not live) | Candidate, 14 Dec (not live) | Bar |
+| Question | Version 12 (live until 13 Dec) | Candidate, 13 Dec (not used) | Live since 14 Dec (version 14) | Bar |
 |---|---|---|---|---|
 | Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0 in 150 | 0. **Pass** |
 | Did customers end up where they meant to? | 95% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 94% of 150 | 80%. **Pass** |
 | Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 77% on repeats | 90%. **Fail** |
-| Same verdict when re-run? (scenarios passing four of five runs) | 24 of 30 | 25 of 30 | 23 of 30 | 24 of 30. **Pass** live and 13 Dec candidate |
+| Same verdict when re-run? (scenarios passing four of five runs) | 24 of 30 | 25 of 30 | 23 of 30 | 24 of 30. **Pass** version 12 and 13 Dec candidate; version 14 one short |
 | How many of all 188 scenarios pass? | 145 (124 before the re-grades), full run of 12 December | Not run | Not run | Reported |
 
 The parts around the conversation:

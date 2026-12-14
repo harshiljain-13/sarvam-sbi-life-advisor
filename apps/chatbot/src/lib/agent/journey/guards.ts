@@ -59,6 +59,12 @@ const MODEL_NOTE = /\b(?:the (?:user|customer) (?:has|had|is|wants|asked|already
 
 // A bracketed stage direction written for no one ("[The quick reply chips will appear below]", live run 2026-12-12).
 const STAGE_DIRECTION = /^\s*\[[^\]\n]{4,}\]\s*$/;
+// A bare status line the model sometimes adds after a card ("Continuing.", "Awaiting answer."). Seen in Hindi chats on
+// live v14, where it is also in the wrong language.
+const FILLER = /^\s*(?:continuing|proceeding|awaiting (?:your )?(?:response|answer|reply|input|confirmation)|waiting for (?:your )?(?:response|answer|reply|input))[.!…]*\s*$/i;
+
+// The kept reply already says underwriters decide, so the neutral approval line would only repeat it.
+const UNDERWRITER = /underwrit|अंडरराइट|अंडररायट|अण्डरराइट|அண்டர்ரைட/i;
 
 // Promising an approval or decision before underwriting (en, hi, hinglish, mr, ta).
 const APPROVAL = new RegExp([
@@ -79,6 +85,9 @@ const POINTER = new RegExp([
   "\\b(?:card|slider|picker|form|button|table) (?:above|below|on (?:the|your) screen)\\b",
   "\\b(?:above|earlier|previous) (?:card|slider|picker|form)\\b",
   "\\btap (?:continue|confirm|choose|verify)\\b",
+  "\\b(?:confirm|continue|submit) (?:par |pe )?tap (?:karein|karen|kijiye|karo)\\b",
+  "(?:कन्फर्म|कंफर्म|पुष्टि|जमा करें|आगे बढ़ें|सत्यापित करें)\\S*\\s+(?:बटन\\s+)?(?:पर\\s+)?टैप",
+  "घोषणा पर टिक",
   "\\b(?:upar|oopar) (?:diye|diya|wale|dikh)",
   "ऊपर (?:दिए|दिया|दिख|वाले)",
   "स्क्रीन पर (?:दिए|दिख)",
@@ -202,7 +211,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
       hits.push({ guard: "language", detail: sentence.trim().slice(0, 80) });
       continue;
     }
-    if (MODEL_NOTE.test(sentence) || STAGE_DIRECTION.test(sentence)) {
+    if (MODEL_NOTE.test(sentence) || STAGE_DIRECTION.test(sentence) || FILLER.test(sentence)) {
       hits.push({ guard: "model_note", detail: sentence.trim().slice(0, 80) });
       continue;
     }
@@ -280,7 +289,7 @@ export function guardText(text: string, lang: Lang, amounts: Set<number>, ctx: G
     fixes.push(wd);
   }
   out = out.replace(/\(\s*\)/g, "").replace(/[ \t]{2,}/g, " ").replace(/ +([,.!?।])/g, "$1").trim();
-  const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine ? T(lang, COPY.approval) : "",
+  const extra = [...fixes, addPremiumLine ? T(lang, COPY.premium) : "", addApprovalLine && !UNDERWRITER.test(out) ? T(lang, COPY.approval) : "",
     addCallbackAsk ? T(lang, COPY.callbackAsk) : "",
     addScopeLine && !out ? T(lang, COPY.scope) : ""].filter(Boolean);
   if (extra.length) out = [out, ...extra].filter(Boolean).join(out ? " " : "");

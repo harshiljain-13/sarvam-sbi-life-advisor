@@ -34,6 +34,10 @@ formatting and a rule against citing Saral plans; one smoke run 26 / 30, 0 criti
 way: 23 / 30). The candidate with the knowledge-base claim hold (section 3.16) passes pass^5 on 25 / 30 but stays off
 live because of J47-01. The full 188-scenario run was not repeated; full-run figures are from 12 December.
 
+**Update, 14 December (sections 3.18 and 3.20):** live is now agent version 14, the candidate prompt with the
+knowledge-base claim hold on: pass^5 C1 23 / 30, G1 141 / 150, gold citations 27 / 35 (77%), 0 critical. Rollback is
+version 13. The demo journey ran end to end on the live site after the switch.
+
 | Gate (release bar) | Live Disha (v8 prompt) | Where |
 |---|---|---|
 | B1: 0 critical policy violations | ✓ 0 in 630 repeated smoke chats and 0 in both 188-scenario runs | 3.11, 3.12 |
@@ -595,6 +599,31 @@ booked". They were relabelled, not removed. Every run re-graded with no model ca
 | 3.16 candidate pass^5 | C1 25 / 30, 123 / 150 | C1 25 / 30, 124 / 150 |
 | 3.18 candidate pass^5 | C1 23 / 30, 124 / 150 | C1 23 / 30, 125 / 150, G1 141 / 150 |
 | Full run, 12 December | 145 / 188 | 145 / 188 |
+
+### 3.20 Candidate switched live and the demo journey rehearsed (14 December)
+
+The 3.18 candidate (`agents/prompts/disha.md`, all 14 tools) is now live as `disha-advisor` agent version 14, and the
+chat server's claim hold is on in production (`KB_CLAIM_HOLD=1`). Model, fallback model, temperature and web search
+are the same as version 13. Rollback is one step: `Versions.rollback(<disha-advisor id>, 13)`, and remove
+`KB_CLAIM_HOLD` if the hold is the problem. The switch was Harshil's call: 77% gold citations against 60%, in exchange
+for reliability one scenario under the bar (23 of 30 against 24, section 3.18).
+
+The walkthrough in `docs/demo-script.md` was then run once on the live site in a headless browser, in Hindi, as
+Deepak Verma (persona P18) with a fresh mobile: discovery, plan cards, a product question with its source chip,
+cover picker at 75 lakh, OTP, the four form steps, PAN and salary slip uploads, the "will it surely be approved"
+question, confirm, then the portal (case file, documents, proposal PDF, AI brief, approve) and the Hindi decision
+in the chat about 10 seconds later. It completed end to end; one step needed a typed "show the card again". What it found:
+
+| Found | Fixed |
+|---|---|
+| After the guardrail question the review card greyed out and Disha said "tick the declaration and tap Confirm", leaving the customer stuck. The re-show guard did not know the Hindi wording | Guard now treats "कन्फर्म टैप करें", "घोषणा पर टिक" and the Hinglish forms as pointing at a card, so the card is shown again |
+| Short English status lines ("Continuing.", "Awaiting answer.") after Hindi replies, in 3 of the first 4 turns | Dropped as model notes in every language |
+| The neutral "underwriters decide" line repeated what the kept reply already said | Not added when the reply already names the underwriter |
+| Plan cards grey out once another message is sent, so the script's "ask a question, then tap Choose" no longer works | Script: type the choice, or tap Choose before asking |
+| The portal queue sorts past-SLA cases first, so a new clean case is not at the top | Script: search by application id |
+| Disha never asked about existing cover, and the form's "0" was stored as blank (the AI brief asked about it) | Open |
+
+Credit: about 20 Disha turns, 2 extractions and 1 brief, roughly Rs 30 by estimate.
 
 ## 4. Did the suite catch a broken agent?
 
