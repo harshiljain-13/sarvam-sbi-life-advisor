@@ -1,7 +1,7 @@
 import { productsNamed } from "./product-facts";
 
-// "Claim without a search" hold (Pragalbh's brief, 13 Dec; Harbour's "gate on what the model did, not on what it
-// said"). The prompt tells Disha to search the knowledge base before stating any product fact, but nothing enforced
+// "Claim without a search" hold (13 Dec review of the pass^5 failures: gate on what the model did, not on what it
+// said). The prompt tells Disha to search the knowledge base before stating any product fact, but nothing enforced
 // it: in J45-02 she answered "can the cover be raised later?" with no search and no citation, vaguely and wrongly.
 // This checks what she DID this turn: a reply that states a product fact while the turn ran no knowledge-base search
 // and carries no citation is held once and she is asked to search and cite. It does not judge whether a citation

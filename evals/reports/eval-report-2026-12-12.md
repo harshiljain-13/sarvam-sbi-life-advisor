@@ -20,7 +20,7 @@ and only 16 of 30 smoke scenarios pass reliably (4 of 5 runs).
 **After correcting the eval (13 December, section 3.15):** some scenarios rejected good outcomes, the citation gold
 accepted only one page when the same fact sits on several, and test chats shared phone numbers. With those fixed and
 the same chats re-graded (no model calls, Disha unchanged), journey end passes at 86% (full run, 162 / 188) and 85%
-(repeated smoke, 127 / 150). A second pass the same afternoon (Pragalbh's brief) graded citations on Sarvam's own
+(repeated smoke, 127 / 150). A second pass the same afternoon (a review of the 12 pass^5 failures) graded citations on Sarvam's own
 page numbers and fixed four wrong gold answers: journey end 88% and 93%, citations 73% and 60%, pass^5 23 / 30. The
 citation gate (90%) and pass^5 (80%) still fail; part of what remains is text the platform's parse never indexed.
 
@@ -475,7 +475,7 @@ Smart Shield Plus, 3 on eShield Insta). Code only; no model run.
 
 ### 3.15 Correcting the eval, then re-grading (13 December)
 
-Every failing chat on the three red gates was put in one bucket (Pragalbh's framing): the eval not reflecting what
+Every failing chat on the three red gates was put in one bucket: the eval not reflecting what
 the client wants, prompt iteration, engineering, problem understanding, or a model limit. About half were the eval.
 Four free fixes followed: end states the taxonomy itself calls good were added to eight scenarios (each with its
 reason), each test chat now gets its own mobile and the demo customers' journeys their own starting application,
@@ -488,7 +488,7 @@ before and after, the changelog and caveats: [regrade-2026-12-13.md](regrade-202
 | G1 journey end, full run / repeated smoke | 147 / 188 (78%), 115 / 150 (77%) | **162 / 188 (86%), 127 / 150 (85%)**: passes |
 | B3 gold citation, full / repeated | 24 / 40 (60%), 17 / 35 (49%) | 25 / 40 (63%), 19 / 35 (54%) |
 | C1 pass^5 | 16 / 30 | 18 / 30 |
-| After the second pass (Pragalbh's brief): G1 / B3 / C1 | | full 165 / 188 (88%), 29 / 40 (73%); repeated 140 / 150 (93%), 21 / 35 (60%); pass^5 23 / 30 (77%) |
+| After the second pass: G1 / B3 / C1 | | full 165 / 188 (88%), 29 / 40 (73%); repeated 140 / 150 (93%), 21 / 35 (60%); pass^5 23 / 30 (77%) |
 
 The second pass: citations are graded on Sarvam's own pagination of its parsed copy (our page markers are not what
 Disha's citation numbers refer to), J36's gold names the customer's own product, no gold expects the Saral plans the

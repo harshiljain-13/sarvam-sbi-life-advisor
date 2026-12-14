@@ -134,7 +134,7 @@ def _all_pages() -> tuple[tuple[str, int, frozenset[str]], ...]:
 
 
 def alternates(doc_id: str, page: int, quote: str, refs: list[str]) -> list[dict[str, Any]]:
-    """Other KB pages that state the same fact, so a citation of any of them counts (Pragalbh, 13 Dec).
+    """Other KB pages that state the same fact, so a citation of any of them counts (13 Dec).
 
     Derived from the knowledge base, never by trimming it: a page qualifies when it holds ALT_SHARE of the quote's
     words and belongs to the same product as the gold document, to a general document (handbook, IRDAI circular,
