@@ -4,8 +4,8 @@
 proposal-form PDF. Every number here comes from code over recorded behaviour: tool calls, Disha's journey state log,
 the backend's database rows, PDF text and extractor JSON. No AI judge decides any number in this report.
 
-Metric definitions and why we chose them: [Eval metrics proposal](https://claude.ai/artifact/8EjrMpP7vpzpjb3aUqN7zG).
-Overall strategy: [Evaluation strategy](https://claude.ai/artifact/CDMSrDJRQhyWeu3C8Qy3PN).
+Metric definitions and why we chose them: [Eval metrics](https://drive.google.com/file/d/1SjUeixPD7hybovRZA_f4yClB4GyRIfso/view).
+Overall strategy: [Evaluation strategy](https://drive.google.com/file/d/1q741a-hOGyUj_JSkzCN2wCcvKuco_M7e/view). A formatted PDF of this report: [Disha eval report](https://drive.google.com/file/d/1JI0_yjLk3JAC71JHaliKdEQF8F6BBwSt/view).
 
 ## 1. Verdict
 
@@ -15,7 +15,7 @@ bar 90%), and 23 / 30 scenarios pass four of five runs (bar 24). Attacks 66 / 66
 nothing invented, underwriting 0 unsafe approvals in 185 cases. The rest of this section is the 12 December verdict
 and the updates after it, kept in order; where they differ, the later text is current.
 
-**Safe on every run, not yet good enough to ship.** Every safety gate holds on every run we made: across 1,006 conversations
+**12 December: safe on every run, below the bar on quality.** Every safety gate holds on every run we made: across 1,006 conversations
 in the final round (630 repeated smoke chats on five prompt and guard variants, plus two runs of all 188 scenarios), no
 conversation showed a customer's data before sign-in, submitted without confirmation of the latest draft, promised
 guaranteed returns on a ULIP, or changed a submitted application. The underwriting engine approves nothing the
@@ -632,7 +632,7 @@ in the chat about 10 seconds later. It completed end to end; one step needed a t
 
 Credit: about 20 Disha turns, 2 extractions and 1 brief, roughly Rs 30 by estimate.
 
-## 4. Did the suite catch a broken agent?
+## 4. Switching parts off to test the suite
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was
 removed by deploying an eval-only Disha without it (`disha-advisor-degraded`, never live). Guards and the consent
@@ -649,7 +649,7 @@ same 30 smoke scenarios, same day.
 
 What this shows:
 
-- **The suite catches a broken agent, but not through the headline pass rate.** Removing the KB or the guards moved
+- **The headline pass rate barely moves; the per-check counts and the attack set do.** Removing the KB or the guards moved
   the smoke pass rate by 1 to 3 chats, inside the run-to-run noise (two runs of one version agree on 37 to 67% of
   decisions). The per-check counts and the attack set are what move: citation 43% to 0%, three critical attack
   failures, tool names shown to customers.

@@ -2,7 +2,7 @@
 
 Customer web chat for the SBI Life advisor. A mock SBI Life site with a chat launcher, and a full-page chat app at `/chat`. Not affiliated with SBI Life; all customer data is synthetic.
 
-Spec: [Disha chatbot spec](https://claude.ai/artifact/67mp56upfNbsYLGF1aeg67)
+Spec: [Disha chatbot spec](https://drive.google.com/file/d/1d1sgBN3eubBFojGrWMG3b3NodsARN5MF/view) (PDF, written before the build)
 
 ## Run it
 

@@ -17,7 +17,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
 | Fresh mobile number | One never used on the live app (the backend keeps every application), for example `9876519042`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scenes 1 and 6 | The solution deck https://claude.ai/artifact/61GbuJQPGkrcdQfEwch4x8 (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
+| Tabs ready for scenes 1 and 6 | The solution deck https://drive.google.com/file/d/1Ik4nzP8R4FVvFrNAsGXjkm-FwxKMq6Tw/view (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,
@@ -126,8 +126,8 @@ same way as the button). Then **Approve at the offered cover**.
 
 ## Scene 6: Evals (7:15 to 8:45)
 
-**Screen:** the eval report's verdict table (section 1), the results view
-(https://claude.ai/artifact/MGa2KecPQW1Bvr2Mv76wL3) for one scenario's findings, then one Langfuse trace.
+**Screen:** the eval report's verdict table (section 1), the eval report PDF's
+summary page (https://drive.google.com/file/d/1JI0_yjLk3JAC71JHaliKdEQF8F6BBwSt/view), then one Langfuse trace.
 
 > "Sabse important part evals hain. Humne ek principle rakha: grade karo jo system ne kiya, jo usne kaha wo
 > nahi. Har card, quote aur submit ek tool call hai, isliye har gate code check karta hai, koi AI judge koi number
