@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ChevronRight, FlaskConical, Inbox, Lock, LogOut, MessagesSquare, ScrollText, ShieldCheck, SlidersHorizontal, User, Users } from "lucide-react";
+import { Activity, ChevronRight, Inbox, Lock, LogOut, MessagesSquare, ScrollText, ShieldCheck, SlidersHorizontal, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui";
 type Item = { href: string; label: string; icon: typeof Inbox; count?: "review" | "mine" };
 const GROUPS: { label: string; admin: boolean; items: Item[] }[] = [
   { label: "Work", admin: false, items: [{ href: "/queue", label: "Work queue", icon: Inbox, count: "review" }, { href: "/mine", label: "My cases", icon: User, count: "mine" }] },
-  { label: "Rules", admin: true, items: [{ href: "/rules", label: "Rules", icon: SlidersHorizontal }, { href: "/rules/simulate", label: "Simulator", icon: FlaskConical }] },
+  { label: "Rules", admin: true, items: [{ href: "/rules", label: "Rules", icon: SlidersHorizontal }] },
   {
     label: "Agent ops",
     admin: true,
@@ -158,12 +158,6 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
                 <Link href={`/${from}`}>{CRUMB[from] ?? "Work queue"}</Link>
                 <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />
                 <span className="mono">{path.split("/")[2]}</span>
-              </>
-            ) : path === "/rules/simulate" ? (
-              <>
-                <Link href="/rules">Rules</Link>
-                <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />
-                <span>Simulator</span>
               </>
             ) : path.startsWith("/evals/chat/") ? (
               <>

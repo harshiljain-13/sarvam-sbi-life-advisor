@@ -2,7 +2,7 @@
 
 Covers: submit -> engine verdict -> pick up -> approve / reject / request info / offer lower cover -> customer
 side (status, pending chat updates, returning customer in a new chat) -> customer reply -> back in queue ->
-approve with the accepted offer. Also roles, overrides, rules draft/simulate/publish/rollback and the audit log.
+approve with the accepted offer. Also roles, overrides, rules draft/publish/rollback and the audit log.
 
 Run against a LOCAL backend (it creates applications and publishes a rule set, then restores the old one):
 
@@ -231,7 +231,7 @@ def main() -> int:
     d5 = detail(a5["id"])
     check(any(e["event_type"] == "decision.override" for e in d5["audit"]), "audit has decision.override")
 
-    print("9. Rules: underwriter read-only; admin drafts, simulates, publishes; re-assess; roll back")
+    print("9. Rules: underwriter read-only; admin drafts, publishes; re-assess; roll back")
     st, live = api.req("GET", "/v1/staff/rulesets/live", token=priya)
     check(st == 200, "underwriter can read live rules")
     st, _ = api.req("POST", "/v1/staff/rulesets", {"yaml": live["yaml"], "note": "x"}, token=priya)
@@ -245,9 +245,6 @@ def main() -> int:
     check(new_yaml != live["yaml"], "edited UW-FIN-01A 25 -> 30")
     st, draft = api.req("POST", "/v1/staff/rulesets", {"yaml": new_yaml, "note": "functional check", "based_on": live["version"]}, token=kavya)
     check(st == 200 and draft["status"] == "draft", "draft saved", (st, draft.get("status") if isinstance(draft, dict) else draft))
-    st, sim = api.req("POST", f"/v1/staff/rulesets/{draft['version']}/simulate", {"days": 30}, token=kavya)
-    changed = [c for c in sim.get("changed", []) if c.get("id") == a6["id"] or c.get("application_id") == a6["id"]]
-    check(st == 200 and changed, "simulator lists the 28x case as changed", sim.get("summary"))
     st, pub = api.req("POST", f"/v1/staff/rulesets/{draft['version']}/publish", {"note": "functional check"}, token=kavya)
     check(st == 200 and pub["status"] == "live", "draft published", pub.get("status"))
     d6 = detail(a6["id"])
