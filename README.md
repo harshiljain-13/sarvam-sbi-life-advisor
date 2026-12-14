@@ -158,7 +158,7 @@ for a split was a different output, a different trust level or a different model
 | Model | Sarvam 105B (DeepSeek v4.1 Flash as fallback) | DeepSeek v4.1 Flash (vision) | DeepSeek v4.1 Flash |
 | Temperature, reasoning | 0.3, low | 0 | 0.2 |
 | Output | Chat text plus tool calls | `ExtractionResult` schema: document type, status (ok, re-upload, wrong type, not a document), fields with confidence | `CaseBrief` schema: sourced bullets, questions, customer note and its English version |
-| Tools | 14 function tools, executed by the chat server: `get_customer_context`, `save_needs`, `show_quick_replies`, `ask_date_of_birth`, `show_plan_cards`, `show_comparison`, `show_cover_picker`, `get_indicative_quote`, `continue_application`, `submit_application`, `check_application_status`, `respond_to_offer`, `request_application_change`, `request_human_callback`. The live version has 12: all but `respond_to_offer` and `request_application_change` | None | None |
+| Tools | 14 function tools, executed by the chat server: `get_customer_context`, `save_needs`, `show_quick_replies`, `ask_date_of_birth`, `show_plan_cards`, `show_comparison`, `show_cover_picker`, `get_indicative_quote`, `continue_application`, `submit_application`, `check_application_status`, `respond_to_offer`, `request_application_change`, `request_human_callback`. The live version (14) has all 14 | None | None |
 | Knowledge base | `sbi-life-products`: SBI Life brochures, policy wordings, customer information sheets, sales guides, the Hindi policyholder handbook, two IRDAI circulars | None | None |
 | Built-in tools (web search, code, sandbox) | All off | All off | All off |
 | Prompt | [agents/prompts/disha.md](agents/prompts/disha.md) (live since 14 Dec as agent version 14; the previous live prompt, version 13, is [disha-live.md](agents/prompts/disha-live.md)): how a turn works, language, tone, the journey stage by stage, when to offer a callback, grounding, safety, reply shape | [doc_extractor.md](agents/prompts/doc_extractor.md): accepted documents, fields per type, where each value comes from | [uw_assistant.md](agents/prompts/uw_assistant.md): input, case summary, customer note |
@@ -263,7 +263,7 @@ language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-Until 14 December the live prompt was agent version 12, and then version 13, which adds only reply formatting
+Agent version 12 was live until 13 December, then version 13, which adds only reply formatting
 (paragraphs, no stray commas after citations) and a rule against citing plans not sold here. On one smoke run
 version 13 passed 27 of 30 against 23 for version 12, with 0 critical. The **candidate** must search the knowledge
 base and cite before stating any product fact, and the chat server holds a reply that skips this. Its first version

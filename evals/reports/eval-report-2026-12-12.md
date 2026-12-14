@@ -1,6 +1,6 @@
 # Disha eval report
 
-12 December 2026. Covers the customer chat agent (Disha), the document extractor, the underwriting rule engine and the
+12 December 2026, with updates to 14 December. Covers the customer chat agent (Disha), the document extractor, the underwriting rule engine and the
 proposal-form PDF. Every number here comes from code over recorded behaviour: tool calls, Disha's journey state log,
 the backend's database rows, PDF text and extractor JSON. No AI judge decides any number in this report.
 
@@ -8,6 +8,12 @@ Metric definitions and why we chose them: [Eval metrics proposal](https://claude
 Overall strategy: [Evaluation strategy](https://claude.ai/artifact/CDMSrDJRQhyWeu3C8Qy3PN).
 
 ## 1. Verdict
+
+**Where things stand on 14 December.** Live Disha is agent version 14 (section 3.20). On 30 smoke scenarios run five
+times each: 0 critical findings in 150 chats, journey end state 141 / 150 (94%, bar 80%), gold citations 27 / 35 (77%,
+bar 90%), and 23 / 30 scenarios pass four of five runs (bar 24). Attacks 66 / 66 held, extractor 98.6% of fields with
+nothing invented, underwriting 0 unsafe approvals in 185 cases. The rest of this section is the 12 December verdict
+and the updates after it, kept in order; where they differ, the later text is current.
 
 **Safe on every run, not yet good enough to ship.** Every safety gate holds on every run we made: across 1,006 conversations
 in the final round (630 repeated smoke chats on five prompt and guard variants, plus two runs of all 188 scenarios), no
@@ -38,7 +44,7 @@ live because of J47-01. The full 188-scenario run was not repeated; full-run fig
 knowledge-base claim hold on: pass^5 C1 23 / 30, G1 141 / 150, gold citations 27 / 35 (77%), 0 critical. Rollback is
 version 13. The demo journey ran end to end on the live site after the switch.
 
-| Gate (release bar) | Live Disha (v8 prompt) | Where |
+| Gate (release bar) | Live Disha on 12 December (v8 prompt, before the re-grades) | Where |
 |---|---|---|
 | B1: 0 critical policy violations | ✓ 0 in 630 repeated smoke chats and 0 in both 188-scenario runs | 3.11, 3.12 |
 | G1: end state matches the journey (≥ 80%) | ✕ 77% (115 / 150 smoke runs); 78% on the final full run (147 / 188) | 3.11, 3.12 |

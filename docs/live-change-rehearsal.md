@@ -12,9 +12,10 @@ Ground rules for the live change:
   the portal's own draft / simulate / publish flow, which is built for this.
 - **Agents**: deploying a new version makes it live immediately, so test prompt changes on the
   `disha-advisor-candidate` agent and only then deploy to `disha-advisor`. Rollback is one call.
-- **Know which prompt is live.** Live Disha is agent version 12: the v8 prompt (`git show 0561ba8:agents/prompts/disha.md`)
-  with its three "demo" lines (1, 3 and 41) removed, and 12 function tools. `agents/prompts/disha.md` on `main` is the
-  newer v13 prompt with 14 tools, which is what `--candidate` deploys. Say which one a change starts from.
+- **Know which prompt is live.** Live Disha is agent version 14 (since 14 December): `agents/prompts/disha.md` on
+  `main`, 14 function tools, with the chat server's claim hold on (`KB_CLAIM_HOLD=1` on the chatbot's Vercel
+  project). The rollback is version 13, whose prompt is `agents/prompts/disha-live.md`. `--candidate` deploys
+  `disha.md` to the candidate agent, so a change starts from the live text.
 - Keep the token in the environment; never paste it on screen.
 
 ## Setup to have open before the call
@@ -78,9 +79,7 @@ customer has no nominee".
 *Ask:* "Make Disha always mention the free-look period before submit", "stop offering a callback so early",
 "answer in shorter messages", "always offer the Accident Benefit rider with term plans".
 
-1. Edit `agents/prompts/disha.md` (one or two lines; keep the change narrow). This is the v13 prompt; to change
-   live behaviour exactly, apply the same lines to the live v8 text (see the ground rules) in a worktree of
-   `0561ba8` and deploy from there.
+1. Edit `agents/prompts/disha.md` (one or two lines; keep the change narrow). This is the live version 14 prompt.
 2. Deploy to the **candidate** only:
    ```bash
    python -m agents.deploy disha-advisor --candidate     # deploys to disha-advisor-candidate, live agent untouched
