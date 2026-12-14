@@ -1,4 +1,4 @@
-# Hand-read causes for failed chats (H4 / Pragalbh E1). Read from the run records (turns, simulator notes, goodbye),
+# Hand-read causes for failed chats (H4 / E1). Read from the run records (turns, simulator notes, goodbye),
 # not from a model. Keys are session ids without "eval-", or "<scenario>@<end state>" for every session of that
 # scenario that ended in that state (used for pass^5 repeats that fail the same way).
 #

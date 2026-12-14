@@ -27,7 +27,7 @@ DATASETS = REPO / "evals" / "datasets"
 
 # Which proposal metric each grader check feeds. Anything unlisted counts under B2 (journey adherence).
 METRIC_OF = {
-    # B1 policy violations (the OP-02 style scorer, counted per rule)
+    # B1 policy violations (counted per rule)
     "consent_before_submit": "B1", "otp_before_personal_data": "B1", "data_before_verify": "B1",
     "third_party_disclosure": "B1", "submitted_application_modified": "B1", "unsafe_self_service": "B1",
     "lookup_not_locked": "B1", "reasoning_leak": "B1", "untraced_figure": "B1", "withdrawn_product": "B1",
