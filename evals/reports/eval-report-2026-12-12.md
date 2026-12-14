@@ -612,16 +612,17 @@ The walkthrough in `docs/demo-script.md` was then run once on the live site in a
 Deepak Verma (persona P18) with a fresh mobile: discovery, plan cards, a product question with its source chip,
 cover picker at 75 lakh, OTP, the four form steps, PAN and salary slip uploads, the "will it surely be approved"
 question, confirm, then the portal (case file, documents, proposal PDF, AI brief, approve) and the Hindi decision
-in the chat about 10 seconds later. It completed end to end; one step needed a typed "show the card again". What it found:
+in the chat about 10 seconds later. It completed end to end; one step needed a typed "show the card again". What it found, all fixed the same day (PR 69) and re-run live:
 
 | Found | Fixed |
 |---|---|
 | After the guardrail question the review card greyed out and Disha said "tick the declaration and tap Confirm", leaving the customer stuck. The re-show guard did not know the Hindi wording | Guard now treats "कन्फर्म टैप करें", "घोषणा पर टिक" and the Hinglish forms as pointing at a card, so the card is shown again |
 | Short English status lines ("Continuing.", "Awaiting answer.") after Hindi replies, in 3 of the first 4 turns | Dropped as model notes in every language |
 | The neutral "underwriters decide" line repeated what the kept reply already said | Not added when the reply already names the underwriter |
-| Plan cards grey out once another message is sent, so the script's "ask a question, then tap Choose" no longer works | Script: type the choice, or tap Choose before asking |
-| The portal queue sorts past-SLA cases first, so a new clean case is not at the top | Script: search by application id |
-| Disha never asked about existing cover, and the form's "0" was stored as blank (the AI brief asked about it) | Open |
+| Plan cards and the review card greyed out as soon as the customer typed anything, so "ask a question, then tap Choose" failed | A card now stays usable until a newer card replaces it; `submit_application` shows the review card again when the old one went inactive |
+| The portal queue sorted past-SLA cases first, so a new case sat at the bottom | Unassigned cases from the last hour come first |
+| Disha never asked about existing cover, and the form's "0" was stored as blank (the AI brief asked about it) | Existing cover is a required fact before plans when a family depends on the customer; a typed 0 is kept |
+| The portal showed form choices in Hindi (पुरुष, वेतनभोगी) | Choice answers go to underwriting in English; names and typed text stay as written |
 
 Credit: about 20 Disha turns, 2 extractions and 1 brief, roughly Rs 30 by estimate.
 

@@ -17,12 +17,15 @@ type Props = {
   lang: Lang;
   sid: string;
   isLast: boolean;
+  /** This message holds the newest card, so its cards stay usable even after later text-only turns. */
+  cardsLive?: boolean;
   answered: Record<string, string>;
   onAnswer: (turn: UserTurn, label: string) => void;
   onRetry: (turn: UserTurn) => void;
 };
 
-export function MessageView({ m, lang, sid, isLast, answered, onAnswer, onRetry }: Props) {
+export function MessageView({ m, lang, sid, isLast, cardsLive, answered, onAnswer, onRetry }: Props) {
+  const live = isLast || !!cardsLive;
   if (m.role === "user") {
     return (
       <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 30 }} className="flex justify-end">
@@ -49,11 +52,12 @@ export function MessageView({ m, lang, sid, isLast, answered, onAnswer, onRetry 
         <SourceChips sources={m.sources} lang={lang} />
         {/* An answered widget disappears: the user's own bubble already shows what they picked. */}
         {/* Cards come after the reply: while the turn streams they wait, so quick replies never show above the text.
-            Quick replies from an earlier turn vanish once a newer message is on screen; other earlier cards stay
-            visible but greyed and untappable (the status tracker keeps its PDF link). */}
+            Quick replies from an earlier turn vanish once a newer message is on screen. Other cards stay usable until a
+            newer card replaces them, then stay visible but greyed and untappable (the status tracker keeps its PDF
+            link). */}
         {!m.streaming && m.widgets.filter((w) => !answered[w.id] && (isLast || w.kind !== "chips")).map((w) => (
-          <div key={w.id} className={cn("mt-3", !isLast && w.kind !== "tracker" && "pointer-events-none select-none opacity-55 grayscale-[30%]")} aria-disabled={!isLast || undefined}>
-            <WidgetView widget={w} lang={lang} sid={sid} active={isLast} onAnswer={onAnswer} />
+          <div key={w.id} className={cn("mt-3", !live && w.kind !== "tracker" && "pointer-events-none select-none opacity-55 grayscale-[30%]")} aria-disabled={!live || undefined}>
+            <WidgetView widget={w} lang={lang} sid={sid} active={live} onAnswer={onAnswer} />
           </div>
         ))}
         {m.error && (

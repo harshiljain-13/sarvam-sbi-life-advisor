@@ -138,9 +138,13 @@ def test_queue_kpis_and_detail_shape(client, uw):
     assert k["waiting"] > 0 and "agreement_rate" in k
     rows = client.get("/v1/staff/queue", headers=uw).json()["rows"]
     assert rows and rows[0]["engine_verdict"] in ("approve", "refer", "decline")
-    d = client.get(f"/v1/staff/applications/{rows[0]['id']}", headers=uw).json()
+    # Cases that arrived in the last hour and are unassigned come first, newest first.
+    flags = [r["just_arrived"] for r in rows]
+    assert flags == sorted(flags, reverse=True)
+    seeded = next(r for r in rows if not r["just_arrived"])
+    d = client.get(f"/v1/staff/applications/{seeded['id']}", headers=uw).json()
     assert d["assessment"]["trace"] and d["transcript"] and d["documents"]
-    pdf = client.get(f"/v1/staff/applications/{rows[0]['id']}/pdf", headers=uw)
+    pdf = client.get(f"/v1/staff/applications/{seeded['id']}/pdf", headers=uw)
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
 
 
@@ -206,3 +210,13 @@ def test_confirm_needs_tap_evidence_and_records_it_in_the_audit_log(client):
         ev = db.query(AuditEvent).filter_by(entity_id=app_id, event_type="application.confirmed").one()
         assert ev.meta["consent"]["token_hash"] == "a1b2c3d4e5f60718"
         assert ev.meta["consent"]["draft_version"] == version
+
+
+def test_a_new_case_is_at_the_top_of_the_queue(client, uw):
+    # Seeded past-SLA cases used to sort above a case submitted a minute ago (demo rehearsal, 14 Dec).
+    from .conftest import new_application, submit
+    app_id, version = new_application(client, mobile="9000000301", session_id="sess-new-top")
+    submit(client, app_id, version, "9000000301")
+    rows = client.get("/v1/staff/queue", headers=uw).json()["rows"]
+    assert rows[0]["id"] == app_id and rows[0]["just_arrived"] is True
+    assert any(r["sla_breached"] for r in rows[1:])

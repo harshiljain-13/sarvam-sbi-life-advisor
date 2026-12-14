@@ -95,7 +95,7 @@ export function QueueView({ mine = false }: { mine?: boolean }) {
       <div className="head">
         <div>
           <h1 className="t">{mine ? "My cases" : "Work queue"}</h1>
-          <p className="sub">{mine ? `Cases assigned to ${user?.name.split(" ")[0]}, past SLA first.` : "Past SLA first, then the engine's most serious outcome."}</p>
+          <p className="sub">{mine ? `Cases assigned to ${user?.name.split(" ")[0]}, past SLA first.` : "Cases from the last hour first, then past SLA, then the engine's most serious outcome."}</p>
         </div>
         <label className="search">
           <Search className="size-4" aria-hidden />

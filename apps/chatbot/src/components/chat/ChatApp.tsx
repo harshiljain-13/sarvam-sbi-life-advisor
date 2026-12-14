@@ -12,12 +12,14 @@ import { DishaAvatar } from "../avatar/DishaAvatar";
 import { LANGS, t } from "@/lib/i18n";
 import type { UserTurn } from "@/lib/types";
 import { cn } from "@/lib/format";
+import { liveCardIndex } from "@/lib/live-cards";
 
 type Props = { variant?: "page" | "panel"; onClose?: () => void; initialTopic?: string | null };
 
 export function ChatApp({ variant = "page", onClose, initialTopic }: Props) {
   const chat = useChat();
   const { messages, send, busy, lang, changeLang, mood, setMood, answered, sid, reset } = chat;
+  const liveIdx = liveCardIndex(messages);
   const [langOpen, setLangOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -106,7 +108,7 @@ export function ChatApp({ variant = "page", onClose, initialTopic }: Props) {
         ) : (
           <div className={cn("space-y-5 px-4 py-5", !panel && "mx-auto max-w-2xl")}>
             {messages.map((m, i) => (
-              <MessageView key={m.id} m={m} lang={lang} sid={sid} isLast={i === messages.length - 1} answered={answered} onAnswer={answer} onRetry={(turn) => send(turn, { silent: true })} />
+              <MessageView key={m.id} m={m} lang={lang} sid={sid} isLast={i === messages.length - 1} cardsLive={i === liveIdx} answered={answered} onAnswer={answer} onRetry={(turn) => send(turn, { silent: true })} />
             ))}
           </div>
         )}

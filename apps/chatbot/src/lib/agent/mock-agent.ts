@@ -713,12 +713,37 @@ export function formSteps(lang: Lang, s: Session): { title: string; fields: Form
   ];
 }
 
+// Choice answers (gender, occupation, nominee relation, conditions, alcohol...) are stored as the label the customer
+// tapped, in their language. The application sent to underwriting carries them in English, so the portal and the
+// proposal form read the same for every underwriter; names and free text stay as typed (demo rehearsal, 14 Dec).
+export function englishChoices(s: Session, fields: Record<string, string>): Record<string, string> {
+  const en = formSteps("en", s).flatMap((st) => st.fields);
+  const toEn = new Map<string, Map<string, string>>();
+  for (const l of ["en", "hi", "hinglish", "mr", "ta"] as Lang[]) {
+    formSteps(l, s).flatMap((st) => st.fields).forEach((fl, i) => {
+      const target = en[i];
+      if (!fl.options || !target?.options || target.key !== fl.key) return;
+      const m = toEn.get(fl.key) ?? new Map<string, string>();
+      fl.options.forEach((o, j) => { if (target.options![j]) m.set(o.trim().toLowerCase(), target.options![j]); });
+      toEn.set(fl.key, m);
+    });
+  }
+  const out = { ...fields };
+  for (const [key, m] of toEn) {
+    const v = out[key];
+    if (typeof v !== "string" || !v) continue;
+    out[key] = v.split(",").map((x) => m.get(x.trim().toLowerCase()) ?? x.trim()).join(", ");
+  }
+  return out;
+}
+
 export async function* collect(s: Session, lang: Lang, data: Record<string, unknown>, fresh = false, quiet = false): AsyncGenerator<Out> {
   const tr = (en: string, hi: string, hinglish: string, mr?: string, ta?: string) => T(lang, { en, hi, hinglish, mr, ta });
   const steps = formSteps(lang, s);
   if (data.form) {
     const form = data.form as Record<string, string>;
     Object.assign(s.draft.fields, form);
+    if (typeof form.existingCover === "string" && /^\d+$/.test(form.existingCover)) s.existingCover = Number(form.existingCover);
     if (typeof form.tobacco === "string" && form.tobacco) {
       const smoker = YES_WORDS.has(form.tobacco.trim().toLowerCase());
       if (smoker !== s.smoker) repriceDraft(s, smoker);
@@ -955,7 +980,7 @@ export async function* submitDraft(s: Session, lang: Lang): AsyncGenerator<Out, 
       app = await submitApplication({
         mobile: s.mobile!, lang, sessionId: s.id, productId: p.id, cover: s.draft.cover ?? 0, term: s.draft.term ?? 0,
         premium: s.draft.premium ?? 0, riders: s.draft.riders,
-        fields: { ...s.draft.fields, dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
+        fields: { ...englishChoices(s, s.draft.fields), dob: s.draft.fields.dob || s.dob || "", tobacco: s.smoker ? "yes" : "no" },
         docs: s.docs,
         clientRef: `${s.id}:v${s.draft.version}`.slice(0, 120),
         consent: {

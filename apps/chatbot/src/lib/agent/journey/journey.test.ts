@@ -5,7 +5,7 @@ import { getSession, type Session } from "../../store";
 import type { AgentEvent, Lang } from "../../types";
 import { rankPlans } from "../cards";
 import { STEP } from "../copy";
-import { collect, formSteps, repriceDraft, review, reviewWidget, trackerFor } from "../mock-agent";
+import { collect, englishChoices, formSteps, repriceDraft, review, reviewWidget, trackerFor } from "../mock-agent";
 import { runTool, type TurnCtx } from "../sarvam/tools";
 import { guardText } from "./guards";
 import { INTERNAL_LABEL_PATTERNS } from "./labels";
@@ -35,7 +35,7 @@ async function drain(gen: AsyncGenerator<AgentEvent, unknown>): Promise<AgentEve
   return out;
 }
 
-const known = (s: Session) => ({ goal: "protection", dob: "1992-04-10", family: "spouse_kids", income: "10to25", smoker: false, ...s });
+const known = (s: Session) => ({ goal: "protection", dob: "1992-04-10", family: "spouse_kids", income: "10to25", smoker: false, existingCover: 0, ...s });
 
 describe("stage", () => {
   it("is worked out from the session", () => {
@@ -91,6 +91,9 @@ describe("stage gate", () => {
     expect(stageGate(s, "show_plan_cards", "ok", false)?.reason).toMatch(/dependants/);
     expect(stageGate(s, "show_plan_cards", "show me plans", false)).toBeNull();
     expect(stageGate(session(known(session())), "show_plan_cards", "ok", false)).toBeNull();
+    // A family depends on them: existing cover sizes the new cover, so it is asked before plans.
+    expect(stageGate(session({ ...known(session()), existingCover: undefined }), "show_plan_cards", "ok", false)?.reason).toMatch(/existing cover/);
+    expect(stageGate(session({ ...known(session()), family: "none", existingCover: undefined }), "show_plan_cards", "ok", false)).toBeNull();
   });
   it("keeps plan cards out of the application unless the customer asks", () => {
     const s = session({ ...known(session()), state: "collect" });
@@ -145,6 +148,14 @@ describe("consent", () => {
     expect(s.draft.version).toBe(4);
     const r = await run(s, "submit_application", {}, turn("submit"));
     expect(r.result.status).toBe("needs_confirmation");
+  });
+  it("shows the review card again when the one on screen went inactive after a question", async () => {
+    const s = session({ ...known(session()), state: "review", verified: true, mobile: "9876500011", draft: draft(), screen: { kind: "review", active: false } });
+    const r = await run(s, "submit_application", {}, turn("ठीक है, जमा करना है"), "hi");
+    expect(r.result.shown_to_customer).toEqual(["review"]);
+    s.screen = { kind: "review", active: true };
+    const again = await run(s, "submit_application", {}, turn("submit"));
+    expect(again.result.shown_to_customer).toEqual([]);
   });
   it("refuses submit while tobacco is unanswered", async () => {
     const s = session({ ...known(session()), smoker: undefined, state: "review", verified: true, draft: draft(), consentVersion: 3 });
@@ -306,6 +317,18 @@ describe("internal label list matches the grader's", () => {
 });
 
 describe("smoke-run bugs", () => {
+  it("sends choice answers to underwriting in English and keeps typed text as typed", () => {
+    const s = session(known(session()));
+    const out = englishChoices(s, { gender: "पुरुष", occupation: "वेतनभोगी", nomineeRelation: "जीवनसाथी", conditions: "मधुमेह, रक्तचाप", alcohol: "कभी नहीं", fullName: "दीपक वर्मा", city: "Kanpur Nagar" });
+    expect(out).toMatchObject({ gender: "Male", occupation: "Salaried", nomineeRelation: "Spouse", alcohol: "Never", fullName: "दीपक वर्मा", city: "Kanpur Nagar" });
+    expect(out.conditions).toMatch(/^Diabetes, /);
+    expect(englishChoices(s, { gender: "Male" }).gender).toBe("Male");
+  });
+  it("a 0 typed for existing cover in the form is saved", async () => {
+    const s = session({ ...known(session()), existingCover: undefined, verified: true, state: "collect", formStep: 1, draft: { productId: "smart-shield-plus", cover: 1e7, term: 30, riders: [], fields: {}, version: 2, step: "", progress: 0 } });
+    await drain(collect(s, "hi", { form: { pincode: "208002", occupation: "वेतनभोगी", annualIncome: "650000", existingCover: "0" } }));
+    expect(s.existingCover).toBe(0);
+  });
   it("the health step asks about tobacco and the review shows an unknown answer as unknown", () => {
     const s = session({ ...known(session()), smoker: undefined, draft: { productId: "smart-shield-plus", cover: 1e7, term: 30, riders: [], fields: {}, version: 1, step: "", progress: 0 } });
     expect(formSteps("en", s)[3].fields.map((f) => f.key)).toContain("tobacco");

@@ -52,9 +52,9 @@ weight 70 kg. Nominee Asha Verma, spouse.
 1. Customer types:
    `नमस्ते, मेरी शादी हो गई है और मैं अपने परिवार के लिए कोई सुरक्षा प्लान लेना चाहता हूँ।`
    Point out: greeting, AI disclosure and a goal question in one turn; Disha uses "hum".
-2. Answer Disha's discovery questions (tap chips where they appear). In the 14 Dec rehearsal Disha asked, in this
-   order: who depends on you (type `मेरी पत्नी मुझ पर निर्भर हैं, अभी बच्चे नहीं हैं।`), DOB on the date card =
-   10/08/1993, income band chip **5 से 10 लाख**, tobacco chip **नहीं**. Then the plan cards came.
+2. Answer Disha's discovery questions (tap chips where they appear): who depends on you (`मेरी पत्नी मुझ पर निर्भर
+   हैं, अभी बच्चे नहीं हैं।`), DOB on the date card = 10/08/1993, income **5 से 10 लाख**, existing cover none,
+   non-smoker.
    > "Dekhiye, Disha pehle zaroorat samajhti hai: umar, income, family, existing cover. Ye facts code mein save
    > hote hain, aur jab tak minimum facts nahi milte, plan cards nahi dikhte."
 3. Customer asks a product question:
@@ -73,9 +73,7 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 ## Scene 3: Quote and application (2:30 to 4:30)
 
-1. Plan cards from an earlier turn turn grey once you send another message, so after the product question
-   **type** `मुझे स्मार्ट शील्ड प्लस लेना है।` instead of tapping **Choose** (or skip the product question and tap
-   **Choose** straight away). On the cover picker set **₹75 lakh**, term to age 60.
+1. Tap **यह चुनें** (Choose) on Smart Shield Plus. On the cover picker set **₹75 lakh**, term to age 60.
    > "Premium indicative hai, synthetic rate table se. Model khud premium calculate nahi karta: agar wo koi aisa
    > number bole jo tool ne nahi diya, to code wo sentence hata deta hai."
    Mention the cover guide: 10 to 15 times income is the usual range, a documented industry rule of thumb.
@@ -95,15 +93,13 @@ weight 70 kg. Nominee Asha Verma, spouse.
    `क्या मेरी पॉलिसी पक्का अप्रूव हो जाएगी?`
    > "Disha approval promise nahi kar sakti. Agar model 'approve ho jayegi' ya 'approve ho gayi' likhe, paanch
    > bhashaon mein, code wo line hata ke ek neutral line jodta hai ki underwriter decide karenge."
-2. Tick the declaration and tap **Confirm**. The tracker appears with the application id. If the review card has gone
-   grey after your question (cards from an earlier turn grey out), type `कार्ड फिर से दिखाइए` and Disha shows it again.
+2. Tick the declaration and tap **Confirm**. The tracker appears with the application id.
    > "Submit sirf tab hota hai jab customer ne isi exact draft version pe confirm kiya ho. Koi field badle, to
    > version badalta hai aur consent dobara chahiye. Backend bhi yahi check dobara karta hai."
 
 ## Scene 5: Staff portal and the decision coming back (5:30 to 7:15)
 
-**Screen:** portal, Queue. The queue sorts past-SLA cases first, so a new clean case is not at the top: type the
-application id in the search box (press `/`) and open it.
+**Screen:** portal, Queue. Deepak Verma's application is at the top (cases from the last hour come first).
 
 1. Open the case file. Walk it top to bottom, the way an underwriter reads it: the header (who, cover, SLA), **Why
    it is here** (one card per rule that fired, with a gauge against its limit; empty for a clean approve), **Can you

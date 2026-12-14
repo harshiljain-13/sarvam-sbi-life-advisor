@@ -46,6 +46,9 @@ export function missingFacts(s: Session): Fact[] {
   if (s.goal === "protection" && !s.family) out.push("dependants");
   if (!s.dob) out.push("date_of_birth");
   if (!s.income) out.push("income_band");
+  // Cover is sized as 10 to 15 times income minus the cover they already hold, so a family plan needs it known.
+  // Demo rehearsal 14 Dec: Disha assumed "no existing cover" without asking.
+  if (s.goal === "protection" && s.family && s.family !== "none" && s.existingCover === undefined) out.push("existing_cover");
   if (s.goal && MARKET_LINKED_GOALS.has(s.goal)) {
     if (!s.riskAppetite) out.push("risk_appetite");
     if (s.horizonYears === undefined) out.push("horizon_years");
