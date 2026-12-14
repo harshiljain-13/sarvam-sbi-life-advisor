@@ -81,6 +81,7 @@ export type FormField = {
   optional?: boolean;
   error?: string; // shown when the value fails validation
   echo?: "plain" | "mask"; // include in the one-line summary bubble after Continue
+  echoLabel?: string; // short label shown before the value in that bubble ("Tobacco: No"), for answers that mean nothing alone
   showIf?: { key: string; minor?: boolean; includes?: string };
 };
 
