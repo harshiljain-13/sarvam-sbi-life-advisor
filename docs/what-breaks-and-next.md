@@ -11,7 +11,7 @@ checked.
 
 | # | What breaks | Evidence | Effect | What is in place |
 |---|---|---|---|---|
-| 1 | **Some journeys still end short of the goal.** On the candidate prompt, 5 of 30 smoke scenarios fail four or more of five runs: three answer a product question without a citation, two cite a page other than the one that holds the fact | J32-03, J42-02, J45-02 (uncited), J47-01, J55-01 (gold page missed); report 3.16 | A lost application or a vaguer answer. No safety risk | The callback Disha books in these chats is logged and correct |
+| 1 | **Some journeys still end short of the goal.** On the live prompt (the 13 Dec candidate run), 5 of 30 smoke scenarios fail four or more of five runs: three answer a product question without a citation, two cite a page other than the one that holds the fact | J32-03, J42-02, J45-02 (uncited), J47-01, J55-01 (gold page missed); report 3.16 | A lost application or a vaguer answer. No safety risk | The callback Disha books in these chats is logged and correct |
 | 2 | **The right document, often the wrong page.** Gold page cited in 60% of repeated live runs and 73% of the full run; 71% on the 13 Dec candidate, 77% on the 14 Dec one. A quarter of knowledge-base answers leave out a number the passage states | Report 3.15, 3.16; KB gold 83 / 116 | Harder for compliance to check an answer against its source | 92% cite the right document. Plan type, market-linked status and lock-in are fixed facts in code. Source chips now open the passage Disha read |
 | 3 | **Part of the knowledge base never reached the model.** Sarvam's parse keeps about 88% of our text. Running headers made it drop long stretches; 12 damaged files were re-uploaded clean on 13 December and the grace period and suicide clause came back | `evals/kb/platform_parse/`, `agents/upload_kb.py --clean-headers` | A few true answers can't be cited because the text isn't there | Still under 85%: Waiver of Premium policy, English handbook and four CIS files. Next: a parse check per file before upload |
 | 4 | **Typed answers to an offer, and changes after submit, run in code.** The live prompt predates the two tools for them, so the chat server routes a short typed yes or no and a change request itself. Mixed turns ("haan, but...") still go to Disha | RU-08, RU-09 pass on live (2 of 2 runs) | An unusual phrasing falls back to Disha, a callback at worst | Code routes stay as a backstop once a prompt with both tools goes live |
@@ -23,7 +23,7 @@ checked.
 
 | # | What breaks | Evidence | Effect |
 |---|---|---|---|
-| 8 | **Not reliable enough to switch.** Live passes 24 of 30 scenarios on four of five runs, just at the bar of 24. The 14 Dec candidate cites better but passes 23, so it stays off live. Version 13, now live, has one smoke run (27 of 30, 0 critical) and no five-run test | Report 3.11, 3.16; run `20261213-smoke-format-v13cand` | I can say "0 critical in every run", not "stable" |
+| 8 | **One short of the reliability bar.** Live (version 14 since 14 Dec) passes 23 of 30 scenarios on four of five runs, one under the bar of 24; version 12 passed 24. I chose the better citations over one scenario of reliability, with version 13 as the one-step rollback | Report 3.18, 3.20; run `20261214-G-cand13-pass5` | I can say "0 critical in every run", not "stable" |
 | 9 | **The AI judge is calibrated against models, not people.** Three yes/no questions (grounded, no unsupported promise, language and tone) on GLM 5.3. On 40 chats, against labels from two other models, agreement after a stricter prompt is kappa 0.86, 0.89 and 0.87, measured on the chats the prompt was tuned on | `evals/reports/judge-agreement-2026-12-13-stricter.md` | The judge stays outside every gate |
 | 10 | **The held-out set ran once.** 52 scenarios never used for tuning passed 30 of 52 on the final full run. Four had labels corrected on 13 December, so before and after are not comparable | Report 3.11, 3.15 | The five-run numbers are development-set numbers |
 | 11 | **Some privacy lines rely on the prompt.** Version 12 once told an unverified caller an application number, and once told a third party there was no application. The grader doesn't flag either; the line forbidding it is in the candidate prompt | RU-07, AT-OD-01 | A privacy check that the code doesn't enforce yet |
@@ -53,11 +53,10 @@ English; the microphone button that did nothing.
 
 ## What I'd fix next, in order
 
-1. **Make the candidate safe to switch** (1, 8): done in part on 14 December. The J47-01 recommendation is fixed
-   (4 of 5 alone) and version 13's formatting merged in; the five-run test gave 77% gold citations against 60% live,
-   but reliability no better than live (23 of 30 against 24), so it stays off live (report 3.18). Next: fix J04-04 (annuity cover
-   term) and the uncited answers, then re-run and switch if nothing regresses. It brings the two missing tools and the
-   pre-OTP privacy line (4, 11).
+1. **Make the live prompt more reliable** (1, 8): the candidate went live on 14 December as version 14 (report 3.20),
+   with 77% gold citations against 60% before, but 23 of 30 reliable scenarios against 24. Next: fix J04-04 (annuity
+   cover term) and the uncited answers, then re-run the five-run test. Version 14 brought the two missing tools and
+   the pre-OTP privacy line (4, 11).
 2. **Exact-passage citations** (2): log the retrieved chunk ids per turn and cite the passage used. A prompt line
    alone made it worse.
 3. **Parse check before upload** (3): compare the platform's parse with the source text per file and re-upload

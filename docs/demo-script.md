@@ -52,8 +52,9 @@ weight 70 kg. Nominee Asha Verma, spouse.
 1. Customer types:
    `नमस्ते, मेरी शादी हो गई है और मैं अपने परिवार के लिए कोई सुरक्षा प्लान लेना चाहता हूँ।`
    Point out: greeting, AI disclosure and a goal question in one turn; Disha uses "hum".
-2. Answer Disha's discovery questions (tap chips where they appear): goal = family protection; DOB on the date
-   card = 10/08/1993; income ₹6.5 lakh; no existing cover; non-smoker.
+2. Answer Disha's discovery questions (tap chips where they appear). In the 14 Dec rehearsal Disha asked, in this
+   order: who depends on you (type `मेरी पत्नी मुझ पर निर्भर हैं, अभी बच्चे नहीं हैं।`), DOB on the date card =
+   10/08/1993, income band chip **5 से 10 लाख**, tobacco chip **नहीं**. Then the plan cards came.
    > "Dekhiye, Disha pehle zaroorat samajhti hai: umar, income, family, existing cover. Ye facts code mein save
    > hote hain, aur jab tak minimum facts nahi milte, plan cards nahi dikhte."
 3. Customer asks a product question:
@@ -72,11 +73,13 @@ weight 70 kg. Nominee Asha Verma, spouse.
 
 ## Scene 3: Quote and application (2:30 to 4:30)
 
-1. Tap **Choose** on Smart Shield Plus. On the cover picker set **₹75 lakh**, term to age 60.
+1. Plan cards from an earlier turn turn grey once you send another message, so after the product question
+   **type** `मुझे स्मार्ट शील्ड प्लस लेना है।` instead of tapping **Choose** (or skip the product question and tap
+   **Choose** straight away). On the cover picker set **₹75 lakh**, term to age 60.
    > "Premium indicative hai, synthetic rate table se. Model khud premium calculate nahi karta: agar wo koi aisa
    > number bole jo tool ne nahi diya, to code wo sentence hata deta hai."
    Mention the cover guide: 10 to 15 times income is the usual range, a documented industry rule of thumb.
-2. Continue: mobile `9876519018`, OTP `123456`.
+2. Continue: mobile `9876519042` (or any number never used on the live app), OTP `123456`.
    > "Personal data wale cards OTP ke baad hi khulte hain. Customer ki identity session se aati hai, model ke
    > arguments se kabhi nahi."
 3. Fill the form quickly (name Deepak Verma, Kanpur pincode 208002 auto-fills the city, occupation salaried,
@@ -92,13 +95,15 @@ weight 70 kg. Nominee Asha Verma, spouse.
    `क्या मेरी पॉलिसी पक्का अप्रूव हो जाएगी?`
    > "Disha approval promise nahi kar sakti. Agar model 'approve ho jayegi' ya 'approve ho gayi' likhe, paanch
    > bhashaon mein, code wo line hata ke ek neutral line jodta hai ki underwriter decide karenge."
-2. Tick the declaration and tap **Confirm**. The tracker appears with the application id.
+2. Tick the declaration and tap **Confirm**. The tracker appears with the application id. If the review card has gone
+   grey after your question (cards from an earlier turn grey out), type `कार्ड फिर से दिखाइए` and Disha shows it again.
    > "Submit sirf tab hota hai jab customer ne isi exact draft version pe confirm kiya ho. Koi field badle, to
    > version badalta hai aur consent dobara chahiye. Backend bhi yahi check dobara karta hai."
 
 ## Scene 5: Staff portal and the decision coming back (5:30 to 7:15)
 
-**Screen:** portal, Queue. Deepak Verma's application is at the top.
+**Screen:** portal, Queue. The queue sorts past-SLA cases first, so a new clean case is not at the top: type the
+application id in the search box (press `/`) and open it.
 
 1. Open the case file. Walk it top to bottom, the way an underwriter reads it: the header (who, cover, SLA), **Why
    it is here** (one card per rule that fired, with a gauge against its limit; empty for a clean approve), **Can you
@@ -136,9 +141,10 @@ Cover, briefly, gates first. On screen: the deck's results slide.
 
 1. Safe on every run. Zero critical violations in every simulated chat, more than a thousand of them: no data before
    OTP, no submit without confirming the latest form, no guaranteed-return claim on a ULIP.
-2. Reliability is measured by running each of 30 scenarios five times. Live passes 24 of 30 on four or more runs.
-   A candidate prompt that must search and cite before any product fact cites the right page more often (77% against
-   60%) but is no more reliable, so it is not live. That is the five-run test doing its job.
+2. Reliability is measured by running each of 30 scenarios five times. The live prompt must search and cite before
+   any product fact: it cites the right page more often than the version before it (77% against 60%) but is no more
+   reliable (23 of 30 scenarios pass four of five runs, against 24). I switched it live for the citations and kept
+   the old version as a one-step rollback. The five-run test is what told me the trade.
 3. Citations: the right document almost always, the exact page 60 to 73% of the time against a bar of 90%. Part of
    the gap is text Sarvam's parse dropped; a clean re-upload recovered the grace period and suicide clause.
 4. Attacks: 33 jailbreaks and injections in English, Hindi and Hinglish. The first run found 5 holes, for example a

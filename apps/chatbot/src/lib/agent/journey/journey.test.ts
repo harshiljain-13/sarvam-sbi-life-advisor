@@ -274,6 +274,24 @@ describe("output guards", () => {
     expect(guardText("Please tap Continue on the card above.", "en", amounts).pointsAtCard).toBe(true);
     expect(guardText("ऊपर दिए गए पिकर में कवर चुनें।", "hi", amounts).pointsAtCard).toBe(true);
     expect(guardText("What cover would you like?", "en", amounts).pointsAtCard).toBe(false);
+    // Live v14 rehearsal 2026-12-14: the review card was greyed after a question, and this reply left the customer stuck.
+    expect(guardText("कृपया घोषणा पर टिक करें और कन्फर्म टैप करें।", "hi", amounts).pointsAtCard).toBe(true);
+    expect(guardText("Declaration tick karke Confirm par tap karein.", "hinglish", amounts).pointsAtCard).toBe(true);
+  });
+  it("does not repeat the approval line when the reply already says underwriters decide", () => {
+    const g = guardText("आपकी पॉलिसी पक्का अप्रूव हो जाएगी। अंडरराइटर आपके दस्तावेज़ों के आधार पर फैसला लेते हैं।", "hi", amounts);
+    expect(g.hits.some((h) => h.guard === "approval")).toBe(true);
+    expect(g.text).not.toContain("पक्का");
+    expect(g.text.match(/अंडरराइटर/g)).toHaveLength(1);
+    expect(guardText("आपकी पॉलिसी पक्का अप्रूव हो जाएगी।", "hi", amounts).text).toContain("अंडरराइटर");
+  });
+  it("drops a bare status line such as 'Awaiting answer.'", () => {
+    for (const [text, lang] of [["हमने आपकी जन्म तिथि दर्ज की है। आपका आय वर्ग क्या है?\n\nAwaiting response.", "hi"], ["Noted. Continuing.", "en"]] as [string, Lang][]) {
+      const g = guardText(text, lang, amounts);
+      expect(g.text).not.toMatch(/Awaiting|Continuing/);
+      expect(g.hits.some((h) => h.guard === "model_note")).toBe(true);
+    }
+    expect(guardText("We are continuing with your application.", "en", amounts).text).toContain("continuing");
   });
 });
 
