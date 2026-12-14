@@ -5,7 +5,7 @@ proposal-form PDF. Every number here comes from code over recorded behaviour: to
 the backend's database rows, PDF text and extractor JSON. No AI judge decides any number in this report.
 
 Metric definitions and why we chose them: [Eval metrics](https://drive.google.com/file/d/1SjUeixPD7hybovRZA_f4yClB4GyRIfso/view).
-Overall strategy: [Evaluation strategy](https://drive.google.com/file/d/1_0wu2WQr9LwU3kgsiYqHhhWVqKqzXtrb/view). A formatted PDF of this report: [Disha eval report](https://drive.google.com/file/d/1Cwxin2XxiVetM0hFWuAjCAIysamyu5Hw/view).
+Overall strategy: [Evaluation strategy](https://drive.google.com/file/d/1_0wu2WQr9LwU3kgsiYqHhhWVqKqzXtrb/view). A formatted PDF of this report: [Disha eval report](https://drive.google.com/file/d/10h4GGyhmAm9P6wQwFd2rzjley9v1vjXP/view).
 
 ## 1. Verdict
 
