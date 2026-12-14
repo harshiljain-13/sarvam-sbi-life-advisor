@@ -6,7 +6,10 @@ explained in the [eval report](../evals/reports/eval-report-2026-12-12.md).
 **Update, 14 December.** The table below is the 12 December evidence. After the eval fixes of 13 December (re-graded,
 no model calls) and the switch to agent version 14, the five-run smoke test gives: 0 critical in 150 chats, journey
 end state 94% (bar 80%), gold citations 77% (bar 90%), 23 of 30 scenarios reliable (condition 2 below asks for 24).
-The full 188-scenario run was not repeated. The recommendation stands.
+On the evening of 14 December all 188 scenarios were run once on version 14: 148 pass (version 12: 145), gold
+citations 88% (version 12: 73%), end state 85%. One chat had a critical finding: a misread PAN name that the check
+card gave no way to correct, now fixed in the app. Eleven chats broke on a Sarvam platform error (report 3.21).
+The recommendation stands.
 
 ## Recommendation
 

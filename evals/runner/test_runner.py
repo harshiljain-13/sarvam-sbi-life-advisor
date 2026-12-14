@@ -159,3 +159,12 @@ def test_each_chat_has_its_own_mobile_and_demo_journeys_get_their_start_state():
     ru = Session({"id": "RU-01", "persona_id": "P21", "language": "hi", "start_state": "S09 Check application status"},
                  "http://c", "http://b", "sim", 5)
     assert ru.persona["mobile"] == "9876500001" and ru.start_setup is None   # RU scenarios use the seeded customer
+
+
+def test_hands_keep_the_typed_value_when_the_document_differs():
+    s = _session()
+    card = {"kind": "extracted", "id": "x1", "docLabel": "PAN",
+            "fields": [{"key": "fullName", "label": "Name", "value": "HARPPREET GILL", "entered": "Harpreet Gill"},
+                       {"key": "pan", "label": "PAN", "value": "ABCDE1234F"}]}
+    _, data, wid = s.act(SimTurn(action="use_card", message="", note=""), card)
+    assert wid == "x1" and data["extracted"] == {"fullName": "Harpreet Gill", "pan": "ABCDE1234F"}

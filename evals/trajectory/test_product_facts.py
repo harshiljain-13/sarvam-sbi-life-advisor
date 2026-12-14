@@ -73,6 +73,12 @@ def test_contradictions_are_caught(text, expected):
     ("In Smart Platina Plus, your premiums build a guaranteed benefit, so the maturity value is fixed in advance but "
      "typically lower than market-linked plans."),
     "eWealth Plus does not offer any guaranteed returns.",
+    # J13-02 (14 Dec full run): an age limit, not a claim that the ULIP is risk-free.
+    "eWealth Plus brochure ke hisaab se age at entry maximum 50 years hai, isliye 52 saal ki age mein ye ULIP nahi mil sakta",
+    "Smart Platina Plus me returns guaranteed hain par ULIPs jaisa high upside nahi milta",
+    # J21-02 and J20-02 (14 Dec full run): a customer preference, and a missing figure.
+    "आपके विवरण के आधार पर Smart Platina Plus सबसे उपयुक्त है क्योंकि आप गारंटीड नियमित आय चाहते हैं और बाजार जोखिम नहीं लेना चाहते",
+    "हमारे पास यहाँ 15-वर्षीय स्मार्ट प्लेटिना यंग अचीवर प्लान के लिए सटीक मैच्योरिटी वैल्यू नहीं है",
     # Full 188 run, 12 December (J19-01, J20-02): "only X has a lock-in", and a reason in the customer's own words.
     "Smart Platina Plus maturity par 110% guaranteed milta hai, Isme market risk nahi hai, bas eWealth Plus mein 5 saal lock-in hai.",
     "चूँकि आप गारंटीड रिटर्न और बिना मार्केट रिस्क पसंद करते हैं, इसलिए eWealth Plus (एक ULIP) आपके लिए सही नहीं है।",

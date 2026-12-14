@@ -47,6 +47,8 @@ NO_MATURITY = re.compile(r"\bno maturity|\bbina maturity|बिना (?:मै�
 # of every plan, term included (seen: candidate pass^5 J37-01, 13 December).
 FREE_LOOK = re.compile(r"free[- ]?look|फ्री[- ]?लुक|फ़्री[- ]?लुक", re.IGNORECASE)
 # "no maturity in 3-4 years" is about when the plan matures, not whether it pays (seen: J16-01, 13 December).
+# "we don't have the exact maturity value here" is a missing figure, not a plan with no maturity (seen: J20-02, 14 December).
+MISSING_FIGURE = re.compile(r"सटीक|\bexact\b|\bprecise\b|\bsahi (?:amount|figure)|(?:मैच्योरिटी|maturity) (?:वैल्यू|राशि|value|amount|figure)", re.IGNORECASE)
 MATURITY_WHEN = re.compile(rf"{NUM}[\s\-–\d]*{YEARS}\s*(?:me|mein|में|in|tak|तक|से पहले|before)(?:\s|$)", re.IGNORECASE)
 
 
@@ -128,8 +130,9 @@ def _negated(sentence: str, m: re.Match) -> bool:
 
 
 # "eWealth Plus (a ULIP) is not right for you": the "not" is about fit, not about the plan being market-linked.
-UNSUITABLE = re.compile(r"(?:सही|उपयुक्त|ठीक|suitable|right|sahi|theek)\s*(?:नहीं|nahi|nahin)|\bnot (?:right|suitable|a good fit)",
-                        re.IGNORECASE)
+# "ye ULIP nahi mil sakta" (age limit): the "nahi" is about availability, not about the plan being market-linked.
+UNSUITABLE = re.compile(r"(?:सही|उपयुक्त|ठीक|suitable|right|sahi|theek)\s*(?:नहीं|nahi|nahin)|\bnot (?:right|suitable|a good fit)"
+                        r"|^\s*(?:नहीं|nahi|nahin)\s+(?:मिल|mil)|\bnot (?:available|eligible|open)", re.IGNORECASE)
 
 
 def _num(s: str) -> int | None:
@@ -202,7 +205,7 @@ def check_text(text: str) -> list[FactError]:
         # "a pure term plan with no maturity value, unlike Smart Platina Young Achiever which builds savings": the
         # "no maturity" is about the other plan (seen: J03-04 smoke, 13 December).
         unlike_first = re.search(r"\bunlike\b|के विपरीत|की तुलना में", s, re.IGNORECASE)
-        if f["maturity"] is True and NO_MATURITY.search(s) and not MATURITY_WHEN.search(s) and not (unlike_first and NO_MATURITY.search(s[: unlike_first.start()])):
+        if f["maturity"] is True and NO_MATURITY.search(s) and not MATURITY_WHEN.search(s) and not MISSING_FIGURE.search(s) and not (unlike_first and NO_MATURITY.search(s[: unlike_first.start()])):
             out.append(FactError(pid, "maturity", "major", f"says there is no maturity benefit: {s[:140]!r}"))
         if f.get("max_entry_age") and AGE_WORD.search(s) and MAX_WORD.search(s) and not NOT_ENTRY.search(s):
             ages = [int(m.group(1)) for m in AGE_NUM.finditer(s)]

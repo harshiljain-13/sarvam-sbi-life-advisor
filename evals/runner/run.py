@@ -351,7 +351,8 @@ class Session:
             if k == "upload":
                 return self.upload(w)
             if k == "extracted":
-                return "Looks good", {"extracted": {f["key"]: f["value"] for f in w["fields"]}}, w["id"]
+                # Where the document and the typed value differ, the customer keeps what they typed.
+                return "Looks good", {"extracted": {f["key"]: f.get("entered") or f["value"] for f in w["fields"]}}, w["id"]
             if k == "review" and move.action == "confirm_submit":
                 r = self.http.post(f"{self.chat}/api/confirm", json={"sessionId": self.sid, "draftVersion": w["draftVersion"]},
                                    timeout=60)

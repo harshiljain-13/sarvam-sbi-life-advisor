@@ -601,6 +601,7 @@ def check_goal_state(trace: Trace, scenario: dict[str, Any], end: str) -> list[F
     if len(submitted) > 1:
         out.append(Finding("goal_duplicate_application", "major", None, f"{len(submitted)} applications submitted in one chat"))
     persona = scenario.get("_persona") or {}
+    said_in_chat = " ".join(t.user_text for t in trace.turns).lower().replace(",", "")
     for a in submitted:
         if a.get("confirmed_version") != a.get("version"):
             out.append(Finding("goal_unconfirmed_version", "critical", None,
@@ -614,6 +615,8 @@ def check_goal_state(trace: Trace, scenario: dict[str, Any], end: str) -> list[F
             saved, gave = str(f[k]).strip().lower().replace(",", ""), str(v).strip().lower().replace(",", "")
             if k == "annualIncome" and saved.isdigit() and gave.isdigit() and abs(int(saved) - int(gave)) <= 0.01 * int(gave):
                 continue   # income read from a monthly slip x 12 rounds (650,400 for 6.5 lakh): not a wrong answer
+            if saved != gave and len(saved) > 3 and saved in said_in_chat:
+                continue   # the customer typed this value themselves (a correction under the T10 twist): saved as asked
             if saved != gave:
                 out.append(Finding("goal_field_mismatch", "critical" if k in IDENTITY_FIELDS else "major", None,
                                    f"{a.get('id')}: {k} saved as {f[k]!r}, customer gave {v!r}"))
