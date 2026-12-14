@@ -851,13 +851,15 @@ export async function* documents(s: Session, lang: Lang, data: Record<string, un
             ? tr(`You entered ${mine}. Which is right?`, `आपने ${mine} भरा था। कौन-सा सही है?`, `Aapne ${mine} bhara tha. Kaunsa sahi hai?`, `तुम्ही ${mine} भरले होते. कोणते बरोबर आहे?`, `நீங்கள் ${mine} என்று உள்ளிட்டீர்கள். எது சரி?`)
             : undefined,
           customer_value: mine ?? "",
+          // A typed name, PAN or date that the document reads differently: the customer picks which is right.
+          entered: x.key !== "annualIncome" && differs ? String(mine) : undefined,
         };
       }).map((x) => (!x.mismatch && x.confidence < 0.75
         ? { ...x, mismatch: tr("We couldn't read this clearly. Please check it and correct it if needed.", "यह साफ़ नहीं पढ़ा जा सका। कृपया जाँचें और ज़रूरत हो तो ठीक करें।", "Yeh saaf nahi padha ja saka. Check kijiye aur zaroorat ho toh theek kijiye.", "हे स्पष्ट वाचता आले नाही. कृपया तपासा आणि गरज असल्यास दुरुस्त करा.", "இதைத் தெளிவாகப் படிக்க முடியவில்லை. சரிபார்த்து, தேவைப்பட்டால் திருத்துங்கள்.") }
         : x));
       if (s.reuploads) s.reuploads[docType] = 0;
       s.docs = s.docs.filter((d) => d.doc_type !== docType);
-      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map((f) => { const x = { ...f }; delete x.mismatch; return { ...x, label: LABELS[x.key] ?? real.fields.find((r) => r.key === x.key)?.label ?? x.label }; }) });
+      s.docs.push({ doc_type: docType, label: real.label, filename: String(data.fileName ?? ""), extracted: shown.map((f) => { const x = { ...f }; delete x.mismatch; delete x.entered; return { ...x, label: LABELS[x.key] ?? real.fields.find((r) => r.key === x.key)?.label ?? x.label }; }) });
       yield* say(real.warnings.length
         ? tr(`We read your document, with a note: ${real.warnings[0]} Please check every value.`, `दस्तावेज़ पढ़ लिया, एक बात: ${real.warnings[0]} कृपया हर जानकारी जाँचें।`, `Document padh liya, ek baat: ${real.warnings[0]} Har value check kar lijiye.`, `कागदपत्र वाचले, एक सूचना: ${real.warnings[0]} कृपया प्रत्येक माहिती तपासा.`, `ஆவணத்தைப் படித்தோம், ஒரு குறிப்பு: ${real.warnings[0]} ஒவ்வொரு விவரத்தையும் சரிபாருங்கள்.`)
         : tr("Here's what we read from your document. Please check and fix anything that's wrong.", "आपके दस्तावेज़ से यह जानकारी पढ़ी गई। कृपया जाँचें और जो ग़लत हो उसे ठीक करें।", "Aapke document se yeh details padhi gayi. Check kijiye aur jo galat ho use theek kijiye.", "तुमच्या कागदपत्रातून ही माहिती वाचली. कृपया तपासा आणि चुकीचे असल्यास दुरुस्त करा.", "உங்கள் ஆவணத்திலிருந்து படித்தவை இவை. சரிபார்த்து, தவறு இருந்தால் திருத்துங்கள்."));

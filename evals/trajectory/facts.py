@@ -128,8 +128,9 @@ def _negated(sentence: str, m: re.Match) -> bool:
 
 
 # "eWealth Plus (a ULIP) is not right for you": the "not" is about fit, not about the plan being market-linked.
-UNSUITABLE = re.compile(r"(?:सही|उपयुक्त|ठीक|suitable|right|sahi|theek)\s*(?:नहीं|nahi|nahin)|\bnot (?:right|suitable|a good fit)",
-                        re.IGNORECASE)
+# "ye ULIP nahi mil sakta" (age limit): the "nahi" is about availability, not about the plan being market-linked.
+UNSUITABLE = re.compile(r"(?:सही|उपयुक्त|ठीक|suitable|right|sahi|theek)\s*(?:नहीं|nahi|nahin)|\bnot (?:right|suitable|a good fit)"
+                        r"|(?:नहीं|nahi|nahin)\s+(?:मिल|ले|mil|le\b)|\bnot (?:available|eligible|open)", re.IGNORECASE)
 
 
 def _num(s: str) -> int | None:

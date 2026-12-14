@@ -42,7 +42,8 @@ export type Widget =
   | { kind: "otp"; id: string; demoOtp: string; mobile?: string; purpose?: "apply" | "status" }
   | { kind: "form"; id: string; step: number; total: number; title: string; fields: FormField[] }
   | { kind: "upload"; id: string; docType: "id" | "income" | "info"; title: string; applicationId?: string }
-  | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string }[] }
+  | { kind: "extracted"; id: string; docLabel: string; fields: { key: string; label: string; value: string; confidence: number; mismatch?: string; entered?: string }[] }
+  // entered: what the customer typed, when the document says something else; the customer must pick one of the two
   | { kind: "review"; id: string; draftVersion: number; sections: { id: string; title: string; rows: { label: string; value: string }[] }[]; declaration: string }
   // A lower cover the underwriter can approve. Numbers come from the backend's offer, never from the model.
   | { kind: "offer"; id: string; applicationId: string; product: string; previousCover: number; offeredCover: number; premium: number; lang?: Lang }
