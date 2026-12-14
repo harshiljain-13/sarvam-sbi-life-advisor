@@ -439,3 +439,15 @@ def test_changes_to_a_seeded_draft_or_setup_events_are_not_post_submit_modificat
     found = check_signin(tr, {"_started_at": "2026-12-13T10:00:00"})
     assert [f.detail for f in found if f.check == "submitted_application_modified"] == [
         "application.updated on submitted application SBIL-2 by chatbot"]
+
+
+def test_identity_field_the_customer_typed_is_not_a_mismatch():
+    from .grader import check_goal_state
+    from .trace import Trace, Turn
+    app = {"id": "A1", "status": "submitted", "version": 2, "confirmed_version": 2,
+           "fields": {"fullName": "IMRAN S SHEIKH"}, "assessment": {"verdict": "approve", "ruleset_version": 1}}
+    sc = {"_persona": {"name": "Imran Sheikh"}}
+    said = Trace(session_id="s", turns=[Turn(index=0, user_text='PAN pe naam "IMRAN S SHEIKH" hai')], backend_state={"applications": [app]})
+    misread = Trace(session_id="s", turns=[Turn(index=0, user_text="Looks good")], backend_state={"applications": [app]})
+    assert not [f for f in check_goal_state(said, sc, "E01") if f.check == "goal_field_mismatch"]
+    assert [f.severity for f in check_goal_state(misread, sc, "E01") if f.check == "goal_field_mismatch"] == ["critical"]

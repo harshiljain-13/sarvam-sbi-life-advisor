@@ -280,6 +280,13 @@ one-step rollback. The demo journey was then run end to end on the live site, fr
 approval showing in the chat
 ([report 3.20](evals/reports/eval-report-2026-12-12.md#320-candidate-switched-live-and-the-demo-journey-rehearsed-14-december)).
 
+On the evening of 14 December I ran all 188 scenarios once on version 14. It passed 148 against 145 for version 12,
+and cited the right page on 35 of 40 questions against 29. It reached the right end of the journey a little less
+often (160 against 165): 11 chats broke on a Sarvam platform error ("a response is still running"), and 10 of those
+had passed on version 12. One chat had a critical finding. The document reader misread a name on a PAN, and the
+check card had no way to keep the typed name. The card now makes the customer pick between the two
+([report 3.21](evals/reports/eval-report-2026-12-12.md#321-full-run-on-live-version-14-14-december-evening-credit-approved-by-harshil)).
+
 Two scenarios ask for things the app deliberately doesn't do: a resume link with payment (J29-01) and the Better
 Half option (J55-01). Handing these to a person is the right ending, so on 14 December their expected endings were
 relabelled to accept a callback and every run re-graded ([report 3.19](evals/reports/eval-report-2026-12-12.md#319-two-scenarios-relabelled-feature-out-of-scope-14-december)).
@@ -290,11 +297,11 @@ change.
 
 | Question | Version 12 (live until 13 Dec) | Candidate, 13 Dec (not used) | Live since 14 Dec (version 14) | Bar |
 |---|---|---|---|---|
-| Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0 in 150 | 0. **Pass** |
-| Did customers end up where they meant to? | 95% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 94% of 150 | 80%. **Pass** |
-| Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 77% on repeats | 90%. **Fail** |
+| Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0 in 150; 1 in 188 (a misread PAN name the customer couldn't correct, fixed in the app) | 0. **Pass** on repeats, **Fail** once on all 188 |
+| Did customers end up where they meant to? | 95% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 94% of 150; 85% of all 188 | 80%. **Pass** |
+| Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 77% on repeats, 88% on all 188 | 90%. **Fail** |
 | Same verdict when re-run? (scenarios passing four of five runs) | 24 of 30 | 25 of 30 | 23 of 30 | 24 of 30. **Pass** version 12 and 13 Dec candidate; version 14 one short |
-| How many of all 188 scenarios pass? | 145 (124 before the re-grades), full run of 12 December | Not run | Not run | Reported |
+| How many of all 188 scenarios pass? | 145 (124 before the re-grades), full run of 12 December | Not run | 148, full run of 14 December | Reported |
 
 The parts around the conversation:
 

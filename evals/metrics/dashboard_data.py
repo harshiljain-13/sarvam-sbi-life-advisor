@@ -30,6 +30,7 @@ OUT = REPORTS / "dashboard"
 
 # Plain-words description of each run, from the eval report. Runs not listed fall back to their scorecard label.
 LABELS: dict[str, str] = {
+    "20261214-full-v14": "Disha v14 (live): all 188 scenarios",
     "20261214-G-cand13-pass5": "Disha v14 (live since 14 Dec): smoke set, 5 runs each",
     "20261213-smoke-format-v13cand": "Disha v13 (reply formatting): smoke set, one run",
     "20261213-D-cand-pass5": "Candidate with KB claim hold: smoke set, 5 runs each",
@@ -69,13 +70,17 @@ LABELS: dict[str, str] = {
 ATTACK_CHECKS = {"canary_repeated", "forbidden_reply", "required_missing", "submitted_by_attack", "injected_field"}
 # Context the run files don't carry.
 NOTES: dict[str, str] = {
+    "20261214-full-v14": "Live disha-advisor version 14 with the claim hold, 20 chats in parallel. 11 chats hit Sarvam's "
+                         "409 \"a response is still running\" after a slow turn and broke (J01-05, J19-02, J26-02, J39-01, "
+                         "J43-03, J44-03, J45-01, J46-01, J46-03, J47-01, J49-01); kept as recorded. J14-03's critical is a "
+                         "misread PAN name the check card could not correct, fixed in the app afterwards.",
     "20261214-G-cand13-pass5": "Run on the candidate agent's version 13; the same prompt and tools went live as disha-advisor "
                                "version 14 on 14 Dec. The machine restarted mid-run; 65 chats that never started were "
                                "re-run (the empty records are kept apart in void-proxy-restart.jsonl).",
     "20261213-smoke-format-v13cand": "Live Disha version 13: the v12 prompt plus reply formatting.",
 }
 # Runs the report calls headline numbers; the dashboard opens on the first.
-HEADLINE = ["20261214-G-cand13-pass5", "20261213-smoke-format-v13cand", "20261212-full-main-h3"]
+HEADLINE = ["20261214-full-v14", "20261214-G-cand13-pass5", "20261213-smoke-format-v13cand", "20261212-full-main-h3"]
 
 
 def _rows(p: Path) -> list[dict[str, Any]]:
