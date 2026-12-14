@@ -141,7 +141,7 @@ def render(app: Application) -> bytes:
     row("City / state / pincode", ", ".join(str(x) for x in (d.get("city"), d.get("state"), d.get("pincode")) if x))
     row("Occupation", d.get("occupationOther") or d.get("occupation"))
     row("Annual income", _inr(d.get("annualIncome")) if d.get("annualIncome") else "-")
-    row("Existing life cover", _inr(d.get("existingCover")) if d.get("existingCover") else "-")
+    row("Existing life cover", _inr(d.get("existingCover")) if d.get("existingCover") not in (None, "") else "-")
     row("Employer", d.get("employer"))
     head("Nominee")
     row("Name", d.get("nomineeName"))
@@ -162,5 +162,5 @@ def render(app: Application) -> bytes:
     pdf.set_font(BASE, "", 8)
     pdf.set_text_color(*GREY)
     pdf.multi_cell(0, 5, "Declaration: confirmed by the customer in chat before submission. "
-                         "Answers are shown as the customer gave them, in their own language.")
+                         "Choices are in English; names and anything typed are as the customer wrote them.")
     return bytes(pdf.output())

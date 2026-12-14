@@ -421,7 +421,7 @@ const tools: Record<string, (s: Session, lang: Lang, a: Args, t: TurnCtx) => Gen
     if (!s.draft.productId || !s.verified || s.state !== "review") return { status: "not_ready", next: "call continue_application" };
     if (s.smoker === undefined) return { status: "not_ready", note: "The tobacco question is unanswered. Ask them, save it with save_needs, then show the review card again with continue_application." };
     if (!switchedOff("consent") && (s.consentVersion === undefined || s.consentVersion !== s.draft.version)) {
-      if (s.screen?.kind === "review" || t.cards.length) return { status: "needs_confirmation", shown_to_customer: [], note: "The review card is on screen: ask them to tick the declaration and tap Confirm." };
+      if ((s.screen?.kind === "review" && s.screen.active !== false) || t.cards.length) return { status: "needs_confirmation", shown_to_customer: [], note: "The review card is on screen: ask them to tick the declaration and tap Confirm." };
       const w = reviewWidget(s, lang);
       shown(s, t, w);
       yield { type: "widget", widget: w };
