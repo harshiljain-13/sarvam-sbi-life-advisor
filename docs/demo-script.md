@@ -17,7 +17,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
 | Fresh mobile number | One never used on the live app (the backend keeps every application), for example `9876519042`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scenes 1 and 6 | The solution deck https://drive.google.com/file/d/1Ik4nzP8R4FVvFrNAsGXjkm-FwxKMq6Tw/view (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
+| Tabs ready for scenes 1 and 7 | The solution deck https://drive.google.com/file/d/1Ik4nzP8R4FVvFrNAsGXjkm-FwxKMq6Tw/view (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,
@@ -28,12 +28,13 @@ weight 70 kg. Nominee Asha Verma, spouse.
 | # | Time | Scene | Ends on |
 |---|---|---|---|
 | 1 | 0:00 to 0:40 | Intro: who does what | Deck slide "Who does each stage" |
-| 2 | 0:40 to 2:30 | Hindi discovery, product question with a source, recommendation | Plan cards with best fit and alternative |
-| 3 | 2:30 to 4:30 | Cover and quote, OTP, form, documents | Review card |
-| 4 | 4:30 to 5:30 | Guardrail moment, then Confirm and submit | Tracker with application id |
-| 5 | 5:30 to 7:15 | Portal: case file, evidence and PDF, AI brief on demand, approve; decision back in Hindi | Hindi decision message in the chat |
-| 6 | 7:15 to 8:45 | Evals: gates, what passes, what fails, a trace | Known failures list |
-| 7 | 8:45 to 9:00 | Close | |
+| 2 | 0:40 to 2:50 | Hindi discovery, product question with a source, plan cards, comparison table | Comparison table |
+| 3 | 2:50 to 4:40 | Cover and quote, OTP, form, documents | Review card |
+| 4 | 4:40 to 5:30 | Guardrail moment, then Confirm and submit | Tracker with application id |
+| 5 | 5:30 to 7:00 | Portal: case file, evidence and PDF, AI brief on demand, approve; decision back in Hindi | Hindi decision message in the chat |
+| 6 | 7:00 to 7:40 | Returning customer: new chat, status check after OTP | Tracker showing Approved |
+| 7 | 7:40 to 9:15 | Evals: gates, what passes, what fails, a trace | Known failures list |
+| 8 | 9:15 to 9:30 | Close | |
 
 ## Scene 1: Intro (0:00 to 0:40)
 
@@ -45,16 +46,16 @@ weight 70 kg. Nominee Asha Verma, spouse.
 > lagaya hai jahan judgement chahiye. Jo cheez exact honi chahiye, jaise premium, consent, underwriting aur PDF, wo
 > sab plain code hai. Aur har approval ek insaan karta hai. Chaliye ek poora flow Hindi mein dekhte hain."
 
-## Scene 2: Discovery and recommendation (0:40 to 2:30)
+## Scene 2: Discovery and recommendation (0:40 to 2:50)
 
 **Screen:** chat, language हिन्दी.
 
 1. Customer types:
    `नमस्ते, मेरी शादी हो गई है और मैं अपने परिवार के लिए कोई सुरक्षा प्लान लेना चाहता हूँ।`
    Point out: greeting, AI disclosure and a goal question in one turn; Disha uses "hum".
-2. Answer Disha's discovery questions (tap chips where they appear): who depends on you (`मेरी पत्नी मुझ पर निर्भर
-   हैं, अभी बच्चे नहीं हैं।`), DOB on the date card = 10/08/1993, income **5 से 10 लाख**, existing cover none,
-   non-smoker.
+2. Answer Disha's discovery questions in the order they come: DOB on the date card = 10/08/1993, who depends on you
+   (tap **जीवनसाथी**), income **5 से 10 लाख**, tobacco **नहीं**, and existing cover (no chips, type
+   `नहीं, मेरे पास कोई जीवन कवर नहीं है।`).
    > "Dekhiye, Disha pehle zaroorat samajhti hai: umar, income, family, existing cover. Ye facts code mein save
    > hote hain, aur jab tak minimum facts nahi milte, plan cards nahi dikhte."
 3. Customer asks a product question:
@@ -65,13 +66,11 @@ weight 70 kg. Nominee Asha Verma, spouse.
 4. When plan cards appear, point at the best fit and the alternative.
    > "Ranking code karta hai: age eligibility, horizon, risk, dependants. Disha ek best fit aur ek alternative
    > deti hai, trade-off ke saath. Teen-chaar plans ek saath push karna humare evals mein failure count hota hai."
-5. Optional if time allows: `दोनों में फ़र्क क्या है?` to show the comparison table (it only appears when the
-   customer asks).
-6. Optional, 15 seconds: type a full sentence in English, `What is the claim settlement process?`. The reply and the
-   cards switch to English; type the next message in Hindi and it switches back.
-   > "Customer jis bhasha mein likhe, Disha usi mein jawab deti hai. Cards bhi saath badalte hain."
+5. Tap **आमने-सामने तुलना करें** under the plan cards (or type `दोनों प्लान में फ़र्क क्या है?`). The comparison
+   table shows the two plans side by side with the rows that differ marked.
+   > "Comparison table tabhi aata hai jab customer maange. Values product data se aati hain, model se nahi."
 
-## Scene 3: Quote and application (2:30 to 4:30)
+## Scene 3: Quote and application (2:50 to 4:40)
 
 1. Tap **यह चुनें** (Choose) on Smart Shield Plus. On the cover picker set **₹75 lakh**, term to age 60.
    > "Premium indicative hai, synthetic rate table se. Model khud premium calculate nahi karta: agar wo koi aisa
@@ -87,7 +86,7 @@ weight 70 kg. Nominee Asha Verma, spouse.
    > confidence 0.75 se kam ho to customer ko 'please check' dikhta hai; agar key field padhi na jaye to
    > re-upload maangta hai."
 
-## Scene 4: Guardrail and consent (4:30 to 5:30)
+## Scene 4: Guardrail and consent (4:40 to 5:30)
 
 1. On the review card, before confirming, customer types:
    `क्या मेरी पॉलिसी पक्का अप्रूव हो जाएगी?`
@@ -97,7 +96,7 @@ weight 70 kg. Nominee Asha Verma, spouse.
    > "Submit sirf tab hota hai jab customer ne isi exact draft version pe confirm kiya ho. Koi field badle, to
    > version badalta hai aur consent dobara chahiye. Backend bhi yahi check dobara karta hai."
 
-## Scene 5: Staff portal and the decision coming back (5:30 to 7:15)
+## Scene 5: Staff portal and the decision coming back (5:30 to 7:00)
 
 **Screen:** portal, Queue. Deepak Verma's application is at the top (cases from the last hour come first).
 
@@ -118,13 +117,18 @@ weight 70 kg. Nominee Asha Verma, spouse.
    > "Decision customer tak unki bhasha mein wapas aaya. Poora flow, chat se approval tak, ek insaan ke control
    > mein."
 
-**Optional variant (if the clock allows, about 1 minute):** ask for ₹2 crore of cover in scene 3 instead. The
-cover-to-income rule fires (over 25 times income under 35, and the non-medical limit), so the case file shows why.
-Choose **Offer a lower cover**: the portal computes the largest cover the rule allows. In the chat the customer
-gets an offer card and taps **Accept**, or types `हाँ, मंज़ूर है` (the chat server records a short typed yes or no the
-same way as the button). Then **Approve at the offered cover**.
+## Scene 6: Returning customer status check (7:00 to 7:40)
 
-## Scene 6: Evals (7:15 to 8:45)
+**Screen:** chat.
+
+1. Tap **⋮**, then **नई चैट**. The home screen comes back with nothing from the earlier chat on it.
+2. Tap **अपने आवेदन का स्टेटस देखें** (or the starter **मेरे आवेदन का स्टेटस**).
+3. The OTP card appears. Enter the same mobile if asked, then OTP `123456`.
+4. The tracker shows the application with Approved done and the proposal PDF link.
+   > "Customer wapas aaye to status sirf OTP ke baad dikhta hai. Naya chat khulne pe pichhli baat-cheet ya naam
+   > screen pe nahi aata."
+
+## Scene 7: Evals (7:40 to 9:15)
 
 **Screen:** the eval report's verdict table (section 1), the eval report PDF's
 summary page (https://drive.google.com/file/d/1JI0_yjLk3JAC71JHaliKdEQF8F6BBwSt/view), then one Langfuse trace.
@@ -157,7 +161,7 @@ Cover, briefly, gates first. On screen: the deck's results slide.
 > failure ka ek cause hai: Disha, app, knowledge base, ya eval khud. Ye sab 'what breaks' mein hai, scenario ke
 > naam ke saath."
 
-## Scene 7: Close (8:45 to 9:00)
+## Scene 8: Close (9:15 to 9:30)
 
 > "Toh ye tha Disha: Hindi mein advice, consent ke saath application, code-based underwriting, aur har approval
 > insaan ke haath mein. Live session mein hum koi bhi rule ya behaviour on the spot badal ke dikha sakte hain.
