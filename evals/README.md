@@ -20,3 +20,6 @@ Built so far (see the eval strategy doc, sections 5 to 13):
   `pypdf` (`pip install pypdf`). Checks every answer, the confirmed version, masking and number format. No model calls.
 - `language/` + `datasets/language_pairs.jsonl`: 40 KB gold questions asked in English and in Hindi (11), Hinglish
   (11), Marathi (9) or Tamil (9); a pair passes when both replies state the same gold facts, each in its own language.
+- `metrics/dashboard_data.py`: the staff portal's eval dashboard data (`reports/dashboard/`): every run under
+  `runs/` with its scorecard, plus the component suites. Re-run it after a new run is recorded; the portal build
+  turns it into the dashboard's files. No model calls.

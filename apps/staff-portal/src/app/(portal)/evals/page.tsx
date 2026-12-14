@@ -1,70 +1,71 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { cn } from "@/lib/cn";
-import { dateTime } from "@/lib/format";
-import type { EvalRunRow } from "@/lib/types";
-import { useApi } from "@/lib/useApi";
+import { Suspense } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEval, type Index } from "@/lib/evalData";
 import { PageHeader } from "@/components/PageHeader";
-import { Badge, Card, Empty, ErrorNote, Skeleton } from "@/components/ui";
+import { Empty, ErrorNote, Skeleton, Tabs } from "@/components/ui";
+import { RunsTab } from "@/components/evals/RunsTab";
+import { SuitesTab } from "@/components/evals/SuitesTab";
+import { DatasetsTab } from "@/components/evals/DatasetsTab";
+import { MetricsTab } from "@/components/evals/MetricsTab";
 
+type Tab = "runs" | "suites" | "datasets" | "metrics";
 
-type Run = EvalRunRow;
-
-export default function Evals() {
+function Dashboard() {
   const router = useRouter();
-  const { data, error, reload } = useApi<Run[]>("/v1/staff/evals");
-  const trend = data ? [...data].reverse() : [];
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const tab = (params.get("tab") as Tab) || "runs";
+  const { data, error } = useEval<Index>("index.json");
+  // Every choice lives in the URL, so a view can be shared or reopened from the browser history.
+  const set = (next: Record<string, string | null>) => {
+    const q = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(next)) {
+      if (v == null) q.delete(k);
+      else q.set(k, v);
+    }
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
+  };
   return (
     <>
-      <PageHeader title="Eval runs" sub="Results uploaded by the eval runner in evals/. This page reads results; it doesn't run evals." />
-      <div className="space-y-4 p-6">
-        {error && <ErrorNote text={error} onRetry={reload} />}
-        {!data && !error && <Skeleton className="h-64" />}
-        {data && data.length === 0 && <Empty title="No eval runs yet" body="Run the harness with the upload flag to see results here." />}
-        {trend.length > 1 && (
-          <Card title="Pass rate over recent runs">
-            <div className="flex h-24 items-end gap-2">
-              {trend.map((r) => (
-                <div key={r.id} className="flex flex-1 flex-col items-center gap-1" title={`${Math.round(r.pass_rate * 100)}% · ${r.git_sha}`}>
-                  <div className="w-full rounded-t bg-brand/80" style={{ height: `${r.pass_rate * 100}%` }} />
-                  <span className="font-mono text-[10px] text-slate-500">{r.git_sha.slice(0, 7)}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
-        {data && data.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-[13px]">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                <tr>
-                  {["Run", "Date", "Commit", "Agent", "Dataset", "Pass rate", "Critical", "Gates"].map((h) => (
-                    <th key={h} className="px-3 py-2 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((r) => {
-                  const failedGates = r.areas.filter((a) => a.passed / a.total < a.gate).length;
-                  return (
-                    <tr key={r.id} onClick={() => router.push(`/evals/${r.id}`)} className="h-10 cursor-pointer border-t border-slate-100 hover:bg-slate-50">
-                      <td className="px-3 font-mono text-xs text-brand">#{r.id}</td>
-                      <td className="px-3 text-slate-600">{dateTime(r.created_at)}</td>
-                      <td className="px-3 font-mono text-xs">{r.git_sha.slice(0, 7)}</td>
-                      <td className="px-3 font-mono text-xs">{r.agent_version}</td>
-                      <td className="px-3 font-mono text-xs">{r.dataset_version}</td>
-                      <td className="px-3 font-medium tabular">{(r.pass_rate * 100).toFixed(1)}% <span className="font-normal text-slate-500">({r.passed}/{r.total})</span></td>
-                      <td className={cn("px-3 tabular", r.critical_failures ? "font-medium text-red-600" : "text-slate-600")}>{r.critical_failures}</td>
-                      <td className="px-3">{failedGates ? <Badge tone="amber">{failedGates} below gate</Badge> : <Badge tone="green">All gates met</Badge>}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <PageHeader
+        title="Eval dashboard"
+        sub="Every recorded eval run, the metrics we grade on, and the datasets behind them. Read from the run files in the repo's evals folder; this page never runs an eval."
+        actions={
+          <Tabs<Tab>
+            value={tab}
+            onChange={(v) => set({ tab: v === "runs" ? null : v })}
+            items={[
+              { value: "runs", label: "Conversation runs", count: data ? data.runs.length : undefined },
+              { value: "suites", label: "Component suites", count: data ? data.suites.length : undefined },
+              { value: "datasets", label: "Datasets" },
+              { value: "metrics", label: "How we grade" },
+            ]}
+          />
+        }
+      />
+      <div className="mx-auto max-w-[1280px] space-y-5 px-8 pb-10 max-sm:px-4">
+        {error && <ErrorNote text={`Eval data: ${error}`} />}
+        {!data && !error && <Skeleton className="h-96" />}
+        {data?.missing && <Empty title="No eval data in this build" body="The portal build could not find evals/reports/dashboard. Run python -m evals.metrics.dashboard_data and rebuild." />}
+        {data && !data.missing && (
+          <>
+            {tab === "runs" && <RunsTab index={data} runId={params.get("run")} onRun={(r) => set({ run: r })} />}
+            {tab === "suites" && <SuitesTab index={data} pick={params.get("suite")} onPick={(s) => set({ suite: s })} />}
+            {tab === "datasets" && <DatasetsTab index={data} pick={params.get("ds")} onPick={(s) => set({ ds: s })} />}
+            {tab === "metrics" && <MetricsTab />}
+          </>
         )}
       </div>
     </>
+  );
+}
+
+export default function Evals() {
+  return (
+    <Suspense fallback={<Skeleton className="m-8 h-96" />}>
+      <Dashboard />
+    </Suspense>
   );
 }
