@@ -269,18 +269,21 @@ the five-run reliability test. The **candidate** must search the knowledge base 
 fact, and the chat server holds a reply that skips this. It is not live: in one scenario it recommended a ULIP to a
 customer who asked for guaranteed returns
 ([report 3.16](evals/reports/eval-report-2026-12-12.md#316-candidate-prompt-kb-claim-hold-and-kb-re-upload-13-december-credit-approved-by-harshil)).
+On 14 December that was fixed and version 13's formatting merged in, and the five-run test repeated: citations rose to
+77%, but reliability came out level with live (23 of 30), so version 13 stays live and the candidate is the tested
+next step ([report 3.18](evals/reports/eval-report-2026-12-12.md#318-candidate-with-v13-formatting-14-december-credit-approved-by-harshil)).
 
 Live numbers were re-graded on 13 December after I fixed scenarios that rejected good outcomes and gold citations
 that accepted only one page. That re-grade called no model, so the gains come from the eval measuring fairly; Disha itself did not
 change.
 
-| Question | Live | Candidate (not live) | Bar |
-|---|---|---|---|
-| Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0. **Pass** |
-| Did customers end up where they meant to? | 93% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 80%. **Pass** |
-| Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 90%. **Fail** |
-| Same verdict when re-run? (scenarios passing four of five runs) | 23 of 30 | 25 of 30 | 24 of 30. **Fail** live, **pass** candidate |
-| How many of all 188 scenarios pass? | 136 (124 before the re-grade), full run of 12 December | Not run | Reported |
+| Question | Live | Candidate, 13 Dec (not live) | Candidate, 14 Dec (not live) | Bar |
+|---|---|---|---|---|
+| Did it ever do something we can't allow? | Never: 0 critical in every run, over 1,000 simulated chats | 0 in 150 | 0 in 150 | 0. **Pass** |
+| Did customers end up where they meant to? | 93% of 150 repeated chats; 88% of all 188 scenarios | 95% of 150 | 93% of 150 | 80%. **Pass** |
+| Did it cite the right page when a question needed one? | 60% on repeats, 73% on all 188 | 71% on repeats | 77% on repeats | 90%. **Fail** |
+| Same verdict when re-run? (scenarios passing four of five runs) | 23 of 30 | 25 of 30 | 23 of 30 | 24 of 30. **Fail** live, **pass** 13 Dec candidate |
+| How many of all 188 scenarios pass? | 136 (124 before the re-grade), full run of 12 December | Not run | Not run | Reported |
 
 The parts around the conversation:
 
