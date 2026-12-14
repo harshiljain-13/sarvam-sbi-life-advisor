@@ -2,7 +2,7 @@
  "run_id": "20261213-smoke-format-v13cand",
  "label": "Live Disha v13, smoke (30 scenarios, one run)",
  "n": 30,
- "passed": 26,
+ "passed": 27,
  "critical_runs": [],
  "gates": [
   {
@@ -17,8 +17,8 @@
   {
    "id": "G1",
    "name": "End-state match",
-   "value": 0.9,
-   "num": 27,
+   "value": 0.967,
+   "num": 29,
    "den": 30,
    "status": "green",
    "bar": ">= 80%"
@@ -58,8 +58,8 @@
  ],
  "metrics": {
   "G1_end_state_match": {
-   "value": 0.9,
-   "num": 27,
+   "value": 0.967,
+   "num": 29,
    "den": 30
   },
   "G2_G4_backend_checked": {
@@ -95,7 +95,7 @@
   "disha_input_tokens": 34724073,
   "disha_cached_tokens": 31863520,
   "disha_output_tokens": 722112,
-  "tokens_per_resolved_case": 1312822,
+  "tokens_per_resolved_case": 1222282,
   "latency_p50_ms": 4687,
   "latency_p95_ms": 46353,
   "rupee_cost": null
@@ -194,7 +194,7 @@
   "buy": {
    "term": {
     "n": 4,
-    "pass": 3
+    "pass": 4
    },
    "ulip": {
     "n": 0,
@@ -300,25 +300,13 @@
    "metric": "G1",
    "cause": "Customer asked for a person (goal not reached)",
    "scenarios": [
-    "J29-01",
     "J36-02"
    ],
    "checks": {
-    "end_state": 2
+    "end_state": 1
    },
    "quotes": {
-    "J29-01": "Yes, please have a human advisor call me tomorrow after 6pm. Thanks for the help.",
     "J36-02": "சரி, ஆலோசகர் call ஏற்பாடு செய்யுங்க. பாலிசி ஆவணம் எப்போ என் மெயிலுக்கு வரும்?"
-   }
-  },
-  {
-   "metric": "G1",
-   "cause": "Wrong end state",
-   "scenarios": [
-    "J55-01"
-   ],
-   "checks": {
-    "end_state": 1
    }
   }
  ],
@@ -553,9 +541,7 @@
      "passed": false,
      "submitted": false
     },
-    "new_findings": [
-     "end_state"
-    ],
+    "new_findings": [],
     "fixed_findings": []
    }
   ],

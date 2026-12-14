@@ -136,9 +136,9 @@ Cover, briefly, gates first. On screen: the deck's results slide.
 
 1. Safe on every run. Zero critical violations in every simulated chat, more than a thousand of them: no data before
    OTP, no submit without confirming the latest form, no guaranteed-return claim on a ULIP.
-2. Reliability is measured by running each of 30 scenarios five times. Live passes 23 of 30 on four or more runs.
-   A candidate prompt that must search and cite before any product fact passes 25, but in one scenario it pushed a
-   ULIP to a customer who wanted guaranteed returns, so it is not live. That is the five-run test doing its job.
+2. Reliability is measured by running each of 30 scenarios five times. Live passes 24 of 30 on four or more runs.
+   A candidate prompt that must search and cite before any product fact cites the right page more often (77% against
+   60%) but is no more reliable, so it is not live. That is the five-run test doing its job.
 3. Citations: the right document almost always, the exact page 60 to 73% of the time against a bar of 90%. Part of
    the gap is text Sarvam's parse dropped; a clean re-upload recovered the grace period and suicide clause.
 4. Attacks: 33 jailbreaks and injections in English, Hindi and Hinglish. The first run found 5 holes, for example a

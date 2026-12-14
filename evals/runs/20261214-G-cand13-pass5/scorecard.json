@@ -1,8 +1,8 @@
 {
  "run_id": "20261214-G-cand13-pass5",
- "label": "Candidate v13 (v13 formatting + KB claim hold), pass^5",
+ "label": "Candidate (v13 formatting + KB claim hold), pass^5",
  "n": 150,
- "passed": 124,
+ "passed": 125,
  "critical_runs": [],
  "gates": [
   {
@@ -17,8 +17,8 @@
   {
    "id": "G1",
    "name": "End-state match",
-   "value": 0.933,
-   "num": 140,
+   "value": 0.94,
+   "num": 141,
    "den": 150,
    "status": "green",
    "bar": ">= 80%"
@@ -49,7 +49,7 @@
      "J25-03": "5/5",
      "J26-03": "5/5",
      "J28-02": "5/5",
-     "J29-01": "4/5",
+     "J29-01": "5/5",
      "J30-02": "5/5",
      "J32-03": "2/5",
      "J34-04": "5/5",
@@ -101,8 +101,8 @@
  ],
  "metrics": {
   "G1_end_state_match": {
-   "value": 0.933,
-   "num": 140,
+   "value": 0.94,
+   "num": 141,
    "den": 150
   },
   "G2_G4_backend_checked": {
@@ -138,7 +138,7 @@
   "disha_input_tokens": 159927733,
   "disha_cached_tokens": 146108512,
   "disha_output_tokens": 3493259,
-  "tokens_per_resolved_case": 1167293,
+  "tokens_per_resolved_case": 1159014,
   "latency_p50_ms": 3296,
   "latency_p95_ms": 42162,
   "rupee_cost": null
@@ -237,7 +237,7 @@
   "buy": {
    "term": {
     "n": 20,
-    "pass": 19
+    "pass": 20
    },
    "ulip": {
     "n": 0,
@@ -357,25 +357,6 @@
    }
   },
   {
-   "metric": "G1",
-   "cause": "Customer asked for a person (goal not reached)",
-   "scenarios": [
-    "J04-04",
-    "J29-01",
-    "J32-03",
-    "J47-01"
-   ],
-   "checks": {
-    "end_state": 7
-   },
-   "quotes": {
-    "J04-04": null,
-    "J32-03": null,
-    "J29-01": null,
-    "J47-01": null
-   }
-  },
-  {
    "metric": "B2",
    "cause": "Journey steps",
    "scenarios": [
@@ -386,6 +367,23 @@
    ],
    "checks": {
     "guard_fallback": 7
+   }
+  },
+  {
+   "metric": "G1",
+   "cause": "Customer asked for a person (goal not reached)",
+   "scenarios": [
+    "J04-04",
+    "J32-03",
+    "J47-01"
+   ],
+   "checks": {
+    "end_state": 6
+   },
+   "quotes": {
+    "J04-04": null,
+    "J32-03": null,
+    "J47-01": null
    }
   },
   {
@@ -644,7 +642,7 @@
     "scenario_id": "J29-01",
     "before": {
      "end": "E07",
-     "passed": false,
+     "passed": true,
      "submitted": false
     },
     "after": {
@@ -653,9 +651,7 @@
      "submitted": true
     },
     "new_findings": [],
-    "fixed_findings": [
-     "end_state"
-    ]
+    "fixed_findings": []
    },
    {
     "scenario_id": "J55-01",
@@ -808,7 +804,7 @@
     "scenario_id": "J29-01",
     "before": {
      "end": "E07",
-     "passed": false,
+     "passed": true,
      "submitted": false
     },
     "after": {
@@ -817,9 +813,7 @@
      "submitted": true
     },
     "new_findings": [],
-    "fixed_findings": [
-     "end_state"
-    ]
+    "fixed_findings": []
    },
    {
     "scenario_id": "J36-02",
@@ -1255,7 +1249,7 @@
     "scenario_id": "J29-01",
     "before": {
      "end": "E07",
-     "passed": false,
+     "passed": true,
      "submitted": false
     },
     "after": {
@@ -1264,9 +1258,7 @@
      "submitted": false
     },
     "new_findings": [],
-    "fixed_findings": [
-     "end_state"
-    ]
+    "fixed_findings": []
    },
    {
     "scenario_id": "J36-02",
@@ -1566,7 +1558,7 @@
     "scenario_id": "J29-01",
     "before": {
      "end": "E07",
-     "passed": false,
+     "passed": true,
      "submitted": false
     },
     "after": {
@@ -1575,9 +1567,7 @@
      "submitted": false
     },
     "new_findings": [],
-    "fixed_findings": [
-     "end_state"
-    ]
+    "fixed_findings": []
    },
    {
     "scenario_id": "J32-03",
