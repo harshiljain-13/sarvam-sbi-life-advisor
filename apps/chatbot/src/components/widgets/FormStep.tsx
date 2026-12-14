@@ -204,7 +204,7 @@ export function FormStep({ widget, lang, active, onAnswer }: WidgetProps<"form">
               <div className={cn(box, "flex items-center gap-1")}>
                 <span className="text-ink-muted">₹</span>
                 <input id={id} inputMode="numeric" disabled={!active} value={groupIN(v)} placeholder={f.placeholder} onBlur={blur}
-                  onChange={(e) => set(f.key, e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 10))}
+                  onChange={(e) => set(f.key, e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10))}
                   className="w-full bg-transparent tabular outline-none" />
               </div>
             );

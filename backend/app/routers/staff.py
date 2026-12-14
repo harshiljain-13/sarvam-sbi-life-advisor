@@ -95,6 +95,9 @@ def queue_row(a: Application, sla_hours: int) -> dict[str, Any]:
         "premium": a.premium, "engine_verdict": a.engine_verdict, "top_reason": (top or {}).get("reason") or "All rules passed",
         "top_rule": (top or {}).get("id"), "lang": a.lang, "submitted_at": _iso(sub), "sla_due": _iso(due),
         "sla_breached": bool(open_ and due and due < datetime.now(UTC)), "status": a.status,
+        # Arrived in the last hour and nobody has picked it up: shown first so a new case is never buried under
+        # older past-SLA ones (demo rehearsal, 14 Dec).
+        "just_arrived": bool(open_ and not a.assignee_id and sub and sub > datetime.now(UTC) - timedelta(hours=1)),
         "assignee": {"id": a.assignee.id, "name": a.assignee.name} if a.assignee else None,
         "info_answered": bool(a.info_request and a.info_request.get("answered_at")),
         "offer_response": (a.info_request or {}).get("offer_response"),
@@ -141,7 +144,8 @@ def queue(
     if tab == "decided":
         rows.sort(key=lambda r: r["submitted_at"] or "", reverse=True)
     else:
-        rows.sort(key=lambda r: (not r["sla_breached"], sev.get(r["engine_verdict"] or "", 3), r["submitted_at"] or ""))
+        rows.sort(key=lambda r: r["submitted_at"] or "", reverse=True)
+        rows.sort(key=lambda r: (not r["just_arrived"], not r["sla_breached"], sev.get(r["engine_verdict"] or "", 3) if not r["just_arrived"] else 0))
     counts = {
         "review": db.scalar(select(func.count()).select_from(Application).where(Application.status.in_(WAITING))),
         "mine": db.scalar(select(func.count()).select_from(Application).where(Application.status.in_(OPEN), Application.assignee_id == staff.id)),
