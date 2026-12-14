@@ -13,6 +13,7 @@ import { context, runTool, type TurnCtx } from "./tools";
 import { CITED, collectNumbers, guardText } from "../journey/guards";
 import { injectionNote, looksLikeInjection, neutraliseMarkers, plantedSnippets } from "../journey/injection";
 import { personalCardAllowed, stageOf } from "../journey/stage";
+import { dropRepeats } from "../journey/repeats";
 
 // Live agent (AGENT_MODE=sarvam). Three kinds of turn:
 //  - Secure form steps (OTP, proposal form, uploads, submitting the cover picker, review edits) run the
@@ -435,11 +436,13 @@ export async function* runSarvamAgent(req: ChatRequest): AsyncGenerator<AgentEve
   let nudged = false;
   let langNudged = false;
   const say = function* (): Generator<AgentEvent> {
-    const t = block.trim();
+    const raw = block.trim();
     block = "";
     // The model sometimes writes its answer twice in one turn; keep the first.
     const head = (x: string) => x.replace(/\s+/g, " ").slice(0, 60);
-    if (!t || spoken.some((x) => head(x) === head(t))) return;
+    if (!raw || spoken.some((x) => head(x) === head(raw))) return;
+    const t = dropRepeats(raw, spoken);
+    if (!t) return;
     const callbackRefused = (s.turnGuards ?? []).some((h) => "tool" in h && h.tool === "request_human_callback")
       && !(s.outcome === "callback" && s.endedThisTurn);
     const g = guardText(t, lang, new Set(s.knownAmounts ?? []), { planted: s.planted, approvedOnFile: s.approvedOnFile, callbackRefused });
