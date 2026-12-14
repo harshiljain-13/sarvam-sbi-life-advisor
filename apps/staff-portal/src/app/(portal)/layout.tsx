@@ -20,14 +20,14 @@ const GROUPS: { label: string; admin: boolean; items: Item[] }[] = [
     admin: true,
     items: [
       { href: "/conversations", label: "Conversations", icon: MessagesSquare },
-      { href: "/evals", label: "Eval runs", icon: Activity },
+      { href: "/evals", label: "Eval dashboard", icon: Activity },
       { href: "/audit", label: "Audit log", icon: ScrollText },
     ],
   },
   { label: "Admin", admin: true, items: [{ href: "/staff", label: "Staff", icon: Users }] },
 ];
 const ADMIN_ONLY = ["/rules", "/conversations", "/audit", "/evals", "/staff"];
-const CRUMB: Record<string, string> = { queue: "Work queue", mine: "My cases", rules: "Rules", conversations: "Conversations", evals: "Eval runs", audit: "Audit log", staff: "Staff" };
+const CRUMB: Record<string, string> = { queue: "Work queue", mine: "My cases", rules: "Rules", conversations: "Conversations", evals: "Eval dashboard", audit: "Audit log", staff: "Staff" };
 
 export default function PortalLayout({ children }: { children: ReactNode }) {
   const { user, ready, signIn, signOut } = useAuth();
@@ -165,7 +165,15 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
                 <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />
                 <span>Simulator</span>
               </>
-            ) : path.startsWith("/conversations/") || path.startsWith("/evals/") ? (
+            ) : path.startsWith("/evals/chat/") ? (
+              <>
+                <Link href="/evals">{CRUMB.evals}</Link>
+                <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />
+                <Link href={`/evals?run=${path.split("/")[3]}`} className="mono">{path.split("/")[3]}</Link>
+                <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />
+                <span className="mono">{path.split("/")[4]}</span>
+              </>
+            ) : path.startsWith("/conversations/") ? (
               <>
                 <Link href={`/${seg}`}>{CRUMB[seg]}</Link>
                 <ChevronRight className="size-4 text-[var(--mute)]" aria-hidden />

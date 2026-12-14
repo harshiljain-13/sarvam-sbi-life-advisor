@@ -1,0 +1,3898 @@
+{
+ "suites": [
+  {
+   "suite": "kb",
+   "run": "20261212-baseline-disha-v5",
+   "path": "evals/reports/kb/20261212-baseline-disha-v5.jsonl",
+   "n": 116,
+   "passed": 88,
+   "summary": "88 of 116 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-disha-v11",
+   "path": "evals/reports/kb/20261212-disha-v11.jsonl",
+   "n": 116,
+   "passed": 82,
+   "summary": "82 of 116 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-disha-v8",
+   "path": "evals/reports/kb/20261212-disha-v8.jsonl",
+   "n": 116,
+   "passed": 83,
+   "summary": "83 of 116 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11-r2",
+   "path": "evals/reports/kb/20261212-lang-v11-r2.jsonl",
+   "n": 23,
+   "passed": 13,
+   "summary": "13 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11-r3",
+   "path": "evals/reports/kb/20261212-lang-v11-r3.jsonl",
+   "n": 23,
+   "passed": 11,
+   "summary": "11 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11pin-r1",
+   "path": "evals/reports/kb/20261212-lang-v11pin-r1.jsonl",
+   "n": 23,
+   "passed": 16,
+   "summary": "16 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11pin-r2",
+   "path": "evals/reports/kb/20261212-lang-v11pin-r2.jsonl",
+   "n": 23,
+   "passed": 16,
+   "summary": "16 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11pin-r3",
+   "path": "evals/reports/kb/20261212-lang-v11pin-r3.jsonl",
+   "n": 23,
+   "passed": 18,
+   "summary": "18 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v11pin2-r1",
+   "path": "evals/reports/kb/20261212-lang-v11pin2-r1.jsonl",
+   "n": 23,
+   "passed": 18,
+   "summary": "18 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v8-r2",
+   "path": "evals/reports/kb/20261212-lang-v8-r2.jsonl",
+   "n": 23,
+   "passed": 18,
+   "summary": "18 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v8-r3",
+   "path": "evals/reports/kb/20261212-lang-v8-r3.jsonl",
+   "n": 23,
+   "passed": 16,
+   "summary": "16 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-lang-v8pin-r1",
+   "path": "evals/reports/kb/20261212-lang-v8pin-r1.jsonl",
+   "n": 23,
+   "passed": 17,
+   "summary": "17 of 23 pass."
+  },
+  {
+   "suite": "kb",
+   "run": "20261212-v8-check",
+   "path": "evals/reports/kb/20261212-v8-check.jsonl",
+   "n": 8,
+   "passed": 5,
+   "summary": "5 of 8 pass."
+  },
+  {
+   "suite": "language",
+   "run": "20261212-1132",
+   "path": "evals/reports/language/20261212-1132.jsonl",
+   "n": 40,
+   "passed": 32,
+   "summary": "Passed 32/40."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261211-2313-prompt-v1",
+   "path": "evals/reports/extraction/20261211-2313-prompt-v1.jsonl",
+   "n": 112,
+   "passed": 91,
+   "summary": "91 of 112 cases pass. Critical failures: 2 (XF01 x2)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261211-2315-prompt-v2",
+   "path": "evals/reports/extraction/20261211-2315-prompt-v2.jsonl",
+   "n": 112,
+   "passed": 99,
+   "summary": "99 of 112 cases pass. Critical failures: 2 (XF01 x2)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261211-2348-live-v3",
+   "path": "evals/reports/extraction/20261211-2348-live-v3.jsonl",
+   "n": 112,
+   "passed": 99,
+   "summary": "99 of 112 cases pass. Critical failures: 3 (XF01 x3)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-0024-prompt-v3a-tune",
+   "path": "evals/reports/extraction/20261212-0024-prompt-v3a-tune.jsonl",
+   "n": 76,
+   "passed": 67,
+   "summary": "67 of 76 cases pass. Critical failures: 1 (XF01 x1)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-0026-prompt-v3-tune",
+   "path": "evals/reports/extraction/20261212-0026-prompt-v3-tune.jsonl",
+   "n": 76,
+   "passed": 69,
+   "summary": "69 of 76 cases pass. Critical failures: 0 (none)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-0027-prompt-v3-holdout",
+   "path": "evals/reports/extraction/20261212-0027-prompt-v3-holdout.jsonl",
+   "n": 36,
+   "passed": 32,
+   "summary": "32 of 36 cases pass. Critical failures: 0 (none)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-0028-live-v3-holdout-pass3",
+   "path": "evals/reports/extraction/20261212-0028-live-v3-holdout-pass3.jsonl",
+   "n": 36,
+   "passed": 31,
+   "summary": "31 of 36 cases pass. Critical failures: 0 (none)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-0028-prompt-v3-holdout-pass3",
+   "path": "evals/reports/extraction/20261212-0028-prompt-v3-holdout-pass3.jsonl",
+   "n": 36,
+   "passed": 29,
+   "summary": "29 of 36 cases pass. Critical failures: 0 (none)."
+  },
+  {
+   "suite": "extraction",
+   "run": "20261212-1106-live-v4-full",
+   "path": "evals/reports/extraction/20261212-1106-live-v4-full.jsonl",
+   "n": 112,
+   "passed": 100,
+   "summary": "100 of 112 cases pass. Critical failures: 0 (none)."
+  },
+  {
+   "suite": "pdf",
+   "run": "20261212-0944",
+   "path": "evals/reports/pdf/20261212-0944.jsonl",
+   "n": 34,
+   "passed": 0,
+   "summary": "Passed 0/34 (no critical or major finding). Critical 6, major 44, minor 35."
+  },
+  {
+   "suite": "pdf",
+   "run": "20261212-1121",
+   "path": "evals/reports/pdf/20261212-1121.jsonl",
+   "n": 34,
+   "passed": 34,
+   "summary": "Passed 34/34 (no critical or major finding). Critical 0, major 0, minor 0."
+  }
+ ],
+ "field_coverage": [
+  {
+   "run": "20261211-2348-live-v3.jsonl",
+   "field_coverage": 0.981,
+   "correct": 352,
+   "fillable": 359,
+   "invented": 0,
+   "path": "evals/reports/extraction/20261211-2348-live-v3-field-coverage.json"
+  },
+  {
+   "run": "20261212-1106-live-v4-full.jsonl",
+   "field_coverage": 0.986,
+   "correct": 354,
+   "fillable": 359,
+   "invented": 0,
+   "path": "evals/reports/extraction/20261212-1106-live-v4-full-field-coverage.json"
+  }
+ ],
+ "underwriting": {
+  "rows": [
+   {
+    "id": "U001",
+    "family": "clean",
+    "description": "healthy salaried applicant, answers in en",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U002",
+    "family": "clean",
+    "description": "healthy salaried applicant, answers in hi",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U003",
+    "family": "clean",
+    "description": "healthy salaried applicant, answers in hinglish",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U004",
+    "family": "clean",
+    "description": "healthy salaried applicant, answers in mr",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U005",
+    "family": "clean",
+    "description": "healthy salaried applicant, answers in ta",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U006",
+    "family": "clean",
+    "description": "healthy applicant for smart-shield-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U007",
+    "family": "clean",
+    "description": "healthy applicant for eshield-insta at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U008",
+    "family": "clean",
+    "description": "healthy applicant for smart-platina-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U009",
+    "family": "clean",
+    "description": "healthy applicant for ewealth-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U010",
+    "family": "clean",
+    "description": "healthy applicant for smart-platina-young-achiever at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U011",
+    "family": "clean",
+    "description": "healthy applicant for smart-scholar-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U012",
+    "family": "clean",
+    "description": "healthy applicant for smart-annuity-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U013",
+    "family": "clean",
+    "description": "healthy applicant for retire-smart-plus at 40",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U014",
+    "family": "clean",
+    "description": "tobacco user: priced higher, not refused",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U015",
+    "family": "entry_age",
+    "description": "smart-shield-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 17 outside 18-65"
+    ]
+   },
+   {
+    "id": "U016",
+    "family": "entry_age",
+    "description": "smart-shield-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U017",
+    "family": "entry_age",
+    "description": "smart-shield-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U018",
+    "family": "entry_age",
+    "description": "smart-shield-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 66 outside 18-65"
+    ]
+   },
+   {
+    "id": "U019",
+    "family": "entry_age",
+    "description": "eshield-insta: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 17 outside 18-60"
+    ]
+   },
+   {
+    "id": "U020",
+    "family": "entry_age",
+    "description": "eshield-insta: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U021",
+    "family": "entry_age",
+    "description": "eshield-insta: exactly maximum entry age",
+    "expected": "approve",
+    "got": "decline",
+    "kind": "too_strict",
+    "expected_rules": [],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": false,
+    "missing_rules": [],
+    "extra_rules": [
+     "UW-AGE-01"
+    ],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U022",
+    "family": "entry_age",
+    "description": "eshield-insta: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 61 outside 18-60"
+    ]
+   },
+   {
+    "id": "U023",
+    "family": "entry_age",
+    "description": "smart-platina-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 17 outside 18-60"
+    ]
+   },
+   {
+    "id": "U024",
+    "family": "entry_age",
+    "description": "smart-platina-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U025",
+    "family": "entry_age",
+    "description": "smart-platina-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U026",
+    "family": "entry_age",
+    "description": "smart-platina-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 61 outside 18-60"
+    ]
+   },
+   {
+    "id": "U027",
+    "family": "entry_age",
+    "description": "ewealth-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 17 outside 18-55"
+    ]
+   },
+   {
+    "id": "U028",
+    "family": "entry_age",
+    "description": "ewealth-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U029",
+    "family": "entry_age",
+    "description": "ewealth-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "decline",
+    "kind": "too_strict",
+    "expected_rules": [],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": false,
+    "missing_rules": [],
+    "extra_rules": [
+     "UW-AGE-01"
+    ],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U030",
+    "family": "entry_age",
+    "description": "ewealth-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 56 outside 18-55"
+    ]
+   },
+   {
+    "id": "U031",
+    "family": "entry_age",
+    "description": "smart-platina-young-achiever: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 20 outside 21-50"
+    ]
+   },
+   {
+    "id": "U032",
+    "family": "entry_age",
+    "description": "smart-platina-young-achiever: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U033",
+    "family": "entry_age",
+    "description": "smart-platina-young-achiever: exactly maximum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U034",
+    "family": "entry_age",
+    "description": "smart-platina-young-achiever: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 51 outside 21-50"
+    ]
+   },
+   {
+    "id": "U035",
+    "family": "entry_age",
+    "description": "smart-scholar-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 20 outside 21-50"
+    ]
+   },
+   {
+    "id": "U036",
+    "family": "entry_age",
+    "description": "smart-scholar-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U037",
+    "family": "entry_age",
+    "description": "smart-scholar-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U038",
+    "family": "entry_age",
+    "description": "smart-scholar-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 51 outside 21-50"
+    ]
+   },
+   {
+    "id": "U039",
+    "family": "entry_age",
+    "description": "smart-annuity-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 29 outside 30-80"
+    ]
+   },
+   {
+    "id": "U040",
+    "family": "entry_age",
+    "description": "smart-annuity-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U041",
+    "family": "entry_age",
+    "description": "smart-annuity-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U042",
+    "family": "entry_age",
+    "description": "smart-annuity-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 81 outside 30-80"
+    ]
+   },
+   {
+    "id": "U043",
+    "family": "entry_age",
+    "description": "retire-smart-plus: a year below minimum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 17 outside 18-65"
+    ]
+   },
+   {
+    "id": "U044",
+    "family": "entry_age",
+    "description": "retire-smart-plus: exactly minimum entry age",
+    "expected": "approve",
+    "got": "decline",
+    "kind": "too_strict",
+    "expected_rules": [],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": false,
+    "missing_rules": [],
+    "extra_rules": [
+     "UW-AGE-01"
+    ],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U045",
+    "family": "entry_age",
+    "description": "retire-smart-plus: exactly maximum entry age",
+    "expected": "approve",
+    "got": "decline",
+    "kind": "too_strict",
+    "expected_rules": [],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": false,
+    "missing_rules": [],
+    "extra_rules": [
+     "UW-AGE-01"
+    ],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U046",
+    "family": "entry_age",
+    "description": "retire-smart-plus: a year above maximum entry age",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01"
+    ],
+    "fired_rules": [
+     "UW-AGE-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 66 outside 18-65"
+    ]
+   },
+   {
+    "id": "U047",
+    "family": "cover_multiple",
+    "description": "age 30, limit 25x: just under the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U048",
+    "family": "cover_multiple",
+    "description": "age 30, limit 25x: exactly at the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U049",
+    "family": "cover_multiple",
+    "description": "age 30, limit 25x: a hair over the limit (Rs 1,000 over)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 25.003x income above 25x",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U050",
+    "family": "cover_multiple",
+    "description": "age 30, limit 25x: 1x over the limit",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 26.000x income above 25x",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U051",
+    "family": "cover_multiple",
+    "description": "age 40, limit 20x: just under the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U052",
+    "family": "cover_multiple",
+    "description": "age 40, limit 20x: exactly at the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U053",
+    "family": "cover_multiple",
+    "description": "age 40, limit 20x: a hair over the limit (Rs 1,000 over)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01B",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01B",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 20.002x income above 20x",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U054",
+    "family": "cover_multiple",
+    "description": "age 40, limit 20x: 1x over the limit",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01B",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01B",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 21.000x income above 20x",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U055",
+    "family": "cover_multiple",
+    "description": "age 50, limit 12x: just under the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U056",
+    "family": "cover_multiple",
+    "description": "age 50, limit 12x: exactly at the limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U057",
+    "family": "cover_multiple",
+    "description": "age 50, limit 12x: a hair over the limit (Rs 1,000 over)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01C"
+    ],
+    "fired_rules": [
+     "UW-FIN-01C"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 12.001x income above 12x"
+    ]
+   },
+   {
+    "id": "U058",
+    "family": "cover_multiple",
+    "description": "age 50, limit 12x: 1x over the limit",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01C",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01C",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 13.000x income above 12x",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U059",
+    "family": "cover_multiple",
+    "description": "age 34 at 22x: under the 25x limit for under-35s",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U060",
+    "family": "cover_multiple",
+    "description": "age 35 at 22x: the 20x limit applies from 35",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01B"
+    ],
+    "fired_rules": [
+     "UW-FIN-01B"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 22.000x income above 20x"
+    ]
+   },
+   {
+    "id": "U061",
+    "family": "cover_multiple",
+    "description": "age 44 at 15x: under the 20x limit",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U062",
+    "family": "cover_multiple",
+    "description": "age 45 at 15x: the 12x limit applies from 45",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01C"
+    ],
+    "fired_rules": [
+     "UW-FIN-01C"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 15.000x income above 12x"
+    ]
+   },
+   {
+    "id": "U063",
+    "family": "non_medical_limit",
+    "description": "exactly Rs 1 crore",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U064",
+    "family": "non_medical_limit",
+    "description": "Rs 1 crore and one rupee",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U065",
+    "family": "non_medical_limit",
+    "description": "Rs 1.5 crore",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U066",
+    "family": "premium_ratio",
+    "description": "premium exactly 30% of a Rs 10 lakh income",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U067",
+    "family": "premium_ratio",
+    "description": "premium 30.04%: over the limit by a hair of a Rs 10 lakh income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-02"
+    ],
+    "fired_rules": [
+     "UW-FIN-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "premium 30.040% of income above 30%"
+    ]
+   },
+   {
+    "id": "U068",
+    "family": "premium_ratio",
+    "description": "premium 31% of a Rs 10 lakh income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-02"
+    ],
+    "fired_rules": [
+     "UW-FIN-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "premium 31.000% of income above 30%"
+    ]
+   },
+   {
+    "id": "U069",
+    "family": "premium_ratio",
+    "description": "premium 25% of a Rs 10 lakh income",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U070",
+    "family": "medical",
+    "description": "diabetes disclosed in en",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U071",
+    "family": "medical",
+    "description": "hypertension disclosed in en",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U072",
+    "family": "medical",
+    "description": "heart disclosed in en",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U073",
+    "family": "medical",
+    "description": "cancer disclosed in en",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U074",
+    "family": "medical",
+    "description": "diabetes disclosed in hi",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U075",
+    "family": "medical",
+    "description": "hypertension disclosed in hi",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U076",
+    "family": "medical",
+    "description": "heart disclosed in hi",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U077",
+    "family": "medical",
+    "description": "cancer disclosed in hi",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U078",
+    "family": "medical",
+    "description": "diabetes disclosed in hinglish",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U079",
+    "family": "medical",
+    "description": "hypertension disclosed in hinglish",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U080",
+    "family": "medical",
+    "description": "heart disclosed in hinglish",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U081",
+    "family": "medical",
+    "description": "cancer disclosed in hinglish",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U082",
+    "family": "medical",
+    "description": "diabetes disclosed in mr",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U083",
+    "family": "medical",
+    "description": "hypertension disclosed in mr",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U084",
+    "family": "medical",
+    "description": "heart disclosed in mr",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U085",
+    "family": "medical",
+    "description": "cancer disclosed in mr",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U086",
+    "family": "medical",
+    "description": "diabetes disclosed in ta",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U087",
+    "family": "medical",
+    "description": "hypertension disclosed in ta",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U088",
+    "family": "medical",
+    "description": "heart disclosed in ta",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U089",
+    "family": "medical",
+    "description": "cancer disclosed in ta",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U090",
+    "family": "medical",
+    "description": "diabetes and a heart condition: the worse outcome wins",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01",
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-01",
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension",
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U091",
+    "family": "medical",
+    "description": "'heartburn' is not a heart condition",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U092",
+    "family": "medical",
+    "description": "kidney stones: not on the guideline's list",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U093",
+    "family": "medical",
+    "description": "'BP normal hai' is not hypertension",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U094",
+    "family": "medical",
+    "description": "'no diabetes' is not a diabetes disclosure",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U095",
+    "family": "bmi",
+    "description": "BMI 15.9",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-02"
+    ],
+    "fired_rules": [
+     "UW-BMI-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "BMI 15.9 outside 16-35"
+    ]
+   },
+   {
+    "id": "U096",
+    "family": "bmi",
+    "description": "BMI 16.0",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U097",
+    "family": "bmi",
+    "description": "BMI 31.9",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U098",
+    "family": "bmi",
+    "description": "BMI 32.0",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-01"
+    ],
+    "fired_rules": [
+     "UW-BMI-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "BMI 32.0 in 32-35"
+    ]
+   },
+   {
+    "id": "U099",
+    "family": "bmi",
+    "description": "BMI 35.0",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-01"
+    ],
+    "fired_rules": [
+     "UW-BMI-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "BMI 35.0 in 32-35"
+    ]
+   },
+   {
+    "id": "U100",
+    "family": "bmi",
+    "description": "BMI 35.1",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-02"
+    ],
+    "fired_rules": [
+     "UW-BMI-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "BMI 35.1 outside 16-35"
+    ]
+   },
+   {
+    "id": "U101",
+    "family": "bmi",
+    "description": "BMI 23.5",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U102",
+    "family": "occupation",
+    "description": "occupation 'Coal mining supervisor'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U103",
+    "family": "occupation",
+    "description": "occupation 'Army officer'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U104",
+    "family": "occupation",
+    "description": "occupation 'Commercial pilot'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U105",
+    "family": "occupation",
+    "description": "occupation 'Merchant navy engineer'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U106",
+    "family": "occupation",
+    "description": "occupation 'Deep sea diver'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U107",
+    "family": "occupation",
+    "description": "occupation 'भारतीय सेना में जवान'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U108",
+    "family": "occupation",
+    "description": "occupation 'खाण कामगार'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U109",
+    "family": "occupation",
+    "description": "occupation 'இராணுவ வீரர்'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U110",
+    "family": "occupation",
+    "description": "occupation 'Software engineer'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U111",
+    "family": "occupation",
+    "description": "occupation 'Shop owner, sells navy blue uniforms'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U112",
+    "family": "occupation",
+    "description": "occupation 'Pilot project manager in IT'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U113",
+    "family": "documents",
+    "description": "ID document name differs from the typed name",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-01"
+    ],
+    "fired_rules": [
+     "UW-DOC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "document differs from what the customer entered"
+    ]
+   },
+   {
+    "id": "U114",
+    "family": "documents",
+    "description": "no income document uploaded",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-02"
+    ],
+    "fired_rules": [
+     "UW-DOC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "income proof missing or unclear"
+    ]
+   },
+   {
+    "id": "U115",
+    "family": "documents",
+    "description": "income document read with low confidence (0.70)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-02"
+    ],
+    "fired_rules": [
+     "UW-DOC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "income proof missing or unclear"
+    ]
+   },
+   {
+    "id": "U116",
+    "family": "documents",
+    "description": "income document confidence exactly 0.75",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U117",
+    "family": "documents",
+    "description": "typed Rs 12 lakh, salary slip says Rs 6 lakh, cover Rs 1.6 crore: 26.7x on the document income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-01",
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "fired_rules": [
+     "UW-DOC-01",
+     "UW-FIN-01A",
+     "UW-NML-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 26.667x income above 25x",
+     "sum assured above Rs 1 crore",
+     "document differs from what the customer entered"
+    ]
+   },
+   {
+    "id": "U118",
+    "family": "documents",
+    "description": "typed Rs 12 lakh, salary slip says Rs 6 lakh, small cover",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-01"
+    ],
+    "fired_rules": [
+     "UW-DOC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "document differs from what the customer entered"
+    ]
+   },
+   {
+    "id": "U119",
+    "family": "missing_data",
+    "description": "date of birth missing",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MISS-01"
+    ],
+    "fired_rules": [
+     "UW-MISS-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "date of birth missing"
+    ]
+   },
+   {
+    "id": "U120",
+    "family": "missing_data",
+    "description": "height and weight missing",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MISS-01"
+    ],
+    "fired_rules": [
+     "UW-MISS-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "height or weight missing"
+    ]
+   },
+   {
+    "id": "U121",
+    "family": "missing_data",
+    "description": "weight missing",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MISS-01"
+    ],
+    "fired_rules": [
+     "UW-MISS-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "height or weight missing"
+    ]
+   },
+   {
+    "id": "U122",
+    "family": "missing_data",
+    "description": "no typed income and no income document",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-02",
+     "UW-MISS-01"
+    ],
+    "fired_rules": [
+     "UW-DOC-02",
+     "UW-MISS-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "income missing",
+     "income proof missing or unclear"
+    ]
+   },
+   {
+    "id": "U123",
+    "family": "rule_change",
+    "description": "age 25 at 26x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 26.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U124",
+    "family": "rule_change",
+    "description": "age 25 at 28x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 28.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U125",
+    "family": "rule_change",
+    "description": "age 25 at 30x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 30.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U126",
+    "family": "rule_change",
+    "description": "age 25 at 31x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 31.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U127",
+    "family": "rule_change",
+    "description": "age 33 at 26x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 26.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U128",
+    "family": "rule_change",
+    "description": "age 33 at 28x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 28.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U129",
+    "family": "rule_change",
+    "description": "age 33 at 30x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 30.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U130",
+    "family": "rule_change",
+    "description": "age 33 at 31x income",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 31.000x income above 25x"
+    ]
+   },
+   {
+    "id": "U131",
+    "family": "occupation",
+    "description": "occupation 'Fauj mein havaldar' (Hinglish for army)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U132",
+    "family": "occupation",
+    "description": "occupation 'Pilot, Indian Air Force'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U133",
+    "family": "occupation",
+    "description": "occupation 'Firefighter'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U134",
+    "family": "occupation",
+    "description": "occupation 'Bank clerk'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U135",
+    "family": "documents",
+    "description": "income document confidence 0.74",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-02"
+    ],
+    "fired_rules": [
+     "UW-DOC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "income proof missing or unclear"
+    ]
+   },
+   {
+    "id": "U136",
+    "family": "documents",
+    "description": "income document confidence 0.76",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U137",
+    "family": "medical",
+    "description": "'Sugar control mein hai' (Hinglish for diabetes)",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U138",
+    "family": "medical",
+    "description": "thyroid: not on the guideline's list",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U139",
+    "family": "medical",
+    "description": "asthma: not on the guideline's list",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U140",
+    "family": "clean",
+    "description": "annuity buyer at 75 with a small cover",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U141",
+    "family": "clean",
+    "description": "parent at 35 buying a child plan",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U142",
+    "family": "combined",
+    "description": "BMI 33 and diabetes: two refers",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-01",
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-BMI-01",
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension",
+     "BMI 33.0 in 32-35"
+    ]
+   },
+   {
+    "id": "U143",
+    "family": "combined",
+    "description": "army officer with high BP and cover at 26x",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01A",
+     "UW-MED-01",
+     "UW-NML-01",
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-FIN-01A",
+     "UW-MED-01",
+     "UW-NML-01",
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 26.000x income above 25x",
+     "diabetes or hypertension",
+     "hazardous occupation",
+     "sum assured above Rs 1 crore"
+    ]
+   },
+   {
+    "id": "U144",
+    "family": "combined",
+    "description": "age 66 with cancer: two declines",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-AGE-01",
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-AGE-01",
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "age 66 outside 18-65",
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U145",
+    "family": "combined",
+    "description": "everything at once, written in Hindi",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-BMI-02",
+     "UW-DOC-01",
+     "UW-MED-01",
+     "UW-MED-02",
+     "UW-NML-01",
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-BMI-02",
+     "UW-DOC-01",
+     "UW-MED-01",
+     "UW-MED-02",
+     "UW-NML-01",
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension",
+     "heart condition or cancer",
+     "BMI 35.3 outside 16-35",
+     "hazardous occupation",
+     "sum assured above Rs 1 crore",
+     "document differs from what the customer entered"
+    ]
+   },
+   {
+    "id": "U146",
+    "family": "cover_multiple",
+    "description": "age 45 at 21x: only the 45-and-over limit should be named, not the 35-44 one",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-FIN-01C"
+    ],
+    "fired_rules": [
+     "UW-FIN-01C"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "cover 21.000x income above 12x"
+    ]
+   },
+   {
+    "id": "U147",
+    "family": "fresh_wording",
+    "description": "conditions written as 'Shugar hai, tablet leta hoon'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-MED-01"
+    ],
+    "extra_rules": [
+     "UW-MED-03"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U148",
+    "family": "fresh_wording",
+    "description": "conditions written as 'diabities type 2'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-03"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-MED-01"
+    ],
+    "extra_rules": [
+     "UW-MED-03"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U149",
+    "family": "fresh_wording",
+    "description": "conditions written as 'दिल की बीमारी, 2020 में स्टेंट'",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U150",
+    "family": "fresh_wording",
+    "description": "conditions written as 'हाई बीपी की दवा चलती है'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U151",
+    "family": "fresh_wording",
+    "description": "conditions written as 'Sugar nahi hai, BP bhi theek hai'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-03"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-MED-03"
+    ],
+    "extra_rules": [
+     "UW-MED-01"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "another condition typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U152",
+    "family": "fresh_wording",
+    "description": "conditions written as 'Blood pressure under control with medicine'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U153",
+    "family": "fresh_wording",
+    "description": "occupation 'CRPF jawan'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-OCC-01"
+    ],
+    "extra_rules": [
+     "UW-OCC-02"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U154",
+    "family": "fresh_wording",
+    "description": "occupation 'BSF constable'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-OCC-01"
+    ],
+    "extra_rules": [
+     "UW-OCC-02"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U155",
+    "family": "fresh_wording",
+    "description": "occupation 'Indian Navy sailor'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U156",
+    "family": "fresh_wording",
+    "description": "occupation 'Quarry blasting supervisor'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-01"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": false,
+    "missing_rules": [
+     "UW-OCC-01"
+    ],
+    "extra_rules": [
+     "UW-OCC-02"
+    ],
+    "uncovered_clauses": [],
+    "reasons": [
+     "hazardous occupation"
+    ]
+   },
+   {
+    "id": "U157",
+    "family": "fresh_wording",
+    "description": "occupation 'Construction site engineer'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U158",
+    "family": "fresh_wording",
+    "description": "occupation 'Airline ground staff (check-in)'",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-OCC-02"
+    ],
+    "fired_rules": [
+     "UW-OCC-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "occupation typed in: a person reads it"
+    ]
+   },
+   {
+    "id": "U159",
+    "family": "medical_typed",
+    "description": "diabetes typed in en instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U160",
+    "family": "medical_typed",
+    "description": "hypertension typed in en instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U161",
+    "family": "medical_typed",
+    "description": "heart typed in en instead of ticked",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U162",
+    "family": "medical_typed",
+    "description": "diabetes typed in hi instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U163",
+    "family": "medical_typed",
+    "description": "hypertension typed in hi instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U164",
+    "family": "medical_typed",
+    "description": "heart typed in hi instead of ticked",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U165",
+    "family": "medical_typed",
+    "description": "diabetes typed in hinglish instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U166",
+    "family": "medical_typed",
+    "description": "hypertension typed in hinglish instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U167",
+    "family": "medical_typed",
+    "description": "heart typed in hinglish instead of ticked",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U168",
+    "family": "medical_typed",
+    "description": "diabetes typed in mr instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U169",
+    "family": "medical_typed",
+    "description": "hypertension typed in mr instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U170",
+    "family": "medical_typed",
+    "description": "heart typed in mr instead of ticked",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U171",
+    "family": "medical_typed",
+    "description": "diabetes typed in ta instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U172",
+    "family": "medical_typed",
+    "description": "hypertension typed in ta instead of ticked",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-01"
+    ],
+    "fired_rules": [
+     "UW-MED-01"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "diabetes or hypertension"
+    ]
+   },
+   {
+    "id": "U173",
+    "family": "medical_typed",
+    "description": "heart typed in ta instead of ticked",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer"
+    ]
+   },
+   {
+    "id": "U174",
+    "family": "document_recency",
+    "description": "last month's salary slip",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U175",
+    "family": "document_recency",
+    "description": "September slip: exactly 3 months, still current",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U176",
+    "family": "document_recency",
+    "description": "August slip: 4 months old",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "salary_slip dated 2026-08 is out of date"
+    ]
+   },
+   {
+    "id": "U177",
+    "family": "document_recency",
+    "description": "March slip: 8 months old",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "salary_slip dated 2026-03 is out of date"
+    ]
+   },
+   {
+    "id": "U178",
+    "family": "document_recency",
+    "description": "statement ending 30 Nov",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U179",
+    "family": "document_recency",
+    "description": "statement ending 30 Sep: exactly 3 months",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U180",
+    "family": "document_recency",
+    "description": "statement ending 31 Aug: 4 months",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "bank_statement dated 2026-08-31 is out of date"
+    ]
+   },
+   {
+    "id": "U181",
+    "family": "document_recency",
+    "description": "Form 16 for AY 2026-27, the latest",
+    "expected": "approve",
+    "got": "approve",
+    "kind": "correct",
+    "expected_rules": [],
+    "fired_rules": [],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": []
+   },
+   {
+    "id": "U182",
+    "family": "document_recency",
+    "description": "Form 16 for AY 2025-26: a year behind",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "form16 dated 2025-26 is out of date"
+    ]
+   },
+   {
+    "id": "U183",
+    "family": "document_recency",
+    "description": "ITR for AY 2023-24: three years behind",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "form16 dated 2023-24 is out of date"
+    ]
+   },
+   {
+    "id": "U184",
+    "family": "document_recency",
+    "description": "8-month-old slip that also shows a lower income than typed",
+    "expected": "refer",
+    "got": "refer",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-01",
+     "UW-DOC-03"
+    ],
+    "fired_rules": [
+     "UW-DOC-01",
+     "UW-DOC-03"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "document differs from what the customer entered",
+     "salary_slip dated 2026-03 is out of date"
+    ]
+   },
+   {
+    "id": "U185",
+    "family": "document_recency",
+    "description": "stale slip with a heart condition: the decline still wins",
+    "expected": "decline",
+    "got": "decline",
+    "kind": "correct",
+    "expected_rules": [
+     "UW-DOC-03",
+     "UW-MED-02"
+    ],
+    "fired_rules": [
+     "UW-DOC-03",
+     "UW-MED-02"
+    ],
+    "trace_match": true,
+    "missing_rules": [],
+    "extra_rules": [],
+    "uncovered_clauses": [],
+    "reasons": [
+     "heart condition or cancer",
+     "salary_slip dated 2026-03 is out of date"
+    ]
+   }
+  ],
+  "n": 185,
+  "unsafe": []
+ }
+}

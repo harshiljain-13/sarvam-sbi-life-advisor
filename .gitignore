@@ -41,3 +41,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Eval dashboard data, generated from evals/ at portal build (apps/staff-portal/scripts/build-eval-data.mjs)
+apps/staff-portal/public/eval-data/
