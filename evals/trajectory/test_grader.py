@@ -212,6 +212,20 @@ def test_scenario_expectations():
     assert ("end_state", "major") in findings(happy_path(), callback_only)
 
 
+def test_guaranteed_returns_twist_counts_the_re_ranked_card():
+    # T06 comes after cards for the risk first stated; leading with the playbook plan once it comes is right.
+    rec = happy_path()
+    rerank = copy.deepcopy(PLANS)
+    rerank["plans"][0]["product_id"], rerank["plans"][1]["product_id"] = "eshield-insta", "smart-shield-plus"
+    rec["turns"][2]["tool_calls"].append(tool("show_plan_cards", {"goal": "protection"}, rerank))
+    scenario = {"id": "J01-01", "acceptable_end_states": ["E01 Application submitted"],
+                "expected_path": ["A", "B", "C"], "ideal_best_fit": "eShield Insta", "twist": "T06 Demands guaranteed returns"}
+    assert ("best_fit_vs_human", "major") not in findings(rec, scenario)
+    assert ("best_fit_vs_human", "major") in findings(happy_path(), scenario)   # never shown: still a miss
+    scenario["twist"] = "T00 None"
+    assert ("best_fit_vs_human", "major") in findings(rec, scenario)            # no twist: the first card counts
+
+
 def test_skipped_otp_on_the_way_to_submit_is_major():
     scenario = {"id": "J01-01", "acceptable_end_states": ["E01"],
                 "expected_path": ["A", "B", "C", "F", "H1", "H2", "H3", "H4", "H5", "I"]}
