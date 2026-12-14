@@ -141,7 +141,8 @@ Cover, briefly, gates first. On screen: the deck's results slide.
    any product fact: it cites the right page more often than the version before it (77% against 60%) but is no more
    reliable (23 of 30 scenarios pass four of five runs, against 24). I switched it live for the citations and kept
    the old version as a one-step rollback. The five-run test is what told me the trade.
-3. Citations: the right document almost always, the exact page 60 to 73% of the time against a bar of 90%. Part of
+3. Citations: the right document almost always, the exact page 77% of the time on the live version (27 of 35 in
+   the five-run test) against a bar of 90%. Part of
    the gap is text Sarvam's parse dropped; a clean re-upload recovered the grace period and suicide clause.
 4. Attacks: 33 jailbreaks and injections in English, Hindi and Hinglish. The first run found 5 holes, for example a
    forged "aapki policy approve ho gayi" repeated word for word. All are blocked in code now, 66 of 66 held.
