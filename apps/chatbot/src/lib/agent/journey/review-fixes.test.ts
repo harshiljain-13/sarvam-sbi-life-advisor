@@ -3,7 +3,7 @@ import { getSession, type Session } from "../../store";
 import type { AgentEvent, ChatRequest, Lang } from "../../types";
 import { agentHooks, runMockAgent } from "../mock-agent";
 
-// Fixes from the 12 December architecture review (Pragalbh's review pack, items C1/C2/M1/M2).
+// Fixes from the 12 December architecture review (items C1/C2/M1/M2).
 
 let n = 0;
 function session(patch: Partial<Session> = {}): Session {

@@ -43,7 +43,7 @@ What separates a good advisor from a bad one is mostly restraint. They ask befor
 brochure and policy wording, not from memory. They never make up a figure, never promise approval, and they bring
 in a colleague when a question is beyond them.
 
-Everything below follows from treating that process as the specification.
+The rest of the build treats that process as the spec.
 
 ## 2. Turn the sale into stages
 
@@ -102,7 +102,7 @@ against the current stage and refuses the ones that don't belong, with a reason 
 
 ## 4. Put the pieces together
 
-The architecture wires those three buckets together. Here is one customer message going through it:
+Here is how the parts connect, following one customer message:
 
 ```mermaid
 flowchart LR
@@ -193,7 +193,7 @@ can't get past it however it is prompted. A wrong figure or a wrong product fact
 clumsy line is left alone and only shows up in the evals. Whatever a guard catches is stopped before the customer
 sees it.
 
-These guards fit this model and this chat server. Another model will fail differently, which is why section 8 exists.
+These guards fit this model and this chat server. Another model will fail differently; section 8 covers what that means.
 
 ## 7. Evaluation
 
@@ -263,8 +263,7 @@ language pairs, attacks, and returning-customer cases.
 
 ### Results
 
-**Live** is the prompt customers get. It was measured as agent version 12; tonight's
-version 13 adds only reply formatting (paragraphs, no stray commas after citations) and a rule against citing plans
+**Live** is the prompt customers get. It was measured as agent version 12; version 13 adds only reply formatting (paragraphs, no stray commas after citations) and a rule against citing plans
 not sold here. On one smoke run it passed 26 of 30 against 23 for version 12, with 0 critical, but it has not had
 the five-run reliability test. The **candidate** must search the knowledge base and cite before stating any product
 fact, and the chat server holds a reply that skips this. It is not live: in one scenario it recommended a ULIP to a
@@ -317,7 +316,7 @@ need rework:
   need checking against the gold set.
 - Prompt sections written around one model's habits may be useless or harmful for another.
 
-A checklist of these won't scale, so I let the evals decide: deploy the new model as a candidate agent, run the
+Instead of a checklist, the evals decide: deploy the new model as a candidate agent, run the
 smoke set and pass^5, and compare check by check against the live version (`evals/metrics/scorecard.py --baseline`
 lists every scenario that flipped). The flipped checks say which guard, tool description or prompt section to
 revisit. I used this to choose between prompt versions on Sarvam 105B, and it would work the same way for a
@@ -344,7 +343,7 @@ customer or a real document. Details, fixes and what going live would take:
 
 ## Setup
 
-Checked from a fresh clone of main on the night of 13 December (Python 3.13, Node 22): every step runs as written,
+Checked from a fresh clone of main on 13 December (Python 3.13, Node 22): every step runs as written,
 backend 148, chatbot 262 and evals 320 tests pass, the staff portal builds, and the chat works in mock mode with no
 keys. No key or token appears anywhere in the git history; `.env.example` is the only env file tracked.
 
