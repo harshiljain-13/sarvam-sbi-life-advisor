@@ -2,7 +2,7 @@
 
 Internal portal for underwriters and admins: work queue with SLA and KPIs, application detail (summary with provenance, proposal PDF, documents, chat transcript, audit) beside the engine verdict and decision panel, rules editor with versioned drafts, conversations, audit log, eval runs and staff admin. Decisions flow back to the customer's chat in their language, with SMS and WhatsApp previews.
 
-Spec: [Staff portal and backend spec](https://drive.google.com/file/d/1QOBWFbMVE6wLcY4FMiY6_RzQfps7M7oB/view) (PDF, written before the build)
+Spec: [Staff portal and backend spec](https://drive.google.com/file/d/1Dxswb8iK17yT__gdtNIRf6axiV2topkF/view) (PDF, written before the build)
 
 ## Run it
 

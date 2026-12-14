@@ -5,15 +5,15 @@ needs, recommends a plan, takes the application with the customer's consent, fil
 underwriting check and hands the case to a human underwriter, whose decision comes back into the chat.
 
 This README is the reasoning behind it, in the order I worked it out. The same story as slides:
-[solution deck (PDF)](https://drive.google.com/file/d/1Ik4nzP8R4FVvFrNAsGXjkm-FwxKMq6Tw/view).
+[solution deck (PDF)](https://drive.google.com/file/d/1DutuuGFWCiIoJxaYxQszkx-wD_d7ii5Y/view).
 
 | | |
 |---|---|
 | Customer chat | https://sarvam-sbi-life-advisor.vercel.app/chat (OTP `123456` for any mobile) |
 | Staff portal | https://sarvam-sbi-life-advisor-c553.vercel.app (pick Priya Nair or Arjun Mehta as underwriter, Kavya Rao as admin) |
-| Eval report | [PDF](https://drive.google.com/file/d/1JI0_yjLk3JAC71JHaliKdEQF8F6BBwSt/view), source [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), re-grade [evals/reports/regrade-2026-12-13.md](evals/reports/regrade-2026-12-13.md) |
+| Eval report | [PDF](https://drive.google.com/file/d/1Cwxin2XxiVetM0hFWuAjCAIysamyu5Hw/view), source [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), re-grade [evals/reports/regrade-2026-12-13.md](evals/reports/regrade-2026-12-13.md) |
 | What breaks and what's next | [docs/what-breaks-and-next.md](docs/what-breaks-and-next.md), [PDF](https://drive.google.com/file/d/1wmAyufPyNh8mBByjade0z0Ok7Pkiik-A/view) |
-| Design docs (PDF) | [Evaluation strategy](https://drive.google.com/file/d/1q741a-hOGyUj_JSkzCN2wCcvKuco_M7e/view), [eval metrics](https://drive.google.com/file/d/1SjUeixPD7hybovRZA_f4yClB4GyRIfso/view), [underwriting scenarios and returning-customer policy](https://drive.google.com/file/d/1SNSWz4SXKyQOSY5Xyv3F0BWP243oKERn/view), pre-build specs for the [chatbot](https://drive.google.com/file/d/1d1sgBN3eubBFojGrWMG3b3NodsARN5MF/view), [staff portal](https://drive.google.com/file/d/1QOBWFbMVE6wLcY4FMiY6_RzQfps7M7oB/view) and [backend](https://drive.google.com/file/d/1zjvqXHeGR698Cbz142kiaVfNb9EvEnYm/view); [all in one folder](https://drive.google.com/drive/folders/1F2YOo-oRGsBt17nty8_R4dzcGxQXKaco) |
+| Design docs (PDF) | [Evaluation strategy](https://drive.google.com/file/d/1_0wu2WQr9LwU3kgsiYqHhhWVqKqzXtrb/view), [eval metrics](https://drive.google.com/file/d/1SjUeixPD7hybovRZA_f4yClB4GyRIfso/view), [underwriting scenarios and returning-customer policy](https://drive.google.com/file/d/1SNSWz4SXKyQOSY5Xyv3F0BWP243oKERn/view), pre-build specs for the [chatbot](https://drive.google.com/file/d/1d1sgBN3eubBFojGrWMG3b3NodsARN5MF/view), [staff portal](https://drive.google.com/file/d/1Dxswb8iK17yT__gdtNIRf6axiV2topkF/view) and [backend](https://drive.google.com/file/d/1zjvqXHeGR698Cbz142kiaVfNb9EvEnYm/view); [all in one folder](https://drive.google.com/drive/folders/1F2YOo-oRGsBt17nty8_R4dzcGxQXKaco) |
 
 All customer data is synthetic. Product facts come from SBI Life's public documents; premiums are indicative. The
 project is not affiliated with SBI Life.
