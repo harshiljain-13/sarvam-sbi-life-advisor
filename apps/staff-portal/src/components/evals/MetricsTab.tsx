@@ -19,7 +19,7 @@ export function MetricsTab() {
           </thead>
           <tbody>
             {METRICS.map((m) => (
-              <tr key={m.id}>
+              <tr key={m.id} id={m.id} className="scroll-mt-4 target:bg-[var(--aB)]">
                 <td className="mono align-top">{m.id}</td>
                 <td className="align-top font-medium">{m.name}</td>
                 <td className="align-top text-[13.5px] text-[var(--ink2)]">{m.what}</td>

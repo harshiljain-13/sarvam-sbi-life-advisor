@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Check, CircleSlash, Clock, Hourglass, Inbox, Loader2, X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { STATUS_LABEL } from "@/lib/format";
 
@@ -127,15 +127,40 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
   );
 }
 
-export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
+/** Page-level tabs: underlined, arrow keys move between them, each controls a panel with id `${idBase}-panel`. */
+export function Tabs<T extends string>({ value, onChange, items, className, idBase = "tab" }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string; idBase?: string }) {
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const i = items.findIndex((it) => it.value === value);
+    const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null;
+    if (j == null) return;
+    e.preventDefault();
+    const next = items[(j + items.length) % items.length];
+    onChange(next.value);
+    requestAnimationFrame(() => document.getElementById(`${idBase}-${next.value}`)?.focus());
+  };
   return (
-    <div role="tablist" className={cn("seg", className)}>
-      {items.map((it) => (
-        <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)} className={value === it.value ? "on" : ""}>
-          {it.label}
-          {it.count != null && <span className="ct">{it.count}</span>}
-        </button>
-      ))}
+    <div role="tablist" onKeyDown={onKey} className={cn("flex flex-wrap gap-1 border-b border-[var(--line2)]", className)}>
+      {items.map((it) => {
+        const on = value === it.value;
+        return (
+          <button
+            key={it.value}
+            id={`${idBase}-${it.value}`}
+            role="tab"
+            aria-selected={on}
+            aria-controls={`${idBase}-panel`}
+            tabIndex={on ? 0 : -1}
+            onClick={() => onChange(it.value)}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2.5 text-[14.5px] whitespace-nowrap",
+              on ? "border-[var(--ink)] font-medium text-[var(--ink)]" : "border-transparent text-[var(--ink2)] hover:text-[var(--ink)]",
+            )}
+          >
+            {it.label}
+            {it.count != null && <span className="ml-1.5 text-[13px] text-[var(--mute)] tabular">{it.count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

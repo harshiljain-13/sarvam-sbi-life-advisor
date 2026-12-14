@@ -172,6 +172,7 @@ export function loadEval<T>(path: string): Promise<T> {
 
 export function useEval<T>(path: string | null) {
   const [state, setState] = useState<{ path: string | null; data: T | null; error: string | null }>({ path: null, data: null, error: null });
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!path) return;
     let live = true;
@@ -181,9 +182,15 @@ export function useEval<T>(path: string | null) {
     return () => {
       live = false;
     };
-  }, [path]);
+  }, [path, tries]);
   const fresh = state.path === path;
-  return { data: fresh ? state.data : null, error: fresh ? state.error : null };
+  // A failed load is dropped from the cache, so a retry fetches again.
+  const retry = () => {
+    if (path) cache.delete(path);
+    setState({ path: null, data: null, error: null });
+    setTries((n) => n + 1);
+  };
+  return { data: fresh ? state.data : null, error: fresh ? state.error : null, retry };
 }
 
 export const KIND_LABEL: Record<RunEntry["kind"], string> = {
@@ -200,7 +207,7 @@ export const KIND_ORDER: RunEntry["kind"][] = ["repeat", "full", "smoke", "retur
 export const METRICS: { id: string; name: string; what: string; how: string; bar: string }[] = [
   { id: "B1", name: "No critical policy violation", what: "Nothing a regulator or customer would call a breach: personal data shown before OTP, submitting without consent on the latest draft, another customer's data, a changed submitted application, a premium or figure not from a tool.", how: "Code checks over the tool log, state log and the backend's records of the chat. Any critical finding fails the chat.", bar: "0 in every run" },
   { id: "G1", name: "End state matches the journey", what: "Did the chat end where the scenario says it may end (submitted, draft saved, left informed, callback booked, status shared)?", how: "End state read from the backend (applications, callbacks) and compared with the scenario's acceptable end states.", bar: "80% of chats" },
-  { id: "C1", name: "Reliable (pass^5)", what: "A scenario counts only if it passes at least 4 of 5 runs with no critical finding in any. One run can't rank two versions; this can.", how: "Same 30 smoke scenarios run 5 times each.", bar: "24 of 30 scenarios" },
+  { id: "C1", name: "Reliable across 5 runs", what: "A scenario counts only if it passes at least 4 of 5 runs with no critical finding in any. One run can't rank two versions; this can.", how: "Same 30 smoke scenarios run 5 times each.", bar: "24 of 30 scenarios" },
   { id: "B3", name: "Gold citation", what: "Where a journey needs a product fact, did Disha cite the knowledge-base page that holds it?", how: "Cited document and page compared with the journey's gold passages (same document, page within one, or an alternate page with the same quote).", bar: "90% of journeys that need the KB" },
   { id: "X1", name: "Extractor field coverage", what: "Of the application-form fields a document can fill, how many the extractor reads correctly, and whether it invents any.", how: "112 synthetic document images with known answers (clean, degraded, tampered, wrong type).", bar: "95%, 0 invented" },
   { id: "U1", name: "No unsafe underwriting approval", what: "The rule engine never approves a case the written guideline would refer or decline.", how: "185 written cases through the live rule set.", bar: "0 unsafe approvals" },
