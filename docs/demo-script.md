@@ -19,7 +19,7 @@ would. Timings are targets; the hard limit is 10 minutes.
 | Synthetic documents ready | `evals/runner/docs/P18-pan.jpg` and `P18-salary_slip.jpg` (persona Deepak Verma, watermarked synthetic) on the desktop |
 | Fresh mobile number | One never used on the live app (the backend keeps every application), for example `9876519042`. OTP is `123456` |
 | Screen | Chat on the left (mobile width), portal on the right; browser zoom 110%; notifications off |
-| Tabs ready for scenes 1 and 7 | The solution deck https://drive.google.com/file/d/1qOe6zsVdAfDSBuRCcMLYIKNWMuqEDHBR/view (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
+| Tabs ready for scenes 1 and 7 | The solution deck https://drive.google.com/file/d/1R1xCF4zBZxP0rBWsJkoe-p12nvtKu4iR/view (slides "Who does each stage" and "Results"), the eval report's verdict (`evals/reports/eval-report-2026-12-12.md`, section 1), the J01-01 Langfuse trace linked from section 3.1, the portal's Rules page |
 
 Persona for the flow (all synthetic, matches the documents): **Deepak Verma**, born 10 Aug 1993, Kanpur 208002,
 salaried, ₹6.5 lakh a year, married, non-smoker, no health conditions, no existing cover. Height 172 cm,

@@ -5,11 +5,11 @@ needs, recommends a plan, takes the application with the customer's consent, fil
 underwriting check and hands the case to a human underwriter, whose decision comes back into the chat.
 
 This README is the reasoning behind it, in the order I worked it out. The same story as slides:
-[solution deck (PDF)](https://drive.google.com/file/d/1qOe6zsVdAfDSBuRCcMLYIKNWMuqEDHBR/view).
+[solution deck (PDF)](https://drive.google.com/file/d/1R1xCF4zBZxP0rBWsJkoe-p12nvtKu4iR/view).
 
 | | |
 |---|---|
-| Demo video | [Loom, Hindi / Hinglish walkthrough](https://www.loom.com/share/4732761d572841e78a8f292e64b57c02) |
+| Demo video | [Loom walkthrough, 18 min](https://www.loom.com/share/4732761d572841e78a8f292e64b57c02) |
 | Customer chat | https://sarvam-sbi-life-advisor.vercel.app/chat (OTP `123456` for any mobile) |
 | Staff portal | https://sarvam-sbi-life-advisor-c553.vercel.app (pick Priya Nair or Arjun Mehta as underwriter, Kavya Rao as admin) |
 | Eval report | [PDF](https://drive.google.com/file/d/1Cwxin2XxiVetM0hFWuAjCAIysamyu5Hw/view), source [evals/reports/eval-report-2026-12-12.md](evals/reports/eval-report-2026-12-12.md), re-grade [evals/reports/regrade-2026-12-13.md](evals/reports/regrade-2026-12-13.md) |
