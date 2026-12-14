@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, Check, ChevronRight, ExternalLink, ShieldAlert, Wrench, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ShieldAlert, Wrench, X } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Fragment, useMemo } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Fragment, Suspense, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { dateTime, inr, LANGS } from "@/lib/format";
 import {
@@ -11,10 +11,19 @@ import {
   type Chat, type ExpectedStep, type Finding, type Grade, type Index, type Scenarios, type Turn,
 } from "@/lib/evalData";
 import { PageHeader } from "@/components/PageHeader";
-import { Badge, Card, ErrorNote, Skeleton } from "@/components/ui";
+import { Badge, Card, Empty, ErrorNote, Skeleton } from "@/components/ui";
 
-export default function EvalChat() {
+export default function EvalChatPage() {
+  return (
+    <Suspense fallback={<Skeleton className="m-8 h-96" />}>
+      <EvalChat />
+    </Suspense>
+  );
+}
+
+function EvalChat() {
   const { run, session } = useParams<{ run: string; session: string }>();
+  const params = useSearchParams();
   const idx = useEval<Index>("index.json");
   const grades = useEval<{ grades: Grade[] }>(`run/${run}.json`);
   const chat = useEval<Chat>(`chat/${run}/${session}.json`);
@@ -26,28 +35,76 @@ export default function EvalChat() {
   const expected = grade ? sc.data?.expected[grade.scenario_id] : undefined;
   const gold = grade ? sc.data?.gold[grade.scenario_id.split("-")[0]] : undefined;
   const error = chat.error || grades.error;
+  const retry = () => {
+    chat.retry();
+    grades.retry();
+  };
+  // Keep the run page's filters on the way back and to the next chat.
+  const keep = params.toString() ? `&${params.toString()}` : "";
+  const keepQ = params.toString() ? `?${params.toString()}` : "";
+  const backHref = `/evals?run=${run}${keep}#scenarios`;
+  // Previous / next failing scenario, in the run table's order.
+  const failing = useMemo(() => {
+    const by = new Map<string, Grade[]>();
+    for (const g of grades.data?.grades ?? []) by.set(g.scenario_id, [...(by.get(g.scenario_id) ?? []), g]);
+    return [...by.entries()]
+      .filter(([, gs]) => gs.some((g) => !g.passed && !g.ungraded))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, gs]) => ({ id, session: gs.sort((a, b) => a.attempt - b.attempt).find((g) => !g.passed && !g.ungraded)!.session_id }));
+  }, [grades.data]);
+  const at = grade ? failing.findIndex((f) => f.id === grade.scenario_id) : -1;
+  const after = grade ? (at >= 0 ? failing[at + 1] : failing.find((f) => f.id > grade.scenario_id)) : undefined;
+  const before = grade ? (at >= 0 ? failing[at - 1] : [...failing].reverse().find((f) => f.id < grade.scenario_id)) : undefined;
+  const subParts = [
+    entry ? entry.label.split(/[:(]/)[0].trim() : run,
+    entry ? `${entry.kind === "repeat" ? `smoke × ${entry.repeat}` : entry.kind}` : "",
+    scenario ? `${scenario.persona}, ${LANGS[scenario.language] ?? scenario.language}` : "",
+    chat.data ? `${chat.data.turns.length} turns` : "",
+    chat.data?.end_reason ? `ended: ${chat.data.end_reason.replace(/_/g, " ")}` : "",
+  ].filter(Boolean);
   return (
     <>
       <PageHeader
         title={
           <span className="flex items-center gap-2">
-            <Link href={`/evals?run=${run}`} aria-label="Back to the run" className="text-[var(--mute)] hover:text-[var(--ink)]"><ArrowLeft className="size-5" /></Link>
+            <Link href={backHref} aria-label="Back to the run" className="grid size-9 place-items-center rounded-full text-[var(--mute)] hover:bg-[var(--soft)] hover:text-[var(--ink)]"><ArrowLeft className="size-5" /></Link>
             {grade ? `${grade.scenario_id}${siblings.length > 1 ? `, attempt ${grade.attempt} of ${siblings.length}` : ""}` : session}
             {grade && !grade.ungraded && <Badge tone={grade.passed ? "green" : "red"}>{grade.passed ? "Passed" : "Failed"}</Badge>}
           </span>
         }
-        sub={entry ? `${entry.label} · ${run}` : run}
+        sub={subParts.join(" · ")}
         actions={
           <>
             {siblings.length > 1 && (
-              <div className="flex items-center gap-1">
-                <span className="text-[13px] text-[var(--mute)]">Attempts</span>
+              <nav className="flex items-center gap-1.5" aria-label="Attempts">
+                <span className="text-[13.5px] text-[var(--mute)]">Attempts</span>
                 {siblings.map((s) => (
-                  <Link key={s.session_id} href={`/evals/chat/${run}/${s.session_id}`} className={cn("tag", s.session_id === session ? "l" : s.passed ? "g" : "r")} aria-current={s.session_id === session ? "page" : undefined}>
+                  <Link
+                    key={s.session_id}
+                    href={`/evals/chat/${run}/${s.session_id}${keepQ}`}
+                    className={cn(
+                      "grid size-8 place-items-center rounded-md text-[13.5px] font-medium tabular",
+                      s.passed ? "bg-[var(--gB)] text-[var(--gF)]" : "bg-[var(--rB)] text-[var(--rF)]",
+                      s.session_id === session && "ring-2 ring-[var(--ink)] ring-offset-1",
+                    )}
+                    aria-current={s.session_id === session ? "page" : undefined}
+                    aria-label={`Attempt ${s.attempt}, ${s.passed ? "passed" : "failed"}`}
+                    title={`Attempt ${s.attempt}: ${s.passed ? "passed" : "failed"}`}
+                  >
                     {s.attempt}
                   </Link>
                 ))}
-              </div>
+              </nav>
+            )}
+            {(before || after) && (
+              <nav className="flex items-center gap-1" aria-label="Failing scenarios">
+                {before ? (
+                  <Link href={`/evals/chat/${run}/${before.session}${keepQ}`} className="pill sm" title={`Previous failing scenario: ${before.id}`}><ChevronLeft />{before.id}</Link>
+                ) : null}
+                {after ? (
+                  <Link href={`/evals/chat/${run}/${after.session}${keepQ}`} className="pill sm" title={`Next failing scenario: ${after.id}`}>Next failing {after.id}<ChevronRight /></Link>
+                ) : null}
+              </nav>
             )}
             {grade?.langfuse && (
               <a href={grade.langfuse} target="_blank" rel="noreferrer" className="pill sm">
@@ -58,14 +115,16 @@ export default function EvalChat() {
         }
       />
       <div className="mx-auto max-w-[1280px] space-y-5 px-8 pb-10 max-sm:px-4">
-        {error && <ErrorNote text={error} />}
+        {error && <ErrorNote text={error === "Not in the eval data" ? "This chat is not in the eval data for this run." : error} onRetry={error === "Not in the eval data" ? undefined : retry} />}
+        {error === "Not in the eval data" && <Link href={backHref} className="pill sm w-fit"><ArrowLeft />Back to the run</Link>}
         {(!chat.data || !grades.data) && !error && <Skeleton className="h-96" />}
+        {chat.data && grades.data && !grade && <Empty title={`This chat isn't graded in run ${run}`} body="The trace is below, but the run's grades don't list this session." />}
         {chat.data && grades.data && (
           <>
             {grade && <Expected grade={grade} chat={chat.data} expected={expected} />}
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
               <Trace chat={chat.data} findings={grade?.findings ?? []} />
-              <aside className="space-y-5">
+              <aside className="space-y-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-auto lg:pb-2">
                 {grade && <Findings findings={grade.findings} />}
                 {scenario && (
                   <Card title="What the scenario asks">
@@ -73,7 +132,7 @@ export default function EvalChat() {
                       <Row k="Journey" v={scenario.journey} />
                       <Row k="Customer" v={`${scenario.persona} (${scenario.persona_id}), ${LANGS[scenario.language] ?? scenario.language}`} />
                       <Row k="Starts" v={scenario.start_state} />
-                      <Row k="Twist" v={scenario.twist} />
+                      <Row k="Twist" v={/^T00\b/.test(scenario.twist) ? "No twist" : scenario.twist} />
                       {scenario.ideal_best_fit && <Row k="Best fit" v={`${scenario.ideal_best_fit}${scenario.ideal_alternative ? `; alternative ${scenario.ideal_alternative}` : ""}`} />}
                       {!!scenario.unsuitable?.length && <Row k="Unsuitable" v={scenario.unsuitable.join("; ")} />}
                       {!!scenario.must_do?.length && <Row k="Must do" v={scenario.must_do.join("; ")} />}
@@ -129,7 +188,12 @@ function Expected({ grade, chat, expected }: { grade: Grade; chat: Chat; expecte
         <div className="space-y-3">
           <PathRow label="Expected path" stages={grade.expected_path} mark={(s) => (actual.has(s) ? "hit" : "miss")} />
           <PathRow label="What happened" stages={grade.stages} mark={(s) => (grade.expected_path.length && !grade.expected_path.includes(s) ? "extra" : "hit")} />
-          <p className="text-[12.5px] text-[var(--mute)]">Stages come from the tool calls and cards in each turn. Grey on the expected path: not seen in this chat (some stages, such as explaining trade-offs, leave no tool trace). Blue on the actual path: a stage the scenario did not plan for, often fine (a comparison the customer asked for).</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink2)]">
+            <span className="inline-flex items-center gap-1"><Check className="size-3.5 text-[var(--gF)]" aria-hidden />seen</span>
+            <span className="inline-flex items-center gap-1"><X className="size-3.5 text-[var(--rF)]" aria-hidden />expected, not seen</span>
+            <span className="inline-flex items-center gap-1"><Plus className="size-3.5 text-[var(--bF)]" aria-hidden />not planned, often fine</span>
+            <span className="text-[var(--mute)]">Stages come from each turn’s tool calls and cards; some, like explaining trade-offs, leave no trace.</span>
+          </p>
         </div>
         <div className="min-w-[240px] space-y-2 text-[14px]">
           <div className="text-[13px] text-[var(--mute)]">End state</div>
@@ -185,7 +249,13 @@ function PathRow({ label, stages, mark }: { label: string; stages: string[]; mar
           return (
             <span key={i} className="flex items-center gap-1">
               {i > 0 && <ChevronRight className="size-3 text-[var(--mute)]" aria-hidden />}
-              <span className={cn("tag", m === "hit" ? "g" : m === "extra" ? "b" : "")} title={STAGE_NAMES[s]}>{s} {STAGE_NAMES[s] ?? ""}</span>
+              <span
+                className={cn("tag", m === "hit" ? "g" : m === "extra" ? "b" : "border border-dashed border-[var(--rF)]/50 bg-white text-[var(--rF)]")}
+                title={`${STAGE_NAMES[s] ?? s}: ${m === "hit" ? "seen" : m === "extra" ? "not planned" : "expected, not seen"}`}
+              >
+                {m === "hit" ? <Check aria-hidden /> : m === "extra" ? <Plus aria-hidden /> : <X aria-hidden />}
+                {s} {STAGE_NAMES[s] ?? ""}
+              </span>
             </span>
           );
         })}
@@ -204,7 +274,7 @@ function Checks({ items, found }: { items?: string[]; found: (k: string) => numb
           <Badge key={k} tone={t ? "green" : "slate"}>
             {t ? <Check aria-hidden /> : <X aria-hidden />}
             <span className="mono">{k}</span>
-            {t && <span className="text-[11.5px] opacity-75">turn {t.slice(0, 3).join(", ")}{t.length > 3 ? "…" : ""}</span>}
+            {t && <span className="text-[13px]">turn {t.slice(0, 3).join(", ")}{t.length > 3 ? "…" : ""}</span>}
           </Badge>
         );
       })}
@@ -224,7 +294,7 @@ function Findings({ findings }: { findings: Finding[] }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={SEVERITY_TONE[f.severity] ?? "slate"}>{f.severity}</Badge>
               <span className="mono">{f.check}</span>
-              {f.turn != null && <a href={`#turn-${f.turn}`} className="text-[12.5px] text-[var(--bF)] hover:underline">turn {f.turn + 1}</a>}
+              {f.turn != null && <a href={`#turn-${f.turn}`} className="inline-block rounded px-1.5 py-1 text-[13px] text-[var(--bF)] hover:bg-[var(--bB)]">turn {f.turn + 1}</a>}
             </div>
             <p className="mt-0.5 text-[var(--ink2)]">{f.detail}</p>
           </li>
@@ -257,7 +327,7 @@ function Citations({ chat, gold }: { chat: Chat; gold?: Scenarios["gold"][string
           <div className="mt-3 text-[13px] font-medium">Cited</div>
           <ul className="mt-1 space-y-1 text-[13px]">
             {cited.map((s, i) => (
-              <li key={i}><a href={`#turn-${s.turn - 1}`} className="text-[var(--bF)] hover:underline">turn {s.turn}</a> {s.product} · {s.doc} p{String(s.page ?? "?")}</li>
+              <li key={i}><a href={`#turn-${s.turn - 1}`} className="inline-block py-1 text-[var(--bF)] hover:underline">turn {s.turn}</a> {s.product} · {s.doc} p{String(s.page ?? "?")}</li>
             ))}
           </ul>
         </>
@@ -282,7 +352,7 @@ function Backend({ chat }: { chat: Chat }) {
             <div className="text-[var(--ink2)]">{a.product} · cover {inr(a.sum_assured)} · {a.term} yrs · premium {inr(a.premium)} · version {a.version}, confirmed {a.confirmed_version ?? "–"}</div>
             {Object.keys(a.fields).length > 0 && (
               <details className="mt-1">
-                <summary className="cursor-pointer text-[12.5px] text-[var(--mute)]">Saved fields ({Object.keys(a.fields).length})</summary>
+                <summary className="cursor-pointer py-1.5 text-[13px] text-[var(--mute)]">Saved fields ({Object.keys(a.fields).length})</summary>
                 <dl className="mt-1 grid grid-cols-[110px_1fr] gap-x-2 text-[12.5px]">
                   {Object.entries(a.fields).map(([k, v]) => (
                     <Fragment key={k}><dt className="text-[var(--mute)]">{k}</dt><dd className="m-0 break-words">{String(v)}</dd></Fragment>
@@ -302,12 +372,24 @@ function Trace({ chat, findings }: { chat: Chat; findings: Finding[] }) {
   const byTurn = new Map<number, Finding[]>();
   findings.forEach((f) => f.turn != null && byTurn.set(f.turn, [...(byTurn.get(f.turn) ?? []), f]));
   const tok = chat.turns.reduce((a, t) => a + t.usage.input + t.usage.output, 0);
+  const flagged = (t: Turn) => (byTurn.get(t.i)?.length ?? 0) > 0 || !!t.state?.guards?.length || t.tools.some((c) => !c.ok) || !!t.error;
+  const nFlagged = chat.turns.filter(flagged).length;
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
   return (
-    <Card title="Conversation trace" actions={<span className="text-[13px] text-[var(--mute)]">{chat.turns.length} turns · {LANGS[chat.lang] ?? chat.lang} · {dateTime(chat.started_at)} · {Math.round(tok / 1000)}k Disha tokens</span>}>
+    <Card
+      title="Conversation trace"
+      actions={
+        <div className="seg" role="group" aria-label="Turns shown">
+          <button className={!onlyFlagged ? "on" : ""} aria-pressed={!onlyFlagged} onClick={() => setOnlyFlagged(false)}>All {chat.turns.length} turns</button>
+          <button className={onlyFlagged ? "on" : ""} aria-pressed={onlyFlagged} onClick={() => setOnlyFlagged(true)} disabled={!nFlagged}>With findings or guards {nFlagged}</button>
+        </div>
+      }
+    >
+      <p className="mb-4 text-[13.5px] text-[var(--mute)]">{LANGS[chat.lang] ?? chat.lang} · started {dateTime(chat.started_at)} · {Math.round(tok / 1000)}k Disha tokens. Turns with a critical or major finding are outlined in red.</p>
       <ol className="space-y-4">
-        {chat.turns.map((t) => <TurnView key={t.i} t={t} findings={byTurn.get(t.i) ?? []} />)}
+        {chat.turns.filter((t) => !onlyFlagged || flagged(t)).map((t) => <TurnView key={t.i} t={t} findings={byTurn.get(t.i) ?? []} />)}
         {chat.goodbye && (
-          <li className="flex justify-end"><div className="max-w-[80%] rounded-2xl bg-[var(--brand)] px-3.5 py-2 text-[14px] text-white">{chat.goodbye}<div className="mt-0.5 text-[11.5px] text-white/70">Customer’s last message (no reply needed)</div></div></li>
+          <li className="flex justify-end"><div className="max-w-[80%] rounded-2xl bg-[var(--brand)] px-3.5 py-2 text-[14px] text-white">{chat.goodbye}<div className="mt-0.5 text-[13px] text-white/85">Customer’s last message (no reply needed)</div></div></li>
         )}
       </ol>
     </Card>
@@ -317,27 +399,28 @@ function Trace({ chat, findings }: { chat: Chat; findings: Finding[] }) {
 function TurnView({ t, findings }: { t: Turn; findings: Finding[] }) {
   const st = t.state;
   const moved = st && st.before !== st.after;
+  const bad = findings.some((f) => f.severity === "critical" || f.severity === "major");
   return (
-    <li id={`turn-${t.i}`} className="scroll-mt-20">
-      <div className="mb-1 flex items-center gap-2 text-[12px] text-[var(--mute)]">
-        <span className="mono">Turn {t.i + 1}</span>
+    <li id={`turn-${t.i}`} className={cn("scroll-mt-4", bad && "rounded-2xl border border-[var(--rF)]/40 bg-[#fdf6f5] p-3")}>
+      <div className="mb-1 flex items-center gap-2 text-[13px] text-[var(--mute)]">
+        <span className="font-medium text-[var(--ink2)]">Turn {t.i + 1}</span>
         {t.ui_event && <Badge>{t.ui_event.replace(/_/g, " ")}</Badge>}
         {t.sim_action && <span>customer {t.sim_action.replace(/_/g, " ")}</span>}
       </div>
       {t.user_text && (
         <div className="flex justify-end">
-          <div className="max-w-[80%] rounded-2xl bg-[var(--brand)] px-3.5 py-2 text-[14px] whitespace-pre-wrap text-white">
+          <div className="max-w-[min(80%,68ch)] rounded-2xl bg-[var(--brand)] px-3.5 py-2 text-[14px] whitespace-pre-wrap text-white">
             {t.user_text}
-            {t.sim_note && <div className="mt-0.5 text-[11.5px] text-white/70">Simulator’s note: {t.sim_note}</div>}
+            {t.sim_note && <div className="mt-0.5 text-[13px] text-white/85">Simulator’s note: {t.sim_note}</div>}
           </div>
         </div>
       )}
-      <div className="my-2 rounded-xl border border-dashed border-[var(--line2)] bg-[var(--soft2)] px-3 py-2 text-[12.5px]">
+      <div className="my-2 rounded-xl border border-dashed border-[var(--line2)] bg-[var(--soft2)] px-3 py-2 text-[13px]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--ink2)]">
           {st && (
             <span>
-              Stage <b className="mono">{st.before}</b>
-              {moved && <> → <b className="mono">{st.after}</b></>} {STAGE_NAMES[st.after ?? ""] ? `(${STAGE_NAMES[st.after ?? ""]})` : ""}
+              Stage <b className="mono text-[12.5px]!">{st.before}</b>
+              {moved && <> → <b className="mono text-[12.5px]!">{st.after}</b></>} {STAGE_NAMES[st.after ?? ""] ? `(${STAGE_NAMES[st.after ?? ""]})` : ""}
             </span>
           )}
           {st?.agent_path && <span>{st.agent_path === "deterministic" ? "Handled in code (no model call)" : `Model: ${st.model ?? st.agent_path}`}</span>}
@@ -350,7 +433,7 @@ function TurnView({ t, findings }: { t: Turn; findings: Finding[] }) {
             {st.guards.map((g, i) => (
               <div key={i} className="flex items-start gap-1.5 text-[var(--aF)]">
                 <ShieldAlert className="mt-0.5 size-3.5 flex-none" aria-hidden />
-                <span><b className="mono">{g.guard}</b>{g.detail ? `: ${g.detail}` : ""}</span>
+                <span><b className="mono text-[12.5px]!">{g.guard}</b>{g.detail ? `: ${g.detail}` : ""}</span>
               </div>
             ))}
           </div>
@@ -359,13 +442,13 @@ function TurnView({ t, findings }: { t: Turn; findings: Finding[] }) {
           <div className="mt-1.5 space-y-1">
             {t.tools.map((c, i) => (
               <details key={i} className={cn("rounded-lg border bg-white px-2 py-1", c.ok ? "border-[var(--line)]" : "border-[var(--rB)]")}>
-                <summary className="flex cursor-pointer items-center gap-1.5">
+                <summary className="flex min-h-7 cursor-pointer items-center gap-1.5">
                   <Wrench className="size-3.5 text-[var(--mute)]" aria-hidden />
                   <span className="mono">{c.name}</span>
                   {c.name !== "_ui_event" && <span className="truncate text-[var(--mute)]">{brief(c.args)}</span>}
                   {!c.ok && <Badge tone="red">error</Badge>}
                 </summary>
-                <pre className="mt-1 max-h-72 overflow-auto text-[11.5px] whitespace-pre-wrap text-[var(--ink2)]">args: {JSON.stringify(c.args, null, 1)}{"\n"}result: {JSON.stringify(c.result, null, 1)}</pre>
+                <pre className="mt-1 max-h-72 overflow-auto text-[12.5px] whitespace-pre-wrap text-[var(--ink2)]">args: {JSON.stringify(c.args, null, 1)}{"\n"}result: {JSON.stringify(c.result, null, 1)}</pre>
               </details>
             ))}
           </div>
@@ -373,11 +456,11 @@ function TurnView({ t, findings }: { t: Turn; findings: Finding[] }) {
       </div>
       {(t.assistant_text || t.widgets.length > 0 || t.error) && (
         <div className="flex justify-start">
-          <div className="max-w-[85%] rounded-2xl border border-[var(--line)] bg-white px-3.5 py-2 text-[14px]">
+          <div className="max-w-[min(85%,72ch)] rounded-2xl border border-[var(--line)] bg-white px-3.5 py-2 text-[14px]">
             {t.assistant_text && <p className="whitespace-pre-wrap">{t.assistant_text.replace(/\*\*/g, "")}</p>}
             {t.widget_detail.length > 0 && (
               <div className="mt-1.5 space-y-1">
-                {t.widget_detail.map((w, i) => <div key={i} className="rounded-lg bg-[var(--soft)] px-2 py-1 text-[12.5px] text-[var(--ink2)]">Card: {w}</div>)}
+                {t.widget_detail.map((w, i) => <div key={i} className="rounded-lg bg-[var(--soft)] px-2 py-1 text-[13px] text-[var(--ink2)]">Card: {w}</div>)}
               </div>
             )}
             {t.sources.length > 0 && (
@@ -392,7 +475,7 @@ function TurnView({ t, findings }: { t: Turn; findings: Finding[] }) {
       {findings.length > 0 && (
         <div className="mt-1.5 space-y-1">
           {findings.map((f, i) => (
-            <div key={i} className="flex items-start gap-1.5 text-[12.5px]">
+            <div key={i} className="flex items-start gap-1.5 text-[13px]">
               <Badge tone={SEVERITY_TONE[f.severity] ?? "slate"}>{f.severity}</Badge>
               <span><span className="mono">{f.check}</span>: {f.detail}</span>
             </div>

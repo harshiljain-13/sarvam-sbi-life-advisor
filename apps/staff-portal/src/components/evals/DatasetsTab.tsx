@@ -26,12 +26,12 @@ export function DatasetsTab({ index, pick, onPick }: { index: Index; pick: strin
   const sp = index.datasets.splits;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {DS.map((d) => (
-          <button key={d.key} onClick={() => onPick(d.key)} className={cn("card p-4 text-left hover:bg-[var(--soft2)]", cur.key === d.key && "ring-2 ring-[var(--ink)]")}>
+          <button key={d.key} onClick={() => onPick(d.key)} aria-pressed={cur.key === d.key} className={cn("card p-4 text-left transition-colors", cur.key === d.key ? "border-[var(--ink)]! bg-[var(--soft2)]!" : "hover:bg-[var(--soft2)]!")}>
             <div className="text-[14px] font-medium">{d.name}</div>
             <div className="tabular text-[24px] font-semibold">{String(index.datasets[d.key] ?? "–")}</div>
-            <div className="text-[12.5px] text-[var(--mute)]">{d.key === "gold_passages" ? `${index.datasets.gold_passage_count} passages` : d.used}</div>
+            <div className="text-[13px] text-[var(--mute)]">{d.key === "gold_passages" ? `${index.datasets.gold_passage_count} passages` : d.used}</div>
           </button>
         ))}
       </div>
@@ -59,7 +59,7 @@ function cell(v: unknown, k: string): string {
 }
 
 function DatasetTable({ d }: { d: (typeof DS)[number] }) {
-  const { data, error } = useEval<R[]>(`dataset/${d.key}.json`);
+  const { data, error, retry } = useEval<R[]>(`dataset/${d.key}.json`);
   const [q, setQ] = useState("");
   const [split, setSplit] = useState("all");
   const shown = useMemo(
@@ -74,7 +74,7 @@ function DatasetTable({ d }: { d: (typeof DS)[number] }) {
         <div className="flex flex-wrap items-center gap-2">
           {d.key === "journeys" && (
             <div className="seg">
-              {["all", "dev", "held-out", "smoke"].map((k) => <button key={k} className={split === k ? "on" : ""} onClick={() => setSplit(k)}>{k === "all" ? "All" : k[0].toUpperCase() + k.slice(1)}</button>)}
+              {["all", "dev", "held-out", "smoke"].map((k) => <button key={k} className={split === k ? "on" : ""} aria-pressed={split === k} onClick={() => setSplit(k)}>{k === "all" ? "All" : k[0].toUpperCase() + k.slice(1)}</button>)}
             </div>
           )}
           <label className="relative">
@@ -85,14 +85,14 @@ function DatasetTable({ d }: { d: (typeof DS)[number] }) {
       }
     >
       <p className="px-5 pt-3 text-[13.5px] text-[var(--ink2)]">{d.what} <span className="text-[var(--mute)]">Used by: {d.used}. Showing {shown.length} of {data?.length ?? "…"}; open a row for every field.</span></p>
-      {error && <div className="p-4"><ErrorNote text={error} /></div>}
+      {error && <div className="p-4"><ErrorNote text={error} onRetry={retry} /></div>}
       {!data && !error && <Skeleton className="m-4 h-48" />}
       {data && (
         <ul className="divide-y divide-[var(--line)]">
           {shown.slice(0, 400).map((r, i) => (
             <li key={String(r.id ?? r.journey_id ?? i)} className="px-5 py-2">
               <details className="group">
-                <summary className="flex cursor-pointer list-none items-start gap-3 text-[13.5px]">
+                <summary className="flex min-h-8 cursor-pointer list-none items-start gap-3 py-1 text-[14px]">
                   <ChevronRight className="mt-0.5 size-4 flex-none text-[var(--mute)] transition group-open:rotate-90" aria-hidden />
                   {d.cols.map(([k], j) => (
                     <span key={k} className={cn(j === 0 ? "mono w-24 flex-none" : "min-w-0 flex-1 truncate", k === "split" && "flex-none")}>

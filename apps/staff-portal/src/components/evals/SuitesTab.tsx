@@ -34,10 +34,10 @@ export function SuitesTab({ index, pick, onPick }: { index: Index; pick: string 
           if (!l) return null;
           const runs = index.suites.filter((x) => x.suite === s).length;
           return (
-            <button key={s} onClick={() => onPick(key(l))} className={cn("card p-4 text-left hover:bg-[var(--soft2)]", cur.suite === s && "ring-2 ring-[var(--ink)]")}>
+            <button key={s} onClick={() => onPick(key(l))} aria-pressed={cur.suite === s} className={cn("card p-4 text-left transition-colors", cur.suite === s ? "border-[var(--ink)]! bg-[var(--soft2)]!" : "hover:bg-[var(--soft2)]!")}>
               <div className="text-[14px] font-medium">{SUITE[s].name}</div>
               <div className="tabular text-[24px] font-semibold">{l.passed} / {l.n}</div>
-              <div className="text-[12.5px] text-[var(--mute)]">{pct(l.n ? l.passed / l.n : null)} · latest full run, {runs} runs in all</div>
+              <div className="text-[13px] text-[var(--mute)]">{pct(l.n ? l.passed / l.n : null)} · latest full run, {runs} runs in all</div>
             </button>
           );
         })}
@@ -68,7 +68,7 @@ export function SuitesTab({ index, pick, onPick }: { index: Index; pick: string 
 }
 
 function SuiteItems({ s }: { s: SuiteRun }) {
-  const { data, error } = useEval<Item[]>(`suite/${s.suite}/${s.run}.json`);
+  const { data, error, retry } = useEval<Item[]>(`suite/${s.suite}/${s.run}.json`);
   const [q, setQ] = useState("");
   const [fails, setFails] = useState(false);
   const shown = useMemo(
@@ -85,18 +85,21 @@ function SuiteItems({ s }: { s: SuiteRun }) {
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--mute)]" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className={cn(inputCls, "h-8 w-48 pl-9 text-[13.5px]")} aria-label="Search items" />
           </label>
-          <button className={cn("pill sm", fails && "sel")} onClick={() => setFails(!fails)}>Failures only</button>
+          <div className="seg" role="group" aria-label="Show">
+            <button className={!fails ? "on" : ""} aria-pressed={!fails} onClick={() => setFails(false)}>All {data?.length ?? ""}</button>
+            <button className={fails ? "on" : ""} aria-pressed={fails} onClick={() => setFails(true)}>Failures {data ? data.filter((r) => !r.passed).length : ""}</button>
+          </div>
         </div>
       }
     >
-      {error && <div className="p-4"><ErrorNote text={error} /></div>}
+      {error && <div className="p-4"><ErrorNote text={error} onRetry={retry} /></div>}
       {!data && !error && <Skeleton className="m-4 h-48" />}
       {data && (
         <ul className="divide-y divide-[var(--line)]">
           {shown.map((r) => (
             <li key={r.id} className="px-5 py-2">
               <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 text-[14px]">
+                <summary className="flex min-h-8 cursor-pointer list-none items-center gap-3 text-[14px]">
                   <ChevronRight className="size-4 text-[var(--mute)] transition group-open:rotate-90" aria-hidden />
                   <span className="mono w-20">{r.id}</span>
                   <Badge tone={r.passed ? "green" : "red"}>{r.passed ? "Pass" : "Fail"}</Badge>
