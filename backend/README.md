@@ -18,7 +18,7 @@ On first start with an empty database it seeds synthetic data (3 staff, 42 appli
 Tests and lint:
 
 ```bash
-pytest           # 35 tests: rules engine, consent, state machine, round trips, roles, audit immutability, simulator
+pytest           # 35 tests: rules engine, consent, state machine, round trips, roles, audit immutability
 ruff check .
 ```
 
@@ -40,11 +40,11 @@ Migrations: local dev uses SQLite and `create_all`. For Postgres (Render, see `d
 ## How it fits together
 
 - **Customer API** (`/v1/...`, needs `X-Service-Key`): create and update drafts, confirm (bound to a draft version), submit (409 unless the current version is confirmed), upload documents, reply to an info request, status lookup (needs DOB or mobile), proposal PDF, chat-turn logging, and pending staff updates for an open chat.
-- **Staff API** (`/v1/staff/...`, Bearer token from the role picker): queue and KPIs, application detail, pick up and decide (approve, reject with reason code, request more info; overrides of the engine need a reason), AI summary and draft note, rules editor, simulator and publish, conversations, audit log with CSV export, eval runs, staff admin.
-- **Underwriting** (`app/underwriting/`): YAML rules, worst outcome wins (decline > refer > approve), and every assessment stores a full trace. Rule changes are versioned: draft, simulate against past applications, publish, roll back by publishing an older version.
+- **Staff API** (`/v1/staff/...`, Bearer token from the role picker): queue and KPIs, application detail, pick up and decide (approve, reject with reason code, request more info; overrides of the engine need a reason), AI summary and draft note, rules editor with draft and publish, conversations, audit log with CSV export, eval runs, staff admin.
+- **Underwriting** (`app/underwriting/`): YAML rules, worst outcome wins (decline > refer > approve), and every assessment stores a full trace. Rule changes are versioned: save a draft, publish, roll back by publishing an older version.
 - **Application states**: draft → confirmed → submitted → underwriting_done → in_review → approved | rejected | awaiting_customer (returns to underwriting_done after the customer replies). Illegal moves return 409.
 - **Audit log** is append-only at both the ORM and the database (triggers).
 
 ## Live change walkthrough
 
-In the portal, open Rules, edit `UW-FIN-01A` (under 35, cover-to-income) from 25 to 30, save as draft, then Simulate: 3 past refers become approves. Publish, and the next submission is assessed on the new version.
+In the portal, open Rules, edit `UW-FIN-01A` (under 35, cover-to-income) from 25 to 30, save as draft, then Publish from the version history. The next submission is assessed on the new version, and open cases the new rules would decide differently show a Re-assess banner.

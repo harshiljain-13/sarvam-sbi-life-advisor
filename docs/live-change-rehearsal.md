@@ -9,7 +9,7 @@ Ground rules for the live change:
 - **Say the plan first, in one sentence**: what changes, where, how we will know it worked.
 - **Prove it with an eval, not a demo click.** Every change below has a check that runs in under 2 minutes.
 - **Never push to `main` live** (it auto-deploys all three services). Work on a branch and a local stack, or use
-  the portal's own draft / simulate / publish flow, which is built for this.
+  the portal's own draft / publish flow, which is built for this.
 - **Agents**: deploying a new version makes it live immediately, so test prompt changes on the
   `disha-advisor-candidate` agent and only then deploy to `disha-advisor`. Rollback is one call.
 - **Know which prompt is live.** Live Disha is agent version 14 (since 14 December): `agents/prompts/disha.md` on
@@ -32,18 +32,17 @@ Ground rules for the live change:
 
 *Ask:* "Make the under-35 cover limit 30 times income instead of 25." Or any number in any rule.
 
-1. Portal > **Rules** > `UW-FIN-01A` > change `cover_to_income > 25` to `> 30` > **Save as draft**.
-2. **Simulate** against past applications: the panel sees which cases move (the seeded data has 3 refers that
-   become approves) and that nothing else moves.
-3. **Publish** (live is rule set v3 today, see `docs/underwriting-rules.md`). The next submission is assessed on the
+1. Portal > **Rules** > `UW-FIN-01A` > change `cover_to_income > 25` to `> 30` > **Save draft**.
+2. Prove which cases move before going live: `python -m evals.underwriting.evaluate --rules <exported draft>.yaml`
+   The report lists every written case whose verdict changes; only the 25x to 30x refers should become approves.
+3. **Publish** from the version history (live is rule set v3 today, see `docs/underwriting-rules.md`). The next submission is assessed on the
    new version; old assessments keep the version they used, and an open case whose verdict would change shows a
    drift banner with **Re-assess**.
-4. Prove it with the eval: `python -m evals.underwriting.evaluate --rules <exported draft>.yaml`. The live-change
-   test in the report already checks exactly this case and moves only the expected cases. On a local backend,
-   `python scripts/functional_check.py` runs draft, simulate, publish, re-assess and roll back end to end.
+4. The live-change test in the eval report already checks exactly this case and moves only the expected cases.
+   On a local backend, `python scripts/functional_check.py` runs draft, publish, re-assess and roll back end to end.
 5. Undo: publish the previous version from the Rules page (rollback = publishing an older version).
 
-Talking point: rule changes are versioned, simulated before they apply, audited, and every assessment records
+Talking point: rule changes are versioned, checked by the underwriting eval before they apply, audited, and every assessment records
 the rule-set version. The engine still only proposes; staff decide.
 
 ## 2. Add a new underwriting rule (about 5 minutes)
@@ -69,7 +68,7 @@ customer has no nominee".
      reason_hi: {age} की उम्र में ₹1 करोड़ से अधिक कवर के लिए मेडिकल अंडरराइटर की समीक्षा ज़रूरी है।
    ```
    The editor validates the YAML before saving and lists any problems.
-3. Simulate, then publish. Add two boundary cases (just under and just over) to
+3. Save the draft, run the underwriting eval, then publish. Add two boundary cases (just under and just over) to
    `evals/underwriting/cases.py` if there is time, and re-run `python -m evals.underwriting.evaluate`.
 4. If the field does **not** exist (for example "nominee missing"): add it in `features()`, add a unit test in
    `backend/tests`, run `pytest -q`. This one needs a deploy, so do it on the local backend and say so.

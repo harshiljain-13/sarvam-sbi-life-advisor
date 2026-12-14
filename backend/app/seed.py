@@ -96,7 +96,7 @@ def build_profile(rng: random.Random, kind: str, i: int, on: date) -> dict[str, 
     cond = CHAT_CONDITIONS[lang][0]
     occupation = rng.choice(["Salaried", "Salaried", "Self-employed", "Business owner"])
     mismatch = False
-    if kind == "fin_near_limit":  # simulator demo: under 35, 26-29x income, nothing else wrong
+    if kind == "fin_near_limit":  # rules live-change: under 35, 26-29x income, nothing else wrong
         age, pid, income = rng.randint(27, 33), "smart-shield-plus", rng.choice([300000, 350000, 380000])
         multiple = rng.choice([26, 27, 28, 29])
     elif kind == "fin_high":

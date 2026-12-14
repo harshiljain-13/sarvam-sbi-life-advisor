@@ -30,4 +30,4 @@ When a cover-to-income rule (UW-FIN-01A/B/C) fires, the portal can offer the lar
 
 ## Changing a rule
 
-Admins edit rules in the portal (Rules page), save a draft, run the simulator against past applications, then publish. Every assessment records the rule version it ran on, so older cases show a "re-assess" banner when the live version would decide differently.
+Admins edit rules in the portal (Rules page), save a draft, then publish it from the version history. Every assessment records the rule version it ran on, so older cases show a "re-assess" banner when the live version would decide differently.

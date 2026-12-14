@@ -109,14 +109,5 @@ export type Rule = {
 export type RuleSetMeta = { version: number; status: "draft" | "live" | "retired"; note: string; based_on: number | null; created_at: string; published_at: string | null };
 export type RuleSetFull = RuleSetMeta & { yaml: string; rules: Rule[] };
 
-export type SimResult = {
-  id: number;
-  ruleset_version: number;
-  base_version: number;
-  days: number;
-  summary: { applications: number; before: Record<Verdict, number>; after: Record<Verdict, number>; changed: number };
-  changed: { application_id: string; customer: string; product: string; status: Status; before: Verdict; after: Verdict; rules_stopped: string[]; rules_started: string[]; new_trace: TraceItem[] }[];
-};
-
 export type EvalArea = { area: string; name: string; total: number; passed: number; gate: number };
 export type EvalRunRow = { id: number; created_at: string; git_sha: string; agent_version: string; dataset_version: string; total: number; passed: number; pass_rate: number; critical_failures: number; areas: EvalArea[] };

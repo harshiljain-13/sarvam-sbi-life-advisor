@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, FlaskConical, ListChecks, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Code2, ListChecks, Plus, Rocket, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorText } from "@/lib/api";
@@ -10,7 +10,7 @@ import { toYaml } from "@/lib/rulesYaml";
 import type { Rule, RuleSetFull, RuleSetMeta } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { PageHeader } from "@/components/PageHeader";
-import { Badge, Button, Card, ErrorNote, Field, inputCls, Skeleton, textareaCls, useToast, VerdictBadge } from "@/components/ui";
+import { Badge, Button, Card, Dialog, ErrorNote, Field, inputCls, Skeleton, textareaCls, useToast, VerdictBadge } from "@/components/ui";
 
 const BOOL_FIELDS = new Set(["age_below_entry", "age_above_entry", "has_diabetes", "has_hypertension", "has_heart_condition", "has_cancer", "smoker", "alcohol_regular", "hazardous_occupation", "income_proof_missing"]);
 
@@ -28,6 +28,9 @@ export default function RulesPage() {
   const [problems, setProblems] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState<RuleSetMeta | null>(null);
+  const [publishNote, setPublishNote] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (live.data && !base) {
@@ -69,13 +72,34 @@ export default function RulesPage() {
     try {
       const yaml = mode === "yaml" ? yamlText : toYaml(rules);
       const rs = await api<RuleSetFull>("/v1/staff/rulesets", { method: "POST", json: { yaml, note, based_on: base?.version } });
-      toast(`Saved draft v${rs.version}. Nothing is live yet.`);
-      router.push(`/rules/simulate?v=${rs.version}`);
+      toast(`Saved draft v${rs.version}. Nothing is live until you publish it.`);
+      setNote("");
+      versions.reload();
+      await loadVersion(rs.version);
     } catch (e) {
       setProblems(errorText(e).split("; "));
       toast("The rule set has problems", "err");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function publish() {
+    if (!publishing) return;
+    setBusy(true);
+    try {
+      await api(`/v1/staff/rulesets/${publishing.version}/publish`, { method: "POST", json: { note: publishNote } });
+      toast(`Rules v${publishing.version} are live for new submissions`);
+      setPublishing(null);
+      setPublishNote("");
+      versions.reload();
+      live.reload();
+      await loadVersion(publishing.version);
+      router.refresh();
+    } catch (e) {
+      toast(errorText(e), "err");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -86,7 +110,7 @@ export default function RulesPage() {
     <>
       <PageHeader
         title="Underwriting rules"
-        sub={base ? `Editing from v${base.version} (${base.status}). Saving creates a draft. Nothing changes until you simulate and publish.` : "Loading…"}
+        sub={base ? `Editing from v${base.version} (${base.status}). Saving creates a draft. Nothing changes until you publish it from the version history.` : "Loading…"}
         actions={
           <>
             {dirty && (
@@ -289,7 +313,7 @@ export default function RulesPage() {
                 </Field>
               </div>
               <Button variant="primary" onClick={saveDraft} loading={saving} disabled={!dirty && mode === "form"}>
-                <FlaskConical className="size-4" /> Save draft and simulate
+                <Save className="size-4" /> Save draft
               </Button>
             </div>
           </Card>
@@ -315,8 +339,8 @@ export default function RulesPage() {
                       Open in editor
                     </button>
                     {v.status !== "live" && (
-                      <button className="text-xs text-brand hover:underline" onClick={() => router.push(`/rules/simulate?v=${v.version}`)}>
-                        {v.status === "retired" ? "Simulate rollback" : "Simulate"}
+                      <button className="text-xs text-brand hover:underline" onClick={() => setPublishing(v)}>
+                        {v.status === "retired" ? "Roll back to this" : "Publish"}
                       </button>
                     )}
                   </div>
@@ -326,6 +350,28 @@ export default function RulesPage() {
           )}
         </Card>
       </div>
+      <Dialog
+        open={!!publishing}
+        onClose={() => setPublishing(null)}
+        title={publishing ? `Publish rules v${publishing.version}?` : ""}
+        footer={
+          <>
+            <Button onClick={() => setPublishing(null)}>Cancel</Button>
+            <Button variant="primary" onClick={publish} loading={busy}>
+              <Rocket className="size-4" /> Publish
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-[13px] text-slate-700">
+          <p>
+            v{publishing?.version} becomes the live rule set for <b>new submissions only</b>. Cases already in review keep their verdict and show a banner that a newer rule set exists. To roll back, publish an earlier version again.
+          </p>
+          <Field label="Change note">
+            <input className={inputCls} value={publishNote} onChange={(e) => setPublishNote(e.target.value)} placeholder={publishing?.note || "What changed and why"} />
+          </Field>
+        </div>
+      </Dialog>
     </>
   );
 }

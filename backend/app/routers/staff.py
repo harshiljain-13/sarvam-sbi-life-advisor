@@ -21,7 +21,6 @@ from ..models import (
     ChatSession,
     EvalRun,
     RuleSet,
-    Simulation,
     StaffDecision,
     StaffUser,
 )
@@ -386,22 +385,6 @@ def validate_ruleset(body: ValidateIn, _: StaffUser = Depends(require_admin)):
     except engine.RuleSetError as e:
         return {"ok": False, "problems": e.problems}
     return {"ok": True, "rules": data["rules"]}
-
-
-class SimulateIn(BaseModel):
-    days: int = 30
-
-
-def sim_out(s: Simulation) -> dict[str, Any]:
-    return {"id": s.id, "ruleset_version": s.ruleset_version, "base_version": s.base_version, "days": s.days,
-            "summary": s.summary, "changed": s.changed, "created_at": _iso(s.created_at)}
-
-
-@router.post("/rulesets/{version}/simulate")
-def simulate(version: int, body: SimulateIn, staff: StaffUser = Depends(require_admin), db: Session = Depends(get_db)):
-    s = rules.simulate(db, version, body.days, staff)
-    db.commit()
-    return sim_out(s)
 
 
 class PublishIn(BaseModel):

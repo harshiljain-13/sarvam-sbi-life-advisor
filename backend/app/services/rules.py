@@ -1,11 +1,9 @@
-from collections import Counter
-from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
-from ..models import Application, RuleSet, Simulation, StaffUser, now
+from ..models import RuleSet, StaffUser, now
 from ..underwriting import engine
 from . import audit
 
@@ -45,55 +43,6 @@ def save_draft(db: Session, yaml_text: str, note: str, staff: StaffUser, based_o
     audit.by_staff(db, staff, "ruleset.draft_saved", "ruleset", str(nxt), after={"version": nxt, "note": note},
                    meta={"based_on": rs.based_on})
     return rs
-
-
-def _ensure_aware(d: datetime | None) -> datetime | None:
-    if d is not None and d.tzinfo is None:
-        return d.replace(tzinfo=UTC)
-    return d
-
-
-def simulate(db: Session, version: int, days: int, staff: StaffUser | None) -> Simulation:
-    draft = get(db, version)
-    base = live(db)
-    new_rules = engine.load_rules(draft.yaml)
-    base_rules = engine.load_rules(base.yaml)
-    since = datetime.now(UTC) - timedelta(days=days)
-    apps = db.scalars(
-        select(Application).options(selectinload(Application.documents)).where(Application.submitted_at.is_not(None))
-    ).all()
-    apps = [a for a in apps if _ensure_aware(a.submitted_at) >= since]
-    before: Counter[str] = Counter()
-    after: Counter[str] = Counter()
-    changed = []
-    for a in apps:
-        on = _ensure_aware(a.submitted_at).date()
-        old = engine.assess(a, base_rules, on)
-        new = engine.assess(a, new_rules, on)
-        before[old.verdict] += 1
-        after[new.verdict] += 1
-        if old.verdict != new.verdict:
-            old_ids = {t["id"] for t in old.fired}
-            new_ids = {t["id"] for t in new.fired}
-            changed.append({
-                "application_id": a.id, "customer": a.customer.name, "product": a.product_name, "status": a.status,
-                "before": old.verdict, "after": new.verdict,
-                "rules_stopped": sorted(old_ids - new_ids), "rules_started": sorted(new_ids - old_ids),
-                "new_trace": new.fired,
-            })
-    summary = {
-        "applications": len(apps),
-        "before": {k: before.get(k, 0) for k in engine.OUTCOMES},
-        "after": {k: after.get(k, 0) for k in engine.OUTCOMES},
-        "changed": len(changed),
-    }
-    sim = Simulation(ruleset_version=version, base_version=base.version, days=days, summary=summary, changed=changed,
-                     created_by=staff.id if staff else None)
-    db.add(sim)
-    db.flush()
-    audit.by_staff(db, staff, "ruleset.simulated", "ruleset", str(version), after=summary,
-                   meta={"base_version": base.version, "days": days})
-    return sim
 
 
 def publish(db: Session, version: int, note: str, staff: StaffUser) -> RuleSet:

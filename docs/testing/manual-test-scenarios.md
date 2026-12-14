@@ -57,7 +57,7 @@
 
 | # | Scenario | Steps | Expected result | Checked |
 |---|---|---|---|---|
-| 21 | Live rule change | As Kavya, go to Rules and edit **UW-FIN-01A**'s limit from 25 to 30. Save it as a draft, then Simulate. Publish it. Open a refer case at 25 to 30 times income and tap Re-assess. Afterwards, publish the previous version again to roll back. | The simulator lists the cases whose verdict changes. After publishing, those cases show a banner saying they were assessed on the old rules, and Re-assess turns them to Approve. Rolling back restores the old version. | Yes (API, local) |
+| 21 | Live rule change | As Kavya, go to Rules and edit **UW-FIN-01A**'s limit from 25 to 30. Save it as a draft, then Publish it from the version history. Open a refer case at 25 to 30 times income and tap Re-assess. Afterwards, publish the previous version again to roll back. | After publishing, cases whose verdict would change show a banner saying they were assessed on the old rules, and Re-assess turns them to Approve. Rolling back restores the old version. | Yes (API, local) |
 | 22 | Underwriters can't change rules | As Priya, open Rules and the Audit log. | Rules are read-only, and the Audit log isn't available to underwriters. | Yes (API, local) |
 | 23 | Audit trail | As Kavya, open the Audit log, filter by one case ID from above, and export to CSV. | Every step appears in order: created, confirmed, submitted, assessed, picked up, decision, customer notified (and offer accepted or declined). The CSV downloads. | Yes (API, local) |
 | 24 | Conversation trace | As Kavya, open Conversations and find the chat from 9. | You can see the turns, the tool calls with their results, the latency and the live agent version (for example "disha-advisor v8"). | No |

@@ -112,17 +112,14 @@ def test_audit_log_is_append_only(client):
         db.rollback()
 
 
-def test_simulate_then_publish_changes_new_submissions(client, admin):
+def test_publish_changes_new_submissions(client, admin):
     live = client.get("/v1/staff/rulesets/live", headers=admin).json()
     new_yaml = live["yaml"].replace("{field: cover_to_income, op: \">\", value: 25}", "{field: cover_to_income, op: \">\", value: 30}")
     assert new_yaml != live["yaml"]
     bad = client.post("/v1/staff/rulesets/validate", headers=admin, json={"yaml": "rules: [{id: X}]"}).json()
     assert bad["ok"] is False
     draft = client.post("/v1/staff/rulesets", headers=admin, json={"yaml": new_yaml, "note": "FIN-01A to 30x"}).json()
-    sim = client.post(f"/v1/staff/rulesets/{draft['version']}/simulate", headers=admin, json={"days": 30}).json()
-    assert sim["summary"]["changed"] >= 2
-    assert all(c["before"] == "refer" and c["after"] == "approve" for c in sim["changed"])
-    assert all("UW-FIN-01A" in c["rules_stopped"] for c in sim["changed"])
+    assert draft["status"] == "draft"
     client.post(f"/v1/staff/rulesets/{draft['version']}/publish", headers=admin, json={"note": "demo"})
     app_id, version = new_application(client, mobile="9000000007", sum_assured=33600000, fields={"annualIncome": "1200000"})
     submit(client, app_id, version, "9000000007")

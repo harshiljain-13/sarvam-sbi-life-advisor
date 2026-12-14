@@ -237,6 +237,7 @@ class RuleSet(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+# Rule simulations were removed from the portal (14 Dec 2026); the table is kept so the existing schema still maps.
 class Simulation(Base):
     __tablename__ = "simulations"
     id: Mapped[int] = mapped_column(primary_key=True)
