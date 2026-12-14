@@ -556,6 +556,30 @@ G1 27 / 30, B3 5 / 7, 0 critical; stray ".," in replies 16 chats to 0; J47-01 pa
 smoke re-graded with the same grader: 23 / 30. Single runs agree on only about half of scenario verdicts (section
 3.11), so this shows no regression, not an improvement; version 13 has not had a pass^5 run.
 
+### 3.18 Candidate with v13 formatting (14 December, credit approved by Harshil)
+
+The 13 December candidate (3.16: KB-cite rules, tool descriptions, KB claim hold) plus v13's reply formatting and
+Saral rule (3.17), and one new rule for J47-01: a wish for guaranteed or fixed returns saves a low risk appetite before
+plans are shown or compared, even if the customer said high earlier. Deployed as `disha-advisor-candidate` v13, not
+live. J47-01 alone: 4 of 5 (3.16 candidate 0 of 5). The grader now counts, for the T06 "demands guaranteed returns"
+twist, the plan card shown after the demand (the persona first says "high risk is fine", so eWealth Plus first is
+right until then); every run below is graded with it.
+
+pass^5 on the 30 smoke scenarios (`20261214-G-cand13-pass5`; the cloud machine restarted mid-run, 65 chats that never
+started were re-run and the empty records kept in `void-proxy-restart.jsonl`):
+
+| pass^5, 30 x 5 | Live v12 prompt (12 Dec) | 3.16 candidate | **This candidate** | v13 (one smoke run only) |
+|---|---|---|---|---|
+| Chats passing | 121 / 150 | 123 / 150 | **124 / 150** | 26 / 30 |
+| C1 reliable | 23 / 30 | 25 / 30 | **23 / 30** | not measured |
+| G1 end state | 140 / 150 | 142 / 150 | 140 / 150 | 27 / 30 |
+| B3 gold citation | 21 / 35 (60%) | 25 / 35 (71%) | **27 / 35 (77%)** | 5 / 7 |
+| Critical | 0 | 0 | 0 | 0 |
+
+Still not reliable: J04-04 (annuity cover picker shows 10 years after the customer set 20, and a retired customer
+can't offer an ITR in place of a salary slip: 3 callbacks), J15-01 (2 Sarvam outages), J32-03, J42-02 (uncited),
+J47-01 3 of 5, J48-02 and J55-01 (gold passage missed). Citations improved most; journey reliability is level with live.
+
 ## 4. Did the suite catch a broken agent?
 
 Three parts were switched off one at a time and the same sets re-run (review item H5). The knowledge base was
