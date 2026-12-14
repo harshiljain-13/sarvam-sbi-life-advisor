@@ -125,7 +125,8 @@ export function FormStep({ widget, lang, active, onAnswer }: WidgetProps<"form">
   const summary = () => {
     const parts = shown.filter((f) => f.echo && vals[f.key]).map((f) => {
       const v = vals[f.key];
-      return f.echo === "mask" ? `${f.label} ••••${v.slice(-4)}` : f.type === "money" ? inr(Number(v), lang) : v;
+      const shownV = f.echo === "mask" ? `${f.label} ••••${v.slice(-4)}` : f.type === "money" ? inr(Number(v), lang) : v;
+      return f.echoLabel ? `${f.echoLabel}: ${shownV}` : shownV;
     });
     return parts.length ? parts.join(" · ") : `✓ ${widget.title}`;
   };

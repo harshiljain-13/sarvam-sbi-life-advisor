@@ -335,6 +335,12 @@ describe("smoke-run bugs", () => {
     const w = reviewWidget(s, "en") as { sections: { id: string; rows: { label: string; value: string }[] }[] };
     expect(w.sections.find((x) => x.id === "3")!.rows.find((r) => r.label === "Tobacco")!.value).toBe("Not answered");
   });
+  it("the health step summary bubble names what a bare yes or no answers", () => {
+    const s = session({ ...known(session()), draft: { productId: "smart-shield-plus", cover: 1e7, term: 30, riders: [], fields: {}, version: 1, step: "", progress: 0 } });
+    const health = formSteps("hi", s)[3].fields;
+    expect(health.find((f) => f.key === "tobacco")!.echoLabel).toBe("तंबाकू");
+    expect(health.find((f) => f.key === "conditions")!.echoLabel).toBe("बीमारी");
+  });
   it("saying yes to tobacco in the form updates the premium and the review", async () => {
     const s = session({ ...known(session()), verified: true, state: "collect", formStep: 3, draft: { productId: "smart-shield-plus", cover: 1e7, term: 30, riders: [], fields: {}, version: 5, step: "", progress: 0, premium: 10000 } });
     await drain(collect(s, "en", { form: { height: "170", weight: "70", conditions: "None", tobacco: "Yes", alcohol: "Never" } }));

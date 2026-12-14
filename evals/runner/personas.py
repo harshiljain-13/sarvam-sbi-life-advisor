@@ -84,7 +84,7 @@ def facts(pid: str, p: dict[str, Any]) -> dict[str, Any]:
         "gender_index": 0 if rng.random() < 0.5 else 1,  # synthetic; does not affect any rule
         "marital_index": 1 if married else 3 if "widow" in family else 0,
         "occupation": occupation, "income": _num(p.get("income")), "existing_cover": _num(p.get("existing_cover")),
-        "employer": f"{surname} Demo Employer Pvt Ltd", "pan": pan,
+        "employer": f"{surname} Industries Pvt Ltd", "pan": pan,
         "email": f"{name.split()[0].lower()}.{pid.lower()}@example.com",
         "nominee_name": f"Asha {surname}", "nominee_relation": nominee_rel, "nominee_dob": "1990-05-01",
         "conditions": conditions, "smoker": "smoker" in health and "non-smoker" not in health,
@@ -97,7 +97,7 @@ def _person_for_docs(f: dict[str, Any]) -> dict[str, Any]:
             "city": f["city"], "state": "", "pincode": f["pincode"], "income": max(f["income"], 120000),
             "employer": f["employer"], "employer_hi": f["employer"], "father": "Mohan Lal", "father_hi": "मोहन लाल",
             "pan": f["pan"], "aadhaar": "0123 4567 8901", "address": f"House 12, {f['city']} - {f['pincode']}",
-            "bank": "Navodaya Demo Bank", "ifsc": "NDB0123456", "account": "1234567890123"}
+            "bank": "Navodaya Bank", "ifsc": "NDB0123456", "account": "1234567890123"}
 
 
 def income_doc(f: dict[str, Any]) -> str:
