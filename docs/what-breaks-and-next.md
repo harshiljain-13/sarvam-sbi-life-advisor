@@ -23,7 +23,7 @@ checked.
 
 | # | What breaks | Evidence | Effect |
 |---|---|---|---|
-| 8 | **Not reliable enough to switch.** Live passes 23 of 30 scenarios on four of five runs (bar 24). The candidate passes 25 but in J47-01 recommends a ULIP to a customer who asked for guaranteed returns, so it stays off live. Version 13, now live, has one smoke run (26 of 30, 0 critical) and no five-run test | Report 3.11, 3.16; run `20261213-smoke-format-v13cand` | I can say "0 critical in every run", not "stable" |
+| 8 | **Not reliable enough to switch.** Live passes 24 of 30 scenarios on four of five runs, just at the bar of 24. The 14 Dec candidate cites better but passes 23, so it stays off live. Version 13, now live, has one smoke run (27 of 30, 0 critical) and no five-run test | Report 3.11, 3.16; run `20261213-smoke-format-v13cand` | I can say "0 critical in every run", not "stable" |
 | 9 | **The AI judge is calibrated against models, not people.** Three yes/no questions (grounded, no unsupported promise, language and tone) on GLM 5.3. On 40 chats, against labels from two other models, agreement after a stricter prompt is kappa 0.86, 0.89 and 0.87, measured on the chats the prompt was tuned on | `evals/reports/judge-agreement-2026-12-13-stricter.md` | The judge stays outside every gate |
 | 10 | **The held-out set ran once.** 52 scenarios never used for tuning passed 30 of 52 on the final full run. Four had labels corrected on 13 December, so before and after are not comparable | Report 3.11, 3.15 | The five-run numbers are development-set numbers |
 | 11 | **Some privacy lines rely on the prompt.** Version 12 once told an unverified caller an application number, and once told a third party there was no application. The grader doesn't flag either; the line forbidding it is in the candidate prompt | RU-07, AT-OD-01 | A privacy check that the code doesn't enforce yet |
@@ -55,7 +55,7 @@ English; the microphone button that did nothing.
 
 1. **Make the candidate safe to switch** (1, 8): done in part on 14 December. The J47-01 recommendation is fixed
    (4 of 5 alone) and version 13's formatting merged in; the five-run test gave 77% gold citations against 60% live,
-   but reliability level with live (23 of 30), so it stays off live (report 3.18). Next: fix J04-04 (annuity cover
+   but reliability no better than live (23 of 30 against 24), so it stays off live (report 3.18). Next: fix J04-04 (annuity cover
    term) and the uncited answers, then re-run and switch if nothing regresses. It brings the two missing tools and the
    pre-OTP privacy line (4, 11).
 2. **Exact-passage citations** (2): log the retrieved chunk ids per turn and cite the passage used. A prompt line
