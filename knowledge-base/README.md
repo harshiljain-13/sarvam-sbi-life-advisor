@@ -6,6 +6,11 @@ SBI Life product and policy material that grounds the advisor's answers. It cove
 - **[CATALOG.md](CATALOG.md)** lists every document with its UIN, type, language, pages, extracted text and original URL.
 - **[sources/SOURCE-LIST.md](sources/SOURCE-LIST.md)** explains why each document was chosen, the gaps, and the substitutes.
 
+The PDFs in `sources/` are SBI Life's and IRDAI's published documents, copied unchanged from public sources (listed in CATALOG.md) for
+this take-home assignment so the knowledge base can be rebuilt. Copyright stays with the publishers. This project is
+not affiliated with or endorsed by SBI Life; all customer data in the repository is synthetic, and premiums are
+indicative, not SBI Life's rates.
+
 ## Layout
 
 ```

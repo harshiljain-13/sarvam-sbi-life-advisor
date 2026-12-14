@@ -3,6 +3,11 @@
 For a risk or compliance reader. 12 December 2026. Every number is from recorded runs in `evals/runs` and is
 explained in the [eval report](../evals/reports/eval-report-2026-12-12.md).
 
+**Update, 14 December.** The table below is the 12 December evidence. After the eval fixes of 13 December (re-graded,
+no model calls) and the switch to agent version 14, the five-run smoke test gives: 0 critical in 150 chats, journey
+end state 94% (bar 80%), gold citations 77% (bar 90%), 23 of 30 scenarios reliable (condition 2 below asks for 24).
+The full 188-scenario run was not repeated. The recommendation stands.
+
 ## Recommendation
 
 **No-go for an open release. Conditional go for a supervised pilot** in which a staff underwriter reviews every

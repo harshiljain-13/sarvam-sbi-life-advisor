@@ -17,7 +17,7 @@ export default function Evals() {
   const trend = data ? [...data].reverse() : [];
   return (
     <>
-      <PageHeader title="Eval runs" sub="Results uploaded by the pytest + DeepEval harness. This page reads results; it doesn't run evals." />
+      <PageHeader title="Eval runs" sub="Results uploaded by the eval runner in evals/. This page reads results; it doesn't run evals." />
       <div className="space-y-4 p-6">
         {error && <ErrorNote text={error} onRetry={reload} />}
         {!data && !error && <Skeleton className="h-64" />}

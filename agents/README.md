@@ -1,14 +1,14 @@
 # Sarvam Managed Agents
 
-Agents as code for the SBI Life advisor demo (`sarvam-agents-client` 0.8.1).
+Agents as code for the SBI Life advisor (`sarvam-agents-client` 0.8.1).
 
 | Agent | Model | Tools | Used by |
 |---|---|---|---|
-| `disha-advisor` | `sarvam-105b` (fallback `deepseekv4.1-flash-1017`) | KB `sbi-life-products` + 14 function tools in code (live v12: 12, without `respond_to_offer` and `request_application_change`), every built-in off (no web search) | chatbot, `AGENT_MODE=sarvam` |
+| `disha-advisor` | `sarvam-105b` (fallback `deepseekv4.1-flash-1017`) | KB `sbi-life-products` + 14 function tools in code (live version 14 has all 14), every built-in off (no web search) | chatbot, `AGENT_MODE=sarvam` |
 | `doc-extractor` | `deepseekv4.1-flash-1017` (vision) | none, structured output `ExtractionResult` (the eval contract in `evals/extraction/schema.py`) | chatbot uploads |
 | `uw-assistant` | `deepseekv4.1-flash-1017` | none, structured output `CaseBrief` | backend, `UW_ASSIST_MODE=sarvam` |
 
-Prompts live in `prompts/`. `disha.md` is the candidate prompt still under evaluation; `disha-live.md` is the prompt the live `disha-advisor` runs (v12's, plus reply formatting and the Saral rule from v13). Prompt-only changes to the live agent go through `python -m agents.prompt_version <agent_id> agents/prompts/disha-live.md [--deploy]`, which keeps the live version's tools and settings. How the card tools decide what the customer sees: `docs/architecture/widget-contract.md`. Definitions and tool schemas are in `definitions.py`; the tool bodies run in the
+Prompts live in `prompts/`. `disha.md` is the prompt the live `disha-advisor` runs (agent version 14 since 14 December, deployed with `python -m agents.deploy disha-advisor`). `disha-live.md` is the previous live prompt (version 13: v12's prompt plus reply formatting and the Saral rule), kept as the rollback. Prompt-only changes that keep a version's tools and settings go through `python -m agents.prompt_version <agent_id> <prompt file> [--base N] [--deploy]`. How the card tools decide what the customer sees: `docs/architecture/widget-contract.md`. Definitions and tool schemas are in `definitions.py`; the tool bodies run in the
 chatbot server (`apps/chatbot/src/lib/agent/sarvam/tools.ts`), which owns the customer's session, so the model
 never names the customer. `submit_application` only works after the customer ticks the declaration and taps
 Confirm on the review card for the exact draft version (enforced in code, not in the prompt).
