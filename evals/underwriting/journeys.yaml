@@ -1,5 +1,5 @@
 # End-to-end underwriting journeys (approved by Harshil 2026-12-12, doc "Underwriting scenarios and returning-customer
-# policy", https://claude.ai/artifact/GXA7RgjbMrrniVuoK8XYjX).
+# policy", https://drive.google.com/file/d/1SNSWz4SXKyQOSY5Xyv3F0BWP243oKERn/view).
 #
 # The 185 engine cases (cases.py) test each rule alone. These run the whole backend path a customer's application
 # takes: draft -> documents -> confirm -> submit -> rules engine -> staff queue -> underwriter action -> what the

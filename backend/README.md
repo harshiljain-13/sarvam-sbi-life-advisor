@@ -2,7 +2,7 @@
 
 One API shared by the customer chatbot and the staff portal. It stores customers, applications (with versioned drafts and consent), documents, underwriting assessments, staff decisions, customer messages, chat transcripts with tool calls, rule sets, simulations, AI-assist generations, eval runs and an append-only audit log.
 
-Spec: [Staff portal and backend spec](https://claude.ai/artifact/UQ23GP9TYrrx6sEcAXNtRu)
+Spec: [Staff portal and backend spec](https://drive.google.com/file/d/1QOBWFbMVE6wLcY4FMiY6_RzQfps7M7oB/view) (PDF, written before the build)
 
 ## Run it
 

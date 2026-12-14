@@ -3,7 +3,7 @@
     python -m evals.journeys.returning        # writes evals/datasets/returning_customers.jsonl
 
 Source of the expected behaviour: the Claude Doc "Underwriting scenarios and returning-customer policy"
-(https://claude.ai/artifact/GXA7RgjbMrrniVuoK8XYjX), section 4.3 and the eval list in 4.5. Each scenario starts in a
+(https://drive.google.com/file/d/1SNSWz4SXKyQOSY5Xyv3F0BWP243oKERn/view), section 4.3 and the eval list in 4.5. Each scenario starts in a
 fresh chat with an application already on file, either a seeded demo customer (P21 Ramesh, under review; P22 Priya,
 approved) or one the runner creates and decides through the API before the chat starts (`setup`).
 
