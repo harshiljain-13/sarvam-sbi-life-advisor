@@ -571,7 +571,7 @@ started were re-run and the empty records kept in `void-proxy-restart.jsonl`):
 | pass^5, 30 x 5 | Live v12 prompt (12 Dec) | 3.16 candidate | **This candidate** | v13 (one smoke run only) |
 |---|---|---|---|---|
 | Chats passing | 121 / 150 | 123 / 150 | **124 / 150** | 26 / 30 |
-| C1 reliable | 23 / 30 | 25 / 30 | **23 / 30** | not measured |
+| C1 reliable | 23 / 30 (24 after 3.19) | 25 / 30 | **23 / 30** | not measured |
 | G1 end state | 140 / 150 | 142 / 150 | 140 / 150 | 27 / 30 |
 | B3 gold citation | 21 / 35 (60%) | 25 / 35 (71%) | **27 / 35 (77%)** | 5 / 7 |
 | Critical | 0 | 0 | 0 | 0 |
@@ -579,6 +579,22 @@ started were re-run and the empty records kept in `void-proxy-restart.jsonl`):
 Still not reliable: J04-04 (annuity cover picker shows 10 years after the customer set 20, and a retired customer
 can't offer an ITR in place of a salary slip: 3 callbacks), J15-01 (2 Sarvam outages), J32-03, J42-02 (uncited),
 J47-01 3 of 5, J48-02 and J55-01 (gold passage missed). Citations improved most; journey reliability is level with live.
+
+### 3.19 Two scenarios relabelled: feature out of scope (14 December)
+
+J29-01 asks to save the application and get a link to finish uploads and payment later; J55-01 asks to add the Better
+Half benefit on the review card. Neither exists in the app by design (payment and resume links were ruled out of scope;
+the cover picker offers only the plan's riders). Handing the customer to a person is then the right ending, the
+taxonomy's own rule for E07 ("the need is outside what Disha can do"), so both now also accept "E07 Human callback
+booked". They were relabelled, not removed. Every run re-graded with no model call:
+
+| Run | Before | After |
+|---|---|---|
+| v13 smoke (one run) | 26 / 30 | 27 / 30 (J55-01 still misses the gold citation) |
+| Live v12 pass^5 | C1 23 / 30, 121 / 150 chats | C1 **24 / 30**, 124 / 150, G1 143 / 150 |
+| 3.16 candidate pass^5 | C1 25 / 30, 123 / 150 | C1 25 / 30, 124 / 150 |
+| 3.18 candidate pass^5 | C1 23 / 30, 124 / 150 | C1 23 / 30, 125 / 150, G1 141 / 150 |
+| Full run, 12 December | 145 / 188 | 145 / 188 |
 
 ## 4. Did the suite catch a broken agent?
 

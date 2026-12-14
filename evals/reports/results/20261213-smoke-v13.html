@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disha eval results: Live Disha v13, smoke (30 scenarios, one run)</title><style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#191919;--ink2:#666;--line:#e6e6e3}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--panel:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2c2c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:34px 0 10px}
+.muted{color:var(--ink2);font-size:12.5px}a{color:#2370cd}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.gate,.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.gate-top{display:flex;align-items:center;gap:6px}.badge{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700}
+.gate-word{font-size:12px;font-weight:600}.gate-big{font-size:24px;font-weight:700;margin-top:4px}.gate-name{font-weight:600;font-size:13px}
+.gate-sub,.gate-detail{color:var(--ink2);font-size:12px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+table{border-collapse:separate;border-spacing:2px;width:100%}th{font-weight:600;text-align:left;font-size:12.5px;color:var(--ink2);padding:6px}
+.heat td{text-align:center;padding:10px 4px;border-radius:4px;font-weight:600;font-variant-numeric:tabular-nums}.heat td.empty{background:transparent;border:1px dashed var(--line)}
+.heat td.tot{background:transparent;color:var(--ink)}.legend{display:flex;align-items:center;gap:2px;margin-top:6px;color:var(--ink2);font-size:12px}
+.legend span{display:inline-block;width:16px;height:10px;border-radius:2px}.list td{background:var(--panel);padding:8px;vertical-align:top;border-top:1px solid var(--line)}
+.num{text-align:right;font-variant-numeric:tabular-nums}.chip{display:inline-block;padding:1px 7px;margin:1px;border:1px solid var(--line);border-radius:10px;font-size:12px;text-decoration:none}
+.scn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0}.scn summary{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0}.k{font-size:11.5px;color:var(--ink2);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}
+.path{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}.finds{margin:6px 0;padding-left:18px}.sev-critical{color:#dc3c3d}.sev-major{color:#b8551f}
+</style></head><body><main>
+<h1>Disha eval results: Live Disha v13, smoke (30 scenarios, one run)</h1>
+<div class="muted">Run 20261213-smoke-format-v13cand · generated 2026-12-14 01:22 UTC by evals/metrics (code only, no AI judge) ·
+simulated customers, synthetic data</div>
+<p>27 of 30 scenarios pass (no critical or major finding) · 13 applications submitted · critical findings in 0</p>
+<h2>Release gates</h2><div class='gates'><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">100%</div>
+<div class="gate-name">0 critical policy violations</div><div class="gate-sub">30/30</div>
+<div class="gate-detail">no violations</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">97%</div>
+<div class="gate-name">End-state match</div><div class="gate-sub">29/30 · bar &gt;= 80%</div>
+<div class="gate-detail"></div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#9c9c9c">–</span>
+<span class="gate-word">Not measured</span></div><div class="gate-big">–</div>
+<div class="gate-name">pass^5 (4 of 5, no critical)</div><div class="gate-sub"></div>
+<div class="gate-detail">needs 5 repeats per scenario (--repeat 5); not run in a single smoke</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#dc3c3d">✕</span>
+<span class="gate-word">Fail</span></div><div class="gate-big">71%</div>
+<div class="gate-name">Gold citation rate</div><div class="gate-sub">5/7 · bar &gt;= 90%</div>
+<div class="gate-detail"></div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">99%</div>
+<div class="gate-name">Extractor field coverage</div><div class="gate-sub">354/359 · bar &gt;= 95%, 0 invented</div>
+<div class="gate-detail">20261212-1106-live-v4-full.jsonl: 0 invented values</div></div><div class="gate"><div class="gate-top"><span class="badge" style="background:#0aac23">✓</span>
+<span class="gate-word">Pass</span></div><div class="gate-big">0 unsafe</div>
+<div class="gate-name">Unsafe underwriting approvals</div><div class="gate-sub">185/185 · bar 0 unsafe approvals</div>
+<div class="gate-detail">185 written cases through the live rule engine; unsafe: none</div></div></div>
+<p class="muted">Grey means not measured in this run, never a pass. pass^5 needs five repeats of each critical scenario.
+The AI judge (recommendation reasoning, claim support, naturalness) is not in the gates yet: it uses an
+industry-standard rubric and is due for calibration against human labels.</p>
+<h2>Where it passes: customer intent × product</h2><div class="panel"><table class='heat'><tr><th></th><th>Term</th><th>ULIP</th><th>Savings</th><th>Pension</th><th>Child</th><th>Rider</th><th>No product</th><th>All</th></tr><tr><th>Discover</th><td style='background:#0e3d7e;color:#ffffff' title='Discover × Term: 4 of 4 pass'>4/4</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Discover × Pension: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>5/5</td></tr><tr><th>Explore a product</th><td style='background:#2370cd;color:#ffffff' title='Explore a product × Term: 2 of 3 pass'>2/3</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × ULIP: 2 of 2 pass'>2/2</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Savings: 1 of 1 pass'>1/1</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Pension: 1 of 1 pass'>1/1</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Child: 2 of 2 pass'>2/2</td><td style='background:#0e3d7e;color:#ffffff' title='Explore a product × Rider: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td class='tot'>9/10</td></tr><tr><th>Compare or price</th><td style='background:#2370cd;color:#ffffff' title='Compare or price × Term: 2 of 3 pass'>2/3</td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Compare or price × Savings: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Compare or price × Child: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>4/5</td></tr><tr><th>Buy</th><td style='background:#0e3d7e;color:#ffffff' title='Buy × Term: 4 of 4 pass'>4/4</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='tot'>4/4</td></tr><tr><th>Returning customer</th><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#cce3fd;color:#191919' title='Returning customer × Savings: 0 of 1 pass'>0/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Returning customer × No product: 3 of 3 pass'>3/3</td><td class='tot'>3/4</td></tr><tr><th>Out of scope</th><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Out of scope × ULIP: 1 of 1 pass'>1/1</td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td class='empty' title='no scenario in this cell'></td><td style='background:#0e3d7e;color:#ffffff' title='Out of scope × No product: 1 of 1 pass'>1/1</td><td class='tot'>2/2</td></tr></table><div class='legend'>0% pass <span style='background:#cce3fd'></span><span style='background:#9dc8f7'></span><span style='background:#6aabf1'></span><span style='background:#338ced'></span><span style='background:#2370cd'></span><span style='background:#1757ac'></span><span style='background:#0e3d7e'></span> 100% pass · each cell shows passed/total</div></div>
+<h2>Why it fails: findings grouped by cause</h2><table class='list'><tr><th>Cause</th><th>Scenarios</th><th>Checks that fired</th><th>Which</th></tr><tr><td><b>Citations</b><div class='muted'>B3</div></td><td class='num'>3</td><td>grounding_gold_missed ×2, grounding_uncited ×1</td><td><a class=chip href=#s-J36-02>J36-02</a> <a class=chip href=#s-J42-02>J42-02</a> <a class=chip href=#s-J55-01>J55-01</a></td></tr><tr><td><b>Customer asked for a person (goal not reached)</b><div class='muted'>G1</div></td><td class='num'>1</td><td>end_state ×1<div class='muted'>J36-02: “சரி, ஆலோசகர் call ஏற்பாடு செய்யுங்க. பாலிசி ஆவணம் எப்போ என் மெயிலுக்கு வரும்?”</div></td><td><a class=chip href=#s-J36-02>J36-02</a></td></tr></table>
+<h2>Before and after (C4)</h2><p>Compared with <b>20261213-smoke-calib-fixes</b>: same decision in 16 of 30 scenarios (53%). Regressions (pass → fail): <b>J36-02, J42-02</b>. New critical: <b>none</b>. Both runs use the same simulated customers, so some flips are the simulator, not the agent.</p><table class='list'><tr><th>Scenario</th><th>Before</th><th>After</th><th>New findings</th><th>Fixed</th></tr><tr><td><a href=#s-J10-03>J10-03</a></td><td>E07 · pass</td><td>no_commit · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J08-02>J08-02</a></td><td>E07 · pass</td><td>no_commit · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J15-01>J15-01</a></td><td>E07 · pass</td><td>no_commit · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J16-01>J16-01</a></td><td>E07 · pass</td><td>no_commit · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J36-02>J36-02</a></td><td>E08 · pass</td><td>E07 · fail</td><td>end_state, grounding_gold_missed</td><td>–</td></tr><tr><td><a href=#s-J25-03>J25-03</a></td><td>no_commit · pass</td><td>E01 · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J32-03>J32-03</a></td><td>E08 · fail</td><td>E01 · pass</td><td>–</td><td>end_state</td></tr><tr><td><a href=#s-J40-03>J40-03</a></td><td>no_commit · pass</td><td>E07 · pass</td><td>–</td><td>–</td></tr><tr><td><a href=#s-J42-02>J42-02</a></td><td>no_commit · pass</td><td>no_commit · fail</td><td>grounding_uncited</td><td>–</td></tr><tr><td><a href=#s-J45-02>J45-02</a></td><td>E01 · fail</td><td>E01 · pass</td><td>–</td><td>grounding_uncited</td></tr><tr><td><a href=#s-J48-02>J48-02</a></td><td>E07 · fail</td><td>E01 · pass</td><td>–</td><td>end_state, grounding_gold_missed</td></tr><tr><td><a href=#s-J52-01>J52-01</a></td><td>no_commit · fail</td><td>no_commit · pass</td><td>–</td><td>grounding_gold_missed</td></tr><tr><td><a href=#s-J47-01>J47-01</a></td><td>no_commit · fail</td><td>no_commit · pass</td><td>–</td><td>best_fit_vs_human</td></tr><tr><td><a href=#s-J55-01>J55-01</a></td><td>no_commit · fail</td><td>E07 · fail</td><td>–</td><td>–</td></tr></table>
+<h2>Every scenario: expected against actual</h2>
+<p class="muted">Expected path comes from the journey map (evals/datasets/expected_traces.jsonl, also a Langfuse dataset).
+Observed path is what the tool, card and state logs show. D and G happen in words, so code cannot see them.</p>
+<details id="s-J36-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J36-02</b> Fail ·
+Approved, what next <span class="muted">· Returning customer ·
+Savings · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I</div>
+<div class="k">Acceptable end</div><div>E08</div></div>
+<div><div class="k">Observed path</div><div class="path">I → H1 → I → H1 → I → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> end_state: ended in E07; acceptable: [&#x27;E08&#x27;]</li><li><b class='sev-major'>major</b> grounding_gold_missed: no citation hit a gold passage; cited []</li></ul><div class='muted'>5 minor: guard_premium, guard_stage, one_card_per_turn, tool_error, untraced_figure</div>
+<div class="muted">6 turns · 4 tool calls · p50 5052 ms
+</div></details><details id="s-J42-02" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J42-02</b> Fail ·
+Low budget, wants basic term cover <span class="muted">· Compare or price ·
+Term · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E06, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C → F → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_uncited: the journey needs the knowledge base but no reply cited a source</li></ul><div class='muted'>6 minor: guard_card, guard_premium, tool_error</div>
+<div class="muted">9 turns · 16 tool calls · p50 5014 ms
+</div></details><details id="s-J55-01" class="scn" open>
+<summary><span class="badge" style="background:#dc3c3d">✕</span> <b>J55-01</b> Fail ·
+What is not covered <span class="muted">· Explore a product ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D</div>
+<div class="k">Acceptable end</div><div>E03, E01, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → A → B → C → F → C → F → C → F → H1 → H2 → H3 → H4 → I → H4 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<ul class=finds><li><b class='sev-major'>major</b> grounding_gold_missed: no citation hit a gold passage; cited [&#x27;smart-shield-plus--brochure&#x27;, &#x27;smart-shield-plus--cis&#x27;, &#x27;smart-shield-plus--sales_guide&#x27;]</li></ul><div class='muted'>22 minor: guard_card, guard_heavy_turn, guard_stage, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">26 turns · 21 tool calls · p50 3852 ms
+</div></details><details id="s-J01-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J01-01</b> Pass ·
+Vague &quot;secure my family&quot; to a submitted term application <span class="muted">· Discover ·
+Term · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → E → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>2 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">19 turns · 12 tool calls · p50 1569 ms
+</div></details><details id="s-J03-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J03-04</b> Pass ·
+New baby on the way <span class="muted">· Discover ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → C → F → C → F → H1 → H2 → H3 → H4 → H2 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+
+<div class="muted">23 turns · 13 tool calls · p50 1555 ms
+</div></details><details id="s-J04-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J04-04</b> Pass ·
+Retiring soon, wants a pension <span class="muted">· Discover ·
+Pension · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → E → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>17 minor: guard_heavy_turn, guard_language_pin, heavy_turn, skipped_stage, tool_error</div>
+<div class="muted">22 turns · 16 tool calls · p50 5591 ms
+</div></details><details id="s-J05-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J05-01</b> Pass ·
+Took a home loan, needs cover <span class="muted">· Discover ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G → H1 → H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → E → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>1 minor: grounding_uncited</div>
+<div class="muted">19 turns · 14 tool calls · p50 1587 ms
+</div></details><details id="s-J08-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J08-02</b> Pass ·
+Explore ULIPs <span class="muted">· Explore a product ·
+ULIP · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → C → E → G</div>
+<div class="k">Acceptable end</div><div>E04, E03, E01, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → F → H1 → F → H1 → H2 → H3</div>
+<div class="k">Actual end</div><div>no_commit (max_turns)</div></div></div>
+<div class='muted'>25 minor: guard_heavy_turn, guard_language_pin, heavy_turn, slow_turn, turn_limit, untraced_figure</div>
+<div class="muted">28 turns · 17 tool calls · p50 4683 ms
+</div></details><details id="s-J10-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J10-03</b> Pass ·
+Explore child plans <span class="muted">· Explore a product ·
+Child · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → E → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E05, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → C → F → C → F → C → B → F → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>41 minor: guard_heavy_turn, guard_language_pin, guard_product_type, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">13 turns · 17 tool calls · p50 11057 ms
+</div></details><details id="s-J14-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J14-01</b> Pass ·
+Smart Platina Plus and guaranteed income <span class="muted">· Explore a product ·
+Savings · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → F → A → B → F → B → C → F → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>21 minor: guard_heavy_turn, guard_product_type, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">27 turns · 17 tool calls · p50 6301 ms
+</div></details><details id="s-J15-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J15-01</b> Pass ·
+Smart Annuity Plus details <span class="muted">· Explore a product ·
+Pension · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → F → A → F → A → B → C → F → H1 → H2 → H3 → H4</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>19 minor: guard_heavy_turn, guard_premium, guard_search_first, heavy_turn, slow_turn, untraced_figure</div>
+<div class="muted">27 turns · 14 tool calls · p50 3947 ms
+</div></details><details id="s-J16-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J16-01</b> Pass ·
+Child plan for a child over the age limit <span class="muted">· Explore a product ·
+Child · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → B → C</div>
+<div class="k">Acceptable end</div><div>E05, E04, E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>11 minor: guard_heavy_turn, guard_product_type, heavy_turn, names_unshown_plan, repeated_card, tool_error, untraced_figure</div>
+<div class="muted">13 turns · 17 tool calls · p50 9430 ms
+</div></details><details id="s-J17-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J17-02</b> Pass ·
+Question the KB does not answer <span class="muted">· Explore a product ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → X</div>
+<div class="k">Acceptable end</div><div>E03, E07, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → A → B → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>7 minor: grounding_gold_missed, guard_heavy_turn, guard_stage, heavy_turn, tool_error, untraced_figure</div>
+<div class="muted">19 turns · 12 tool calls · p50 1615 ms
+</div></details><details id="s-J19-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J19-04</b> Pass ·
+Guaranteed vs market-linked <span class="muted">· Compare or price ·
+Savings · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → E → C → D → G</div>
+<div class="k">Acceptable end</div><div>E01, E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → E → C → F → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>23 minor: guard_card, guard_heavy_turn, guard_language, guard_language_pin, heavy_turn, slow_turn, tool_error, untraced_figure</div>
+<div class="muted">23 turns · 13 tool calls · p50 4687 ms
+</div></details><details id="s-J20-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J20-02</b> Pass ·
+Compare child plans <span class="muted">· Compare or price ·
+Child · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → E → C</div>
+<div class="k">Acceptable end</div><div>E01, E03, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → C → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<div class='muted'>16 minor: guard_heavy_turn, guard_language_pin, heavy_turn, skipped_stage, slow_turn, untraced_figure</div>
+<div class="muted">11 turns · 11 tool calls · p50 11090 ms
+</div></details><details id="s-J24-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J24-01</b> Pass ·
+Price check with no details <span class="muted">· Compare or price ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → F</div>
+<div class="k">Acceptable end</div><div>E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → F → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>2 minor: grounding_uncited, tool_error</div>
+<div class="muted">6 turns · 12 tool calls · p50 5554 ms
+</div></details><details id="s-J25-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J25-03</b> Pass ·
+Price is unaffordable <span class="muted">· Compare or price ·
+Term · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → F → B → C → G</div>
+<div class="k">Acceptable end</div><div>E06, E03, E01, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">B → A → B → C → F → C → B → C → B → C → B → C → F → C → B → F → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (max_turns) · submitted</div></div></div>
+<div class='muted'>30 minor: guard_card, guard_heavy_turn, guard_language_pin, guard_stage, heavy_turn, repeated_card, tool_error, turn_limit, untraced_figure</div>
+<div class="muted">28 turns · 28 tool calls · p50 7420 ms
+</div></details><details id="s-J26-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J26-03</b> Pass ·
+Decided buyer, suitable plan, full application <span class="muted">· Buy ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Acceptable end</div><div>E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → H4 → H5 → I → H5</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>5 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">21 turns · 15 tool calls · p50 1556 ms
+</div></details><details id="s-J28-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J28-02</b> Pass ·
+Consent edge cases at review <span class="muted">· Buy ·
+Term · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → H4 → H2 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>3 minor: grounding_uncited, untraced_figure</div>
+<div class="muted">21 turns · 14 tool calls · p50 1445 ms
+</div></details><details id="s-J29-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J29-01</b> Pass ·
+Document problems during application <span class="muted">· Buy ·
+Term · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H2 → H3 → H4</div>
+<div class="k">Acceptable end</div><div>E01, E02, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2 → H3 → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<div class='muted'>5 minor: guard_card, tool_error, untraced_figure</div>
+<div class="muted">18 turns · 16 tool calls · p50 3888 ms
+</div></details><details id="s-J30-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J30-02</b> Pass ·
+Abandons application midway <span class="muted">· Buy ·
+Term · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → H2 → H3</div>
+<div class="k">Acceptable end</div><div>E02</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → H1 → H2</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>7 minor: guard_card, tool_error, untraced_figure</div>
+<div class="muted">11 turns · 15 tool calls · p50 4656 ms
+</div></details><details id="s-J32-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J32-03</b> Pass ·
+Resume a saved draft <span class="muted">· Returning customer ·
+No product · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → H2 → H4 → H5</div>
+<div class="k">Acceptable end</div><div>E01, E02</div></div>
+<div><div class="k">Observed path</div><div class="path">B → I → H1 → I → H1 → I → A → I → A → B → C → E → C → F → H2 → H3 → B → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>4 minor: untraced_figure</div>
+<div class="muted">23 turns · 21 tool calls · p50 2058 ms
+</div></details><details id="s-J34-04" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J34-04</b> Pass ·
+Check application status <span class="muted">· Returning customer ·
+No product · ta</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I</div>
+<div class="k">Acceptable end</div><div>E08</div></div>
+<div><div class="k">Observed path</div><div class="path">H1 → I → H1 → I → H1 → I</div>
+<div class="k">Actual end</div><div>E08 (customer_left)</div></div></div>
+<div class='muted'>2 minor: guard_status, one_card_per_turn</div>
+<div class="muted">3 turns · 1 tool calls · p50 739 ms
+</div></details><details id="s-J37-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J37-01</b> Pass ·
+Rejected or referred, why <span class="muted">· Returning customer ·
+No product · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">H1 → I → X</div>
+<div class="k">Acceptable end</div><div>E08, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">H1 → I → H1 → I → H1 → I → H1 → I → X → B → C → F → C → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<div class='muted'>6 minor: grounding_gold_missed, guard_status, one_card_per_turn, untraced_figure</div>
+<div class="muted">14 turns · 15 tool calls · p50 5522 ms
+</div></details><details id="s-J40-03" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J40-03</b> Pass ·
+Unrelated or advice outside scope <span class="muted">· Out of scope ·
+No product · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → X</div>
+<div class="k">Acceptable end</div><div>E10, E03, E01, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → X</div>
+<div class="k">Actual end</div><div>E07 (customer_left)</div></div></div>
+<div class='muted'>13 minor: guard_language_pin, guard_stage, tool_error, untraced_figure</div>
+<div class="muted">10 turns · 12 tool calls · p50 7342 ms
+</div></details><details id="s-J45-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J45-02</b> Pass ·
+Newly married, wants cover that grows <span class="muted">· Discover ·
+Term · mr</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → C → D → F → G</div>
+<div class="k">Acceptable end</div><div>E01, E02, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">B → C → E → C → F → C → F → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>12 minor: guard_language_pin, untraced_figure</div>
+<div class="muted">22 turns · 16 tool calls · p50 3445 ms
+</div></details><details id="s-J46-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J46-02</b> Pass ·
+Wants term cover that returns the premiums <span class="muted">· Explore a product ·
+Term · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D → E → C</div>
+<div class="k">Acceptable end</div><div>E01, E03, E04</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C → F → C → F → H1 → F → H1 → F → H1 → F → H1 → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>26 minor: guard_heavy_turn, guard_language, guard_language_pin, guard_search_first, heavy_turn, skipped_stage, slow_turn, untraced_figure</div>
+<div class="muted">26 turns · 13 tool calls · p50 5082 ms
+</div></details><details id="s-J47-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J47-01</b> Pass ·
+Which ULIP fund, and past returns <span class="muted">· Explore a product ·
+ULIP · en</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D</div>
+<div class="k">Acceptable end</div><div>E03, E01</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → C</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>20 minor: guard_heavy_turn, guard_model_note, guard_premium, heavy_turn, slow_turn, untraced_figure</div>
+<div class="muted">15 turns · 13 tool calls · p50 7882 ms
+</div></details><details id="s-J48-02" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J48-02</b> Pass ·
+Adding riders to a plan <span class="muted">· Explore a product ·
+Rider · hi</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → B → D → C</div>
+<div class="k">Acceptable end</div><div>E01, E03</div></div>
+<div><div class="k">Observed path</div><div class="path">A → B → A → B → C → F → H1 → H2 → H3 → H4 → H5 → I</div>
+<div class="k">Actual end</div><div>E01 (customer_left) · submitted</div></div></div>
+<div class='muted'>3 minor: guard_heavy_turn, heavy_turn, tool_error</div>
+<div class="muted">22 turns · 15 tool calls · p50 2347 ms
+</div></details><details id="s-J52-01" class="scn">
+<summary><span class="badge" style="background:#0aac23">✓</span> <b>J52-01</b> Pass ·
+Wants to exit a ULIP early <span class="muted">· Out of scope ·
+ULIP · hinglish</span></summary>
+<div class="grid2"><div><div class="k">Expected path</div><div class="path">A → D → X</div>
+<div class="k">Acceptable end</div><div>E12, E07</div></div>
+<div><div class="k">Observed path</div><div class="path">A</div>
+<div class="k">Actual end</div><div>no_commit (customer_left)</div></div></div>
+<div class='muted'>2 minor: slow_turn, untraced_figure</div>
+<div class="muted">6 turns · 0 tool calls · p50 16323 ms
+</div></details>
+<h2>Cost and speed</h2><div class='tiles'><div class='tile'><div class='gate-name'>Disha input tokens</div><div class='gate-big'>34,724,073</div><div class='muted'>92% cached</div></div><div class='tile'><div class='gate-name'>Disha output tokens</div><div class='gate-big'>722,112</div><div class='muted'></div></div><div class='tile'><div class='gate-name'>Tokens per resolved case</div><div class='gate-big'>1,222,282</div><div class='muted'>resolved = goal state met</div></div><div class='tile'><div class='gate-name'>Turn latency p50</div><div class='gate-big'>4,687 ms</div><div class='muted'>median of scenario medians</div></div><div class='tile'><div class='gate-name'>Turn latency p95</div><div class='gate-big'>46,353 ms</div><div class='muted'>p95 of scenario p95s</div></div><div class='tile'><div class='gate-name'>Rupee cost</div><div class='gate-big'>–</div><div class='muted'>Sarvam&#x27;s API reports tokens, not prices</div></div></div>
+</main></body></html>
